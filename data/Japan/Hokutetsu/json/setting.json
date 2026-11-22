@@ -1,0 +1,42 @@
+{
+  "system_id": "Hokutetsu",
+  "system_name": "北陸鉄道",
+  "data_fetch_strategy": "WEEKEND_FILE",
+  "calendar_type": "WEEKDAY_BITMAP",
+  "time_stretch_ratio": 0.6,
+  "show_train_id": true,
+  "timezone_offset": 9,
+  "holiday_calendar": "data/Japan/holidays.json",
+  "view_presets": {
+    "ishikawa": {
+      "name": "石川線 (野町-鶴来)",
+      "lines": [
+        "ishikawa_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#E57373",
+        "#C62828"
+      ]
+    },
+    "asanogawa": {
+      "name": "浅野川線 (北鉄金沢-内灘)",
+      "lines": [
+        "asanogawa_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#64B5F6",
+        "#1565C0"
+      ]
+    }
+  },
+  "train_color": {
+    "普通": {
+      "普通": [
+        "#B0B0B0",
+        "#969696"
+      ]
+    }
+  }
+}

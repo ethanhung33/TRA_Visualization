@@ -6136,10 +6136,12 @@ async function setupComposite(cset) {
         composeMembers.push({ key, path, settings: mset, keep, name: mset.system_name || key });
 
         // 車種顏色：組合系統沒寫的種別沿用成員的設定
+        //   組合一律用分組格式；扁平格式的成員（如新幹線系統）整組放在以成員名稱命名的分組下
         if (mset.train_color) {
             cset.train_color = cset.train_color || {};
-            for (const [g, v] of Object.entries(mset.train_color)) {
-                if (Array.isArray(v)) { if (!(g in cset.train_color)) cset.train_color[g] = v; continue; }
+            const flat = Object.values(mset.train_color).some(Array.isArray);
+            const groups = flat ? { [mset.system_name || key]: mset.train_color } : mset.train_color;
+            for (const [g, v] of Object.entries(groups)) {
                 cset.train_color[g] = { ...v, ...(cset.train_color[g] || {}) };
             }
         }
@@ -6233,7 +6235,9 @@ function mergeComposedTrains(lists, stationName) {
             cl.flatMap(o => o.train.segments.filter(s => !s.is_other))
                 .sort((a, b) => b.s.length - a.s.length)
                 .forEach(s => {
-                    const dup = ownSegs.some(k => k.id === s.id && s.s.every(x => k.s.includes(x)));
+                    // 不比 segment id：同一段鐵軌可能在兩個成員各有一份拓樸（七尾–和倉温泉 在
+                    // JR 七尾線與のと鉄道都有），站已被涵蓋就是重複
+                    const dup = ownSegs.some(k => s.s.every(x => k.s.includes(x)));
                     if (!dup) ownSegs.push(s);
                 });
             const covered = new Set(ownSegs.flatMap(s => s.s.map(nameOf)));

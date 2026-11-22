@@ -1,0 +1,57 @@
+{
+  "system_id": "Fukui_Railway",
+  "system_name": "福井鉄道",
+  "data_fetch_strategy": "WEEKEND_FILE",
+  "calendar_type": "WEEKDAY_BITMAP",
+  "time_stretch_ratio": 0.6,
+  "show_train_id": true,
+  "timezone_offset": 9,
+  "holiday_calendar": "data/Japan/holidays.json",
+  "view_presets": {
+    "fukui": {
+      "name": "福武線 (たけふ新-福井)",
+      "lines": [
+        {
+          "id": "fukubu_line",
+          "start": "たけふ新",
+          "end": "福井城址大名町"
+        },
+        "fukubu_ekimae"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF8A65",
+        "#D84315"
+      ]
+    },
+    "tawaramachi": {
+      "name": "福武線 (たけふ新-田原町)",
+      "lines": [
+        "fukubu_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FFB74D",
+        "#E65100"
+      ]
+    }
+  },
+  "train_color": {
+    "普通": {
+      "普通": [
+        "#B0B0B0",
+        "#969696"
+      ]
+    },
+    "快速": {
+      "区間急行": [
+        "#8FC9FF",
+        "#1565C0"
+      ],
+      "急行": [
+        "#FF9472",
+        "#D84315"
+      ]
+    }
+  }
+}

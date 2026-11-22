@@ -1,0 +1,73 @@
+{
+  "system_id": "Toyama_Chitetsu",
+  "system_name": "富山地方鉄道",
+  "data_fetch_strategy": "WEEKEND_FILE",
+  "calendar_type": "WEEKDAY_BITMAP",
+  "time_stretch_ratio": 0.6,
+  "show_train_id": true,
+  "timezone_offset": 9,
+  "holiday_calendar": "data/Japan/holidays.json",
+  "view_presets": {
+    "honsen": {
+      "name": "本線 (電鉄富山-宇奈月温泉)",
+      "lines": [
+        "honsen"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF7043",
+        "#BF360C"
+      ]
+    },
+    "tateyama": {
+      "name": "立山線 (電鉄富山-寺田-立山)",
+      "lines": [
+        {
+          "id": "honsen",
+          "start": "電鉄富山",
+          "end": "寺田"
+        },
+        "tateyama_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#66BB6A",
+        "#1B5E20"
+      ]
+    },
+    "kamidaki": {
+      "name": "不二越・上滝線 (稲荷町-岩峅寺)",
+      "lines": [
+        "fujikoshi_line",
+        "kamidaki_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#AB47BC",
+        "#6A1B9A"
+      ]
+    }
+  },
+  "train_color": {
+    "普通": {
+      "普通": [
+        "#B0B0B0",
+        "#969696"
+      ]
+    },
+    "特急": {
+      "特急くろべ": [
+        "#F5B7B1",
+        "#943126"
+      ],
+      "特急アルペン": [
+        "#A9DFBF",
+        "#196F3D"
+      ],
+      "特急立山": [
+        "#F9E79F",
+        "#9A7D0A"
+      ]
+    }
+  }
+}

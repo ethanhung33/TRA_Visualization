@@ -1,0 +1,51 @@
+{
+ "operator_id": "Noto_Railway",
+ "segments": [
+  {
+   "id": "nanao_line",
+   "name": "七尾線",
+   "stations": [
+    {
+     "id": "NOTO_001",
+     "name": "七尾",
+     "km": 0.0
+    },
+    {
+     "id": "NOTO_002",
+     "name": "和倉温泉",
+     "km": 5.1
+    },
+    {
+     "id": "NOTO_003",
+     "name": "田鶴浜",
+     "km": 8.6
+    },
+    {
+     "id": "NOTO_004",
+     "name": "笠師保",
+     "km": 12.7
+    },
+    {
+     "id": "NOTO_005",
+     "name": "能登中島",
+     "km": 16.3
+    },
+    {
+     "id": "NOTO_006",
+     "name": "西岸",
+     "km": 22.5
+    },
+    {
+     "id": "NOTO_007",
+     "name": "能登鹿島",
+     "km": 26.8
+    },
+    {
+     "id": "NOTO_008",
+     "name": "穴水",
+     "km": 33.1
+    }
+   ]
+  }
+ ]
+}

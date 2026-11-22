@@ -1,0 +1,52 @@
+{
+  "system_id": "Echizen",
+  "system_name": "えちぜん鉄道",
+  "data_fetch_strategy": "WEEKEND_FILE",
+  "calendar_type": "WEEKDAY_BITMAP",
+  "time_stretch_ratio": 0.6,
+  "show_train_id": true,
+  "timezone_offset": 9,
+  "holiday_calendar": "data/Japan/holidays.json",
+  "view_presets": {
+    "katsuyama": {
+      "name": "勝山永平寺線 (福井-勝山)",
+      "lines": [
+        "katsuyama_eiheiji_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4FC3F7",
+        "#0277BD"
+      ]
+    },
+    "mikuni": {
+      "name": "三国芦原線 (福井口-三国港)",
+      "lines": [
+        "mikuni_awara_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#81C784",
+        "#2E7D32"
+      ]
+    }
+  },
+  "train_color": {
+    "普通": {
+      "普通": [
+        "#B0B0B0",
+        "#969696"
+      ]
+    },
+    "快速": {
+      "快速": [
+        "#5BD1C4",
+        "#00796B"
+      ],
+      "急行": [
+        "#FF9472",
+        "#D84315"
+      ]
+    }
+  }
+}

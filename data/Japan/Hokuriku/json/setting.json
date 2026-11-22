@@ -18,19 +18,43 @@
       "path": "data/Japan/Ainokaze/"
     },
     {
+      "path": "data/Japan/Echizen/"
+    },
+    {
+      "path": "data/Japan/Fukui_Railway/"
+    },
+    {
+      "path": "data/Japan/Hokutetsu/"
+    },
+    {
+      "path": "data/Japan/Toyama_Chitetsu/"
+    },
+    {
+      "path": "data/Japan/Noto_Railway/"
+    },
+    {
       "path": "data/Japan/JR_West/",
       "segments": [
         "nanao_line",
         "johana_line",
         "himi_line"
       ]
+    },
+    {
+      "path": "data/Japan/Tohoku_Hokkaido_Joetsu_Hokuriku_Shinkansen/",
+      "segments": [
+        "HRK_line"
+      ]
     }
   ],
   "station_links": {
     "IR_001": "HAPI_020",
     "AINO_001": "IR_019",
+    "FKR_024": "ECZ_026",
     "JRW_Johana_01": "AINO_006",
-    "JRW_Nanao_01": "IR_018"
+    "JRW_Nanao_01": "IR_018",
+    "JRW_Nanao_19": "NOTO_001",
+    "JRW_Nanao_20": "NOTO_002"
   },
   "view_presets": {
     "corridor": {
@@ -47,15 +71,36 @@
       ],
       "time_stretch_ratio": 1.0
     },
+    "shinkansen": {
+      "name": "北陸新幹線 (富山-金沢-敦賀)",
+      "lines": [
+        {
+          "id": "Tohoku_Hokkaido_Joetsu_Hokuriku_Shinkansen/HRK_line",
+          "start": "富山",
+          "end": "敦賀"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#B0BEC5",
+        "#455A64"
+      ],
+      "time_stretch_ratio": 2.0
+    },
     "nanao": {
-      "name": "七尾線 (金沢-和倉温泉)",
+      "name": "七尾線・のと鉄道 (金沢-和倉温泉-穴水)",
       "lines": [
         {
           "id": "IR_Ishikawa/ir_ishikawa_line",
           "start": "金沢",
           "end": "津幡"
         },
-        "JR_West/nanao_line"
+        {
+          "id": "JR_West/nanao_line",
+          "start": "津幡",
+          "end": "七尾"
+        },
+        "Noto_Railway/nanao_line"
       ],
       "view_type": "LINEAR",
       "button_color": [
@@ -73,6 +118,33 @@
       "button_color": [
         "#9575CD",
         "#5E35B1"
+      ]
+    },
+    "fukui_private": {
+      "name": "福井鉄道・えちぜん鉄道 (たけふ新-田原町-三国港)",
+      "lines": [
+        "Fukui_Railway/fukubu_line",
+        {
+          "id": "Echizen/mikuni_awara_line",
+          "start": "田原町",
+          "end": "三国港"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FFB74D",
+        "#E65100"
+      ]
+    },
+    "chitetsu": {
+      "name": "富山地方鉄道 本線 (電鉄富山-宇奈月温泉)",
+      "lines": [
+        "Toyama_Chitetsu/honsen"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF7043",
+        "#BF360C"
       ]
     }
   }

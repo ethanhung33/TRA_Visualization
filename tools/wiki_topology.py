@@ -30,7 +30,7 @@ except Exception:
 
 WIKI = "https://ja.wikipedia.org/wiki/"
 HEADERS = {"User-Agent": "TRA-Visualization/1.0 (personal railway diagram project)"}
-BAD_TOKENS = ("信号場", "操車場", "貨物", "廃止", "臨時", "分岐", "起点", "終点", "区間", "この間")
+BAD_TOKENS = ("分界点", "信号場", "操車場", "貨物", "廃止", "臨時", "分岐", "起点", "終点", "区間", "この間")
 NUM_RE = re.compile(r"\d+(?:\.\d+)?")
 
 
@@ -66,7 +66,7 @@ def station_runs(soup):
         for row in grid[depth:]:
             if max(kidx, nm[0]) >= len(row) or any(b in row[nm[0]] for b in BAD_TOKENS):
                 continue
-            name = clean_station_name(row[nm[0]])
+            name = re.sub(r"停留場$", "", clean_station_name(row[nm[0]]))   # 福井鉄道 路面區間
             m = NUM_RE.search(str(row[kidx]).replace(",", ""))
             if not name or not m or name in seen:
                 continue
@@ -92,11 +92,17 @@ def station_runs(soup):
 
 
 def build(json_dir, operator_id, prefix, lines, skip=()):
-    """lines = [(segment_id, 顯示名, 維基條目), ...]；每條取最長的連續段。skip：排除的站名（貨物駅等）。"""
-    segments, ids = [], {}
-    for seg_id, name, wiki in lines:
-        soup = get_soup(wiki)
-        runs = station_runs(soup) if soup else []
+    """lines = [(segment_id, 顯示名, 維基條目[, 必含站名集合]), ...]；每條取最長的連續段，
+    有第 4 項時改取「含這些站」的最長段（同一條目的支線副表，如 福井鉄道 福井駅支線）。
+    skip：排除的站名（貨物駅等）。"""
+    segments, ids, cache = [], {}, {}
+    for spec in lines:
+        seg_id, name, wiki = spec[:3]
+        need = set(spec[3]) if len(spec) > 3 else set()
+        if wiki not in cache:
+            cache[wiki] = get_soup(wiki)
+        soup = cache[wiki]
+        runs = [r for r in (station_runs(soup) if soup else []) if need <= {n for n, _ in r}]
         if not runs:
             print(f"❌ {name}：找不到車站表")
             continue

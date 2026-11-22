@@ -81,6 +81,31 @@
                             "id": "Ainokaze",
                             "chinese_name": "あいの風とやま鉄道",
                             "is_active": true
+                        },
+                        {
+                            "id": "Echizen",
+                            "chinese_name": "えちぜん鉄道",
+                            "is_active": true
+                        },
+                        {
+                            "id": "Fukui_Railway",
+                            "chinese_name": "福井鉄道",
+                            "is_active": true
+                        },
+                        {
+                            "id": "Hokutetsu",
+                            "chinese_name": "北陸鉄道",
+                            "is_active": true
+                        },
+                        {
+                            "id": "Toyama_Chitetsu",
+                            "chinese_name": "富山地方鉄道",
+                            "is_active": true
+                        },
+                        {
+                            "id": "Noto_Railway",
+                            "chinese_name": "のと鉄道",
+                            "is_active": true
                         }
                     ]
                 },

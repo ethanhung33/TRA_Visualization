@@ -48,7 +48,8 @@ DAYS = {"weekday": "0", "holiday": "2"}
 CFG = {
     "station_to_operator": {},     # 他社站名 → operator 名（is_other 段的 system_name）
     "other_paths": {},             # operator 名 → system_path（底部面板可點過去）
-    "generic_types": {"普通", "快速", "区間快速", "新快速", "特別快速", "ホームライナー", "臨時", "急行"},
+    "generic_types": {"普通", "快速", "区間快速", "新快速", "特別快速", "ホームライナー", "臨時", "急行",
+                      "区間急行", "快速急行", "準急"},
     "skip_types": {"のぞみ", "ひかり", "こだま", "かがやき", "はくたか", "つるぎ", "あさま"},
     "label_fn": None,              # 自訂種別標籤 (raw train) → str
 }

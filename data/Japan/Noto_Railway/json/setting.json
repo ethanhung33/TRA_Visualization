@@ -1,0 +1,31 @@
+{
+  "system_id": "Noto_Railway",
+  "system_name": "のと鉄道",
+  "data_fetch_strategy": "WEEKEND_FILE",
+  "calendar_type": "WEEKDAY_BITMAP",
+  "time_stretch_ratio": 0.6,
+  "show_train_id": true,
+  "timezone_offset": 9,
+  "holiday_calendar": "data/Japan/holidays.json",
+  "view_presets": {
+    "nanao": {
+      "name": "七尾線 (七尾-穴水)",
+      "lines": [
+        "nanao_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4DB6AC",
+        "#00695C"
+      ]
+    }
+  },
+  "train_color": {
+    "普通": {
+      "普通": [
+        "#B0B0B0",
+        "#969696"
+      ]
+    }
+  }
+}
