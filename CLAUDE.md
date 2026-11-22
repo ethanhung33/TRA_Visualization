@@ -62,6 +62,11 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 
 `data/global.json` 定義所有國家與路線的入口清單（`is_active` 控制首頁是否顯示）。
 
+**組合系統**：`setting.json` 有 `compose`（成員系統清單）＋ `station_links`（境界站 id 對應）時，
+前端把多個營運商系統拼成一張運行圖，本身不放時刻表/拓樸（範例 `data/Japan/Hokuriku/`）。
+**國定假日**：`setting.json` 的 `holiday_calendar`（如 `data/Japan/holidays.json`）列出的日期讀休日檔。
+**共用工具**：`tools/ekitan.py`（駅探爬蟲＋轉換，日本線）、`tools/wiki_topology.py`（單線系統的維基拓樸）。
+
 ### 前端層（`main.js`，單檔 ~5400 行）
 
 整個前端為單一 `main.js`，主要區塊：

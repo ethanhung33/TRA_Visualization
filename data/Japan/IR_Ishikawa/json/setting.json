@@ -1,0 +1,43 @@
+{
+  "system_id": "IR_Ishikawa",
+  "system_name": "IRいしかわ鉄道",
+  "data_fetch_strategy": "WEEKEND_FILE",
+  "calendar_type": "WEEKDAY_BITMAP",
+  "time_stretch_ratio": 0.6,
+  "show_train_id": true,
+  "timezone_offset": 9,
+  "holiday_calendar": "data/Japan/holidays.json",
+  "view_presets": {
+    "main": {
+      "name": "IRいしかわ鉄道線 (大聖寺-倶利伽羅)",
+      "lines": [
+        "ir_ishikawa_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4FC3F7",
+        "#0277BD"
+      ]
+    }
+  },
+  "train_color": {
+    "普通": {
+      "普通": [
+        "#B0B0B0",
+        "#969696"
+      ]
+    },
+    "快速": {
+      "快速": [
+        "#5BD1C4",
+        "#00796B"
+      ]
+    },
+    "特急": {
+      "特急能登かがり火": [
+        "#F5B7B1",
+        "#943126"
+      ]
+    }
+  }
+}

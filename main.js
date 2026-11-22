@@ -6002,9 +6002,10 @@ function mayCrossMidnight(train) {
     return false;
 }
 
-async function loadTimetableData(dateOrType, { redraw = true } = {}) {
-    try {
-        let dirc_path = currentSystemPath + "json/"; 
+// 抓單一系統某天的原始班表（已依日期過濾 irregular / exclude_dates / 有效期間，未做縫合）。
+// 回傳 { today, yest }：yest 為前一天的檔（抓不到為 null），供跨夜殘影使用。
+async function fetchSystemDay(sysPath, sset, dateOrType) {
+        let dirc_path = sysPath + "json/"; 
         let todayFileUrl = '';
         let yestFileUrl = '';
 
@@ -6014,13 +6015,13 @@ async function loadTimetableData(dateOrType, { redraw = true } = {}) {
         // ------------------------------------------
         // 0. 根據策略，決定「今天」與「昨天」的檔案路徑
         // ------------------------------------------
-        if (settings.data_fetch_strategy === "SINGLE_FILE") {
+        if (sset.data_fetch_strategy === "SINGLE_FILE") {
             // 🚃 情境 4 (觀光單一班表，如嵐山小火車)：全年共用一份 timetable_all.json
             // 由 available_dates.json 限定可選營運日（公休日於月曆中反灰）。
             targetDateStr = dateOrType;
             todayFileUrl = `${dirc_path}timetable/timetable_all.json`;
             yestFileUrl = todayFileUrl; // 同一份；無跨夜車故殘影自然為空
-        } else if (settings.data_fetch_strategy === "DAILY_FILE") {
+        } else if (sset.data_fetch_strategy === "DAILY_FILE") {
             // 🚄 情境 2 (台鐵/高鐵)：每日獨立檔案
             targetDateStr = dateOrType;
             let formattedDate = dateOrType.replace(/-/g, '');
@@ -6031,17 +6032,17 @@ async function loadTimetableData(dateOrType, { redraw = true } = {}) {
             targetYestStr = `${yestObj.getFullYear()}-${String(yestObj.getMonth() + 1).padStart(2, '0')}-${String(yestObj.getDate()).padStart(2, '0')}`;
             yestFileUrl = `${dirc_path}timetable/timetable_${targetYestStr.replace(/-/g, '')}.json`;
             
-        } else if (settings.data_fetch_strategy === "WEEKEND_FILE") {
+        } else if (sset.data_fetch_strategy === "WEEKEND_FILE") {
             // 情境 1 & 3 都是讀取平假日檔案，但來源參數不同
             
             let todayType = "";
             let yestType = "";
 
-            if (settings.calendar_type === "WEEKDAY_BITMAP") {
+            if (sset.calendar_type === "WEEKDAY_BITMAP") {
                 // 🚅 情境 3 (新幹線)：用日期推算平假日
                 targetDateStr = dateOrType;
                 let todayObj = new Date(dateOrType);
-                // 國定假日（settings.holiday_calendar 指定的清單）也讀休日檔
+                // 國定假日（sset.holiday_calendar 指定的清單）也讀休日檔
                 const isHoliday = (d, s) => d.getDay() === 0 || d.getDay() === 6 || holidaySet.has(s);
                 let isTodayWeekend = isHoliday(todayObj, targetDateStr);
                 todayType = isTodayWeekend ? 'holiday' : 'weekday';
@@ -6062,35 +6063,237 @@ async function loadTimetableData(dateOrType, { redraw = true } = {}) {
             yestFileUrl = `${dirc_path}timetable/timetable_${yestType}.json`;
         }
 
-        // ------------------------------------------
-        // 1. 載入「今天」的時刻表並進行過濾
-        // ------------------------------------------
-        // no-cache：每次仍向伺服器確認，但檔案沒變時只回 304，不必重新下載整份班表。
-        // 昨天的檔案同時開抓；平假日檔模式下昨天常與今天同一份，直接沿用不再下載。
-        const sameFile = yestFileUrl === todayFileUrl;
-        const yestResPromise = sameFile ? null : fetch(yestFileUrl, { cache: 'no-cache' }).catch(() => null);
+    const sameFile = yestFileUrl === todayFileUrl;
+    const yestResPromise = sameFile ? null : fetch(yestFileUrl, { cache: 'no-cache' }).catch(() => null);
+    const timeRes = await fetch(todayFileUrl, { cache: 'no-cache' });
+    if (!timeRes.ok) throw new Error(`找不到檔案: ${todayFileUrl}`);
+    const todayText = await timeRes.text();
 
-        const timeRes = await fetch(todayFileUrl, { cache: 'no-cache' });
-        if (!timeRes.ok) throw new Error(`找不到檔案: ${todayFileUrl}`);
-        const todayText = await timeRes.text();
-        let todayData = JSON.parse(todayText);
+    // WEEKEND_FILE + WEEKDAY_BITMAP：依實際日期過濾不開的車
+    const dayFilter = (dateStr) => (train) => {
+        if (train.operation === "irregular") {
+            return Array.isArray(train.dates) && train.dates.includes(dateStr);
+        }
+        if (Array.isArray(train.exclude_dates) && train.exclude_dates.includes(dateStr)) return false;
+        if (train.valid_from && dateStr < train.valid_from) return false;
+        if (train.valid_until && dateStr > train.valid_until) return false;
+        return true;
+    };
+    const useFilter = sset.data_fetch_strategy === "WEEKEND_FILE" && sset.calendar_type === "WEEKDAY_BITMAP";
 
-        // 🌟 核心過濾器：如果此系統有日曆且是新幹線模式 (情境 3)，過濾不開的車
-        if (settings.data_fetch_strategy === "WEEKEND_FILE" && settings.calendar_type === "WEEKDAY_BITMAP") {
-            todayData = todayData.filter(train => {
-                if (train.operation === "irregular") {
-                    return train.dates && Array.isArray(train.dates) && train.dates.includes(targetDateStr);
-                }
-                // バス全線代行などで特定日を除外
-                if (train.exclude_dates && Array.isArray(train.exclude_dates) && train.exclude_dates.includes(targetDateStr)) {
-                    return false;
-                }
-                // 有効期間（X月Y日まで／から運転）：選取日超出範圍則不顯示
-                if (train.valid_from && targetDateStr < train.valid_from) return false;
-                if (train.valid_until && targetDateStr > train.valid_until) return false;
-                return true;
+    let today = JSON.parse(todayText);
+    if (useFilter) today = today.filter(dayFilter(targetDateStr));
+
+    let yest = null;
+    try {
+        if (sameFile) {
+            yest = JSON.parse(todayText);   // 重新解析一份乾淨的
+        } else {
+            const yestRes = await yestResPromise;
+            if (yestRes && yestRes.ok) yest = await yestRes.json();
+        }
+        if (yest && useFilter) yest = yest.filter(dayFilter(targetYestStr));
+    } catch (e) {
+        yest = null;
+    }
+    return { today, yest };
+}
+
+// ==========================================
+// 🧩 組合系統（settings.compose）：把多個營運商系統拼成一張運行圖
+//   setting.json：
+//     "compose": [{"path": "data/Japan/IR_Ishikawa/"},
+//                 {"path": "data/Japan/JR_West/", "segments": ["nanao_line"]}],
+//     "station_links": {"JRW_Nanao_1": "IR_016", ...}   // 成員站 id → 合併後的站 id
+//   - segment id 加上成員前綴「成員目錄名/原 id」（view_presets 以此引用）
+//   - 不在 segments 白名單內的段改成 is_other（只列在底部面板）
+//   - 同一班直通車在兩邊各有一份（各自把對方區間當 is_other）→ 以「車次＋同站同時刻」合併
+// ==========================================
+let composeMembers = [];
+
+async function setupComposite(cset) {
+    composeMembers = [];
+    const links = cset.station_links || {};
+    const segments = [];
+    for (const c of cset.compose) {
+        const path = c.path.endsWith('/') ? c.path : c.path + '/';
+        const key = path.split('/').filter(Boolean).pop();
+        const [sRes, tRes] = await Promise.all([
+            fetch(`${path}json/setting.json`, { cache: 'no-cache' }),
+            fetch(`${path}json/topology.json`, { cache: 'no-cache' }),
+        ]);
+        const mset = await sRes.json();
+        const mtopo = await tRes.json();
+        const keep = c.segments ? new Set(c.segments) : null;
+        for (const seg of mtopo.segments) {
+            if (keep && !keep.has(seg.id)) continue;
+            segments.push({
+                ...seg,
+                id: `${key}/${seg.id}`,
+                stations: seg.stations.map(st => ({ ...st, id: links[st.id] || st.id })),
             });
         }
+        composeMembers.push({ key, path, settings: mset, keep, name: mset.system_name || key });
+
+        // 車種顏色：組合系統沒寫的種別沿用成員的設定
+        if (mset.train_color) {
+            cset.train_color = cset.train_color || {};
+            for (const [g, v] of Object.entries(mset.train_color)) {
+                if (Array.isArray(v)) { if (!(g in cset.train_color)) cset.train_color[g] = v; continue; }
+                cset.train_color[g] = { ...v, ...(cset.train_color[g] || {}) };
+            }
+        }
+    }
+    return { operator_id: cset.system_id, segments };
+}
+
+// 組合拓樸的「站名 → 所在段」索引：用來把成員的 is_other 段（他社區間）轉回可畫的段
+function buildComposeIndex() {
+    const idx = [];
+    topology.segments.forEach(seg => {
+        const byName = new Map(seg.stations.map(st => [st.name, st.id]));
+        const ids = new Set(seg.stations.map(st => st.id));
+        idx.push({ id: seg.id, byName, ids });
+    });
+    return idx;
+}
+
+function adaptMemberTrains(trains, m, links, cidx, stationName) {
+    const out = [];
+    const nameOf = (sid) => stationName.get(sid) || sid;
+    for (const train of trains) {
+        let own = 0;
+        for (const seg of train.segments || []) {
+            seg.s = seg.s.map(sid => links[sid] || sid);
+            if (seg.is_other) {
+                // 他社區間若整段都在組合拓樸的同一個 segment 上（如 JR 七尾線車的 IR 金沢–津幡），
+                // 在組合視圖裡就能畫 → 轉成一般段
+                const names = seg.s.map(nameOf);
+                const hit = cidx.find(c => names.every(n => c.byName.has(n)));
+                if (hit && names.length >= 2) {
+                    seg.id = hit.id;
+                    seg.s = names.map(n => hit.byName.get(n));
+                    delete seg.is_other; delete seg.system_name; delete seg.system_path;
+                    seg._converted = true;
+                    own++;
+                }
+                continue;
+            }
+            if (m.keep && !m.keep.has(seg.id)) {
+                seg.is_other = true;            // 白名單外的本系統段：只在面板列出
+                seg.system_name = m.name;
+                seg.system_path = m.path;
+                continue;
+            }
+            if (!seg._converted) seg.id = `${m.key}/${seg.id}`;
+            own++;
+        }
+        if (!own) continue;
+        if (Array.isArray(train.coupled_with)) delete train.coupled_with;   // 跨成員主鍵已變，配對失效
+        train._member = m.key;
+        out.push(train);
+    }
+    return out;
+}
+
+function mergeComposedTrains(lists, stationName) {
+    const nameOf = (sid) => stationName.get(sid) || sid;
+    // 每班車的 (站名 → 時刻) 指紋，含 is_other 段
+    const stamps = (train) => {
+        const m = new Map();
+        for (const seg of train.segments) {
+            seg.s.forEach((sid, i) => {
+                const tt = seg.t[2 * i + 1] ?? seg.t[2 * i];
+                if (typeof tt === 'number') m.set(nameOf(sid), tt);
+            });
+        }
+        return m;
+    };
+    const groups = new Map();
+    for (const list of lists) {
+        for (const train of list) {
+            const base = String(train.no).split('|')[0];
+            if (!groups.has(base)) groups.set(base, []);
+            groups.get(base).push({ train, st: stamps(train) });
+        }
+    }
+    const out = [];
+    for (const items of groups.values()) {
+        const clusters = [];
+        for (const it of items) {
+            const hit = clusters.find(cl => cl.some(o => o.train._member !== it.train._member &&
+                [...it.st].some(([n, tt]) => o.st.has(n) && Math.abs(o.st.get(n) - tt) <= 1)));
+            if (hit) hit.push(it); else clusters.push([it]);
+        }
+        for (const cl of clusters) {
+            if (cl.length === 1) { out.push(cl[0].train); continue; }
+            const base = cl[0].train;
+            // 同一區間兩個成員各有一份（一份是自己的段、一份是對方 is_other 轉來的）→ 只留站較完整者
+            const ownSegs = [];
+            cl.flatMap(o => o.train.segments.filter(s => !s.is_other))
+                .sort((a, b) => b.s.length - a.s.length)
+                .forEach(s => {
+                    const dup = ownSegs.some(k => k.id === s.id && s.s.every(x => k.s.includes(x)));
+                    if (!dup) ownSegs.push(s);
+                });
+            const covered = new Set(ownSegs.flatMap(s => s.s.map(nameOf)));
+            const others = [];
+            for (const o of cl) {
+                for (const s of o.train.segments) {
+                    if (!s.is_other) continue;
+                    if (s.s.every(sid => covered.has(nameOf(sid)))) continue;   // 已由另一成員畫出
+                    if (others.some(x => x.s.join() === s.s.join())) continue;
+                    others.push(s);
+                }
+            }
+            // 依首站時刻排序，讓 stitchTrainSegments 能把相鄰段接起來
+            const first = (s) => s.t.find(x => typeof x === 'number') ?? 0;
+            base.segments = [...ownSegs, ...others].sort((a, b) => first(a) - first(b));
+            out.push(base);
+        }
+    }
+    // 不同成員的不同車可能同號 → 主鍵加成員名區分（顯示端只取 | 之前）
+    const seen = new Set();
+    for (const train of out) {
+        if (seen.has(String(train.no))) train.no = `${train.no}|${train._member}`;
+        seen.add(String(train.no));
+    }
+    return out;
+}
+
+async function fetchComposedDay(dateOrType) {
+    const links = settings.station_links || {};
+    const stationName = new Map();
+    topology.segments.forEach(seg => seg.stations.forEach(st => stationName.set(st.id, st.name)));
+    const parts = await Promise.all(composeMembers.map(async m => {
+        // 成員若用平假日按鈕（WEEKEND_SELECT），把日期換成 weekday/holiday
+        let arg = dateOrType;
+        if (m.settings.calendar_type === "WEEKEND_SELECT" && /\d{4}-\d{2}-\d{2}/.test(dateOrType)) {
+            const d = new Date(dateOrType);
+            arg = (d.getDay() === 0 || d.getDay() === 6 || holidaySet.has(dateOrType)) ? 'holiday' : 'weekday';
+        }
+        try {
+            return { m, d: await fetchSystemDay(m.path, m.settings, arg) };
+        } catch (e) {
+            console.warn(`組合成員 ${m.key} 載入失敗`, e);
+            return { m, d: { today: [], yest: null } };
+        }
+    }));
+    const cidx = buildComposeIndex();
+    const adapt = (list, m) => adaptMemberTrains(list, m, links, cidx, stationName);
+    const today = mergeComposedTrains(parts.map(p => adapt(p.d.today, p.m)), stationName);
+    const ys = parts.filter(p => p.d.yest);
+    const yest = ys.length ? mergeComposedTrains(ys.map(p => adapt(p.d.yest, p.m)), stationName) : null;
+    return { today, yest };
+}
+
+async function loadTimetableData(dateOrType, { redraw = true } = {}) {
+    try {
+        // 組合系統（settings.compose）逐一抓各成員再合併；一般系統直接抓自己的檔
+        const day = settings.compose
+            ? await fetchComposedDay(dateOrType)
+            : await fetchSystemDay(currentSystemPath, settings, dateOrType);
+        let todayData = day.today;
 
         // ... (執行拆解、縫合與時間優化)
         splitSwitchbackSegments(todayData, topology);
@@ -6099,34 +6302,13 @@ async function loadTimetableData(dateOrType, { redraw = true } = {}) {
         interpolatePassingStations(todayData, topology);
 
         // ------------------------------------------
-        // 2. 載入「昨天」的時刻表 (捕捉跨夜車殘影)
+        // 2. 「昨天」的時刻表 (捕捉跨夜車殘影)
         // ------------------------------------------
         let yesterdayData = [];
         try {
-            let rawYesterday = null;
-            if (sameFile) {
-                rawYesterday = JSON.parse(todayText); // 今天那份已被處理過，重新解析一份乾淨的
-            } else {
-                const yestRes = await yestResPromise;
-                if (yestRes && yestRes.ok) rawYesterday = await yestRes.json();
-            }
+            let rawYesterday = day.yest;
             if (rawYesterday) {
 
-                // 🌟 同理，昨天的跨夜車殘影也要用「昨天的日期」過濾！
-                if (settings.data_fetch_strategy === "WEEKEND_FILE" && settings.calendar_type === "WEEKDAY_BITMAP") {
-                    rawYesterday = rawYesterday.filter(train => {
-                        if (train.operation === "irregular") {
-                            return train.dates && Array.isArray(train.dates) && train.dates.includes(targetYestStr);
-                        }
-                        if (train.exclude_dates && Array.isArray(train.exclude_dates) && train.exclude_dates.includes(targetYestStr)) {
-                            return false;
-                        }
-                        if (train.valid_from && targetYestStr < train.valid_from) return false;
-                        if (train.valid_until && targetYestStr > train.valid_until) return false;
-                        return true;
-                    });
-                }
-                
                 // 先粗篩出「可能跨夜」的車再做縫合/內插：日間車（時間都在 4:00～23:00 且不倒流）
                 // 不可能被推到 1440 之後，整份處理完再丟掉只是白白耗掉數百毫秒。
                 rawYesterday = rawYesterday.filter(mayCrossMidnight);
@@ -7225,9 +7407,21 @@ async function init(systemPath) {
             }
         }
 
-        // 2. 載入 topology.json
-        const topoRes = await fetch(dirc_path + 'topology.json', { cache: 'no-cache' });
-        topology = await topoRes.json();
+        // 2. 載入 topology.json（組合系統則由各成員的拓樸拼成）
+        if (settings.compose) {
+            topology = await setupComposite(settings);
+            if (settings.train_color) {
+                const firstVal = Object.values(settings.train_color)[0];
+                settings._trainColorGrouped = firstVal && typeof firstVal === 'object' && !Array.isArray(firstVal);
+                settings._rawOrder = settings._trainColorGrouped
+                    ? Object.values(settings.train_color).flatMap(g => Object.keys(g))
+                    : Object.keys(settings.train_color);
+            }
+        } else {
+            composeMembers = [];
+            const topoRes = await fetch(dirc_path + 'topology.json', { cache: 'no-cache' });
+            topology = await topoRes.json();
+        }
         NetworkMap.load(dirc_path); // 路網圖座標（選用檔案）不必等，載入完才顯示按鈕
 
         // ==========================================

@@ -1,0 +1,79 @@
+{
+  "system_id": "Hokuriku",
+  "system_name": "北陸 全線",
+  "data_fetch_strategy": "WEEKEND_FILE",
+  "calendar_type": "WEEKDAY_BITMAP",
+  "time_stretch_ratio": 0.6,
+  "show_train_id": true,
+  "timezone_offset": 9,
+  "holiday_calendar": "data/Japan/holidays.json",
+  "compose": [
+    {
+      "path": "data/Japan/Hapi_Line/"
+    },
+    {
+      "path": "data/Japan/IR_Ishikawa/"
+    },
+    {
+      "path": "data/Japan/Ainokaze/"
+    },
+    {
+      "path": "data/Japan/JR_West/",
+      "segments": [
+        "nanao_line",
+        "johana_line",
+        "himi_line"
+      ]
+    }
+  ],
+  "station_links": {
+    "IR_001": "HAPI_020",
+    "AINO_001": "IR_019",
+    "JRW_Johana_01": "AINO_006",
+    "JRW_Nanao_01": "IR_018"
+  },
+  "view_presets": {
+    "corridor": {
+      "name": "旧北陸本線 (敦賀-金沢-富山-市振)",
+      "lines": [
+        "Hapi_Line/hapi_line",
+        "IR_Ishikawa/ir_ishikawa_line",
+        "Ainokaze/ainokaze_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4FC3F7",
+        "#0277BD"
+      ],
+      "time_stretch_ratio": 1.0
+    },
+    "nanao": {
+      "name": "七尾線 (金沢-和倉温泉)",
+      "lines": [
+        {
+          "id": "IR_Ishikawa/ir_ishikawa_line",
+          "start": "金沢",
+          "end": "津幡"
+        },
+        "JR_West/nanao_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#E57373",
+        "#C62828"
+      ]
+    },
+    "johana_himi": {
+      "name": "城端線・氷見線 (城端-高岡-氷見)",
+      "lines": [
+        "JR_West/johana_line",
+        "JR_West/himi_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#9575CD",
+        "#5E35B1"
+      ]
+    }
+  }
+}

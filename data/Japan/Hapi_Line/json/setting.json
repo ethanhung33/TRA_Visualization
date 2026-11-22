@@ -1,0 +1,41 @@
+{
+  "system_id": "Hapi_Line",
+  "system_name": "ハピラインふくい",
+  "data_fetch_strategy": "WEEKEND_FILE",
+  "calendar_type": "WEEKDAY_BITMAP",
+  "time_stretch_ratio": 0.6,
+  "show_train_id": true,
+  "timezone_offset": 9,
+  "holiday_calendar": "data/Japan/holidays.json",
+  "view_presets": {
+    "main": {
+      "name": "ハピラインふくい線 (敦賀-大聖寺)",
+      "lines": [
+        "hapi_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FFB74D",
+        "#E65100"
+      ]
+    }
+  },
+  "train_color": {
+    "普通": {
+      "普通": [
+        "#B0B0B0",
+        "#969696"
+      ]
+    },
+    "快速": {
+      "区間快速": [
+        "#F5B7B1",
+        "#943126"
+      ],
+      "快速": [
+        "#5BD1C4",
+        "#00796B"
+      ]
+    }
+  }
+}

@@ -54,3 +54,12 @@ py data/Japan/JR_West/script/convert_jrwest.py
 ### 輸出格式擴充
 
 平日/假日分流依 `_is_wd`/`_is_we` 旗標判斷；irregular 班次保留 `dates` 陣列，其餘班次刪除。`coupled_with` 若為空陣列則刪除。
+
+### 七尾線的 IR／のと鉄道 區間（`patch_ir_through.py`）
+
+`data_new.json` 只有 JR 區間：七尾線列車在津幡斷掉，特急能登かがり火（金沢發著、津幡不停）
+看起來從羽咋出發；のと鉄道直通車也看不到穴水側。`convert_jrwest.py` 之後執行
+`py data/Japan/JR_West/script/patch_ir_through.py [--fetch]`：用駅探的七尾線各站清單
+（`json/raw_nanao_ekitan.json`）以「車次＋共同站時刻」配對，把 金沢–津幡 包成
+`IRいしかわ鉄道`、和倉温泉–穴水 包成 `のと鉄道` 的 is_other 段。
+只掃 IR 各站不夠：上行能登かがり火在 IR 區間只停終點金沢，不會出現在任何 IR 站的發車清單。
