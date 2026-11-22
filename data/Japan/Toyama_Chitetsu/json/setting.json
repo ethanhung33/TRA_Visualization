@@ -1,6 +1,6 @@
 {
   "system_id": "Toyama_Chitetsu",
-  "system_name": "富山地方鉄道",
+  "system_name": "富山地方鐵道",
   "data_fetch_strategy": "WEEKEND_FILE",
   "calendar_type": "WEEKDAY_BITMAP",
   "time_stretch_ratio": 0.6,

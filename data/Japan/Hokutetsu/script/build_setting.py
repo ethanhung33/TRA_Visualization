@@ -56,7 +56,7 @@ if __name__ == "__main__":
             color["特急" if t.startswith("特急") else "快速"][t] = FALLBACK[fb % 4]
             fb += 1
     setting = {
-        "system_id": "Hokutetsu", "system_name": "北陸鉄道",
+        "system_id": "Hokutetsu", "system_name": "北陸鐵道",
         "data_fetch_strategy": "WEEKEND_FILE", "calendar_type": "WEEKDAY_BITMAP",
         "time_stretch_ratio": 0.6, "show_train_id": True, "timezone_offset": 9,
         "holiday_calendar": "data/Japan/holidays.json",

@@ -1,6 +1,6 @@
 {
   "system_id": "Echizen",
-  "system_name": "えちぜん鉄道",
+  "system_name": "越前鐵道",
   "data_fetch_strategy": "WEEKEND_FILE",
   "calendar_type": "WEEKDAY_BITMAP",
   "time_stretch_ratio": 0.6,

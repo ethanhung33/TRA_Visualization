@@ -10,6 +10,10 @@ JR 西日本的原始資料（data_new.json）只有 JR 區間：七尾線列車
 以「車次（| 之前）＋ 某個七尾線停靠站的時刻相同」配對，把 IR 區間包成 is_other 段
 （境界站用 JR 拓樸 id）。前端在底部資訊面板列出 IR 區間停靠。
 
+另外補上**現行的觀光列車**（`append_tourist`）：data_new.json 是上半年的資料，花嫁のれん・べるもんた
+都標 valid_until 2026-06-28 而不再顯示；改從駅探（七尾線＋城端線＋氷見線，json/raw_*_ekitan.json）取
+現行班次與運転日，以 irregular＋dates 加進兩個檔（標 `source: "ekitan"`，重跑時先移除再加，冪等）。
+
 需在 convert_jrwest.py 之後執行（會改寫 timetable_weekday/holiday.json）：
     py data/Japan/JR_West/script/convert_jrwest.py
     py data/Japan/JR_West/script/patch_ir_through.py [--fetch]
@@ -29,12 +33,19 @@ ROOT = Path(__file__).resolve().parents[4]
 JSON_DIR = Path(__file__).parent.parent / "json"
 RAW = JSON_DIR / "raw_nanao_ekitan.json"
 NANAO_EKITAN = {"38400": "JR七尾線"}
+RAW_JH = JSON_DIR / "raw_johana_himi_ekitan.json"
+JH_EKITAN = {"37500": "JR城端線", "37200": "JR氷見線"}
+TOURIST_SEGS = ("nanao_line", "johana_line", "himi_line")
+# 駅探種別 → JR_West 既有的 type 標籤（沿用其 train_color）；不在此表的非普通車照 ekitan 預設規則
+TOURIST_LABEL = {"花嫁のれん": "特急花嫁のれん",
+                 "ベル・モンターニュ・エ・メール（べるもんた）": "快速ベル・モンターニュ・エ・メールべるもんた"}
+REGULAR_TYPES = {"普通", "能登かがり火", "快速", "バス"}
 SEG = "nanao_line"
 # 區塊的他社站全屬哪家就標哪家；都不符就不補（避免誤標）
 OPERATORS = [
-    ({"system_name": "IRいしかわ鉄道", "system_path": "data/Japan/IR_Ishikawa/"},
+    ({"system_name": "IR石川鐵道", "system_path": "data/Japan/IR_Ishikawa/"},
      {"金沢", "東金沢", "森本", "津幡"}),
-    ({"system_name": "のと鉄道"},
+    ({"system_name": "能登鐵道"},
      {"田鶴浜", "笠師保", "能登中島", "西岸", "能登鹿島", "穴水"}),
 ]
 
@@ -43,8 +54,63 @@ def norm(name):
     return unicodedata.normalize("NFKC", name).split("(")[0].strip()
 
 
+def append_tourist(topo, fetch):
+    """駅探的觀光列車（非 REGULAR_TYPES）→ JR_West 格式，加進 weekday/holiday 兩檔。"""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import ekitan
+    from interpolate_passes import PassInterpolator
+    segs = [s for s in topo["segments"] if s["id"] in TOURIST_SEGS]
+    if fetch or not RAW_JH.exists():
+        names = {st["name"] for s in segs if s["id"] != "nanao_line" for st in s["stations"]}
+        ekitan.scrape(JSON_DIR, JH_EKITAN, argv=[], names=names, out_name=RAW_JH.name)
+    sub = {"operator_id": topo.get("operator_id"), "segments": segs}
+    name2segs, seg_order = ekitan.build_segment_index(sub)
+    seg_name2id = {s["id"]: {st["name"]: st["id"] for st in s["stations"]} for s in segs}
+    ip = PassInterpolator(topo)
+    items, seen = [], set()
+    for path in (RAW, RAW_JH):
+        for trains in json.load(open(path, encoding="utf-8")).values():
+            for t in trains:
+                if t["type"] in REGULAR_TYPES:
+                    continue
+                stops = ekitan.to_stops(t["stops"])
+                key = (t["no"], stops[0]["sta"], stops[0]["dep"])
+                if key in seen:
+                    continue
+                seen.add(key)
+                runs = ekitan.assign_segments(stops, name2segs, seg_order)
+                if not runs:
+                    continue
+                segments = []
+                for sid, run in runs:
+                    segments.append({"id": sid, "s": [seg_name2id[sid][x["sta"]] for x in run],
+                                     "t": [v for x in run for v in (x["arr"], x["dep"])],
+                                     "v": [0 if k == 0 else (3 if k == len(run) - 1 else 1) for k in range(len(run))]})
+                label = TOURIST_LABEL.get(t["type"]) or ekitan.label_of(t)
+                item = {"no": f"{t['no']}|{segments[0]['s'][0]}", "type": label,
+                        "segments": segments, "source": "ekitan"}
+                op, dates = ekitan.classify_operation(t.get("opday"))
+                if op == "irregular" and dates:
+                    item["operation"], item["dates"] = "irregular", dates
+                elif op == "except" and dates:
+                    item["exclude_dates"] = dates
+                ip.process_train(item)
+                items.append(item)
+    for fn in ("timetable_weekday.json", "timetable_holiday.json"):
+        path = JSON_DIR / "timetable" / fn
+        data = [x for x in json.load(open(path, encoding="utf-8")) if x.get("source") != "ekitan"]
+        is_hd = "holiday" in fn
+        # 特定日運轉的車兩檔都放（週間國定假日讀休日檔）；其餘依平休日
+        add = [x for x in items if x.get("operation") == "irregular" or is_hd]
+        data.extend(json.loads(json.dumps(add)))
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False)
+        print(f"📄 {fn}: 補上現行觀光列車 {len(add)} 班 {sorted({x['type'] for x in add})}")
+
+
 def main():
     topo = json.load(open(JSON_DIR / "topology.json", encoding="utf-8"))
+    append_tourist(topo, "--fetch" in sys.argv)
     seg = next(s for s in topo["segments"] if s["id"] == SEG)
     nanao_name2id = {st["name"]: st["id"] for st in seg["stations"]}
     id2name = {st["id"]: st["name"] for st in seg["stations"]}
@@ -104,7 +170,7 @@ def main():
                 v = [0] + [1] * (len(b) - 2) + [3]
                 head = b[0][0] in nanao_name2id          # 區塊開頭是七尾線站 → 上行（往金沢）
                 edge = b[0] if head else b[-1]
-                if op["system_name"] == "IRいしかわ鉄道" and edge[0] != junction                         and edge[0] in jr_km and junction in ir_km:
+                if op["system_name"] == "IR石川鐵道" and edge[0] != junction                         and edge[0] in jr_km and junction in ir_km:
                     # 不停津幡：IR 區塊改成 金沢…→津幡（通過），七尾線段補上津幡通過點，
                     # 讓組合系統能在 IR 段與七尾線段之間連續畫線
                     ir_st = b[1] if head else b[-2]

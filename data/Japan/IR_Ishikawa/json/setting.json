@@ -1,6 +1,6 @@
 {
   "system_id": "IR_Ishikawa",
-  "system_name": "IRいしかわ鉄道",
+  "system_name": "IR石川鐵道",
   "data_fetch_strategy": "WEEKEND_FILE",
   "calendar_type": "WEEKDAY_BITMAP",
   "time_stretch_ratio": 0.6,
@@ -9,7 +9,7 @@
   "holiday_calendar": "data/Japan/holidays.json",
   "view_presets": {
     "main": {
-      "name": "IRいしかわ鉄道線 (大聖寺-倶利伽羅)",
+      "name": "IR石川鐵道線 (大聖寺-倶利伽羅)",
       "lines": [
         "ir_ishikawa_line"
       ],

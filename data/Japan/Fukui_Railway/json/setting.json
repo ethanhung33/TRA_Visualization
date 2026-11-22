@@ -1,6 +1,6 @@
 {
   "system_id": "Fukui_Railway",
-  "system_name": "福井鉄道",
+  "system_name": "福井鐵道",
   "data_fetch_strategy": "WEEKEND_FILE",
   "calendar_type": "WEEKDAY_BITMAP",
   "time_stretch_ratio": 0.6,

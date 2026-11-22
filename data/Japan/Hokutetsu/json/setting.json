@@ -1,6 +1,6 @@
 {
   "system_id": "Hokutetsu",
-  "system_name": "北陸鉄道",
+  "system_name": "北陸鐵道",
   "data_fetch_strategy": "WEEKEND_FILE",
   "calendar_type": "WEEKDAY_BITMAP",
   "time_stretch_ratio": 0.6,

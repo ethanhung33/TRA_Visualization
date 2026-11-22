@@ -32,11 +32,11 @@ if __name__ == "__main__":
             color["特急" if t.startswith("特急") else "快速"][t] = FALLBACK[fb % 4]
             fb += 1
     setting = {
-        "system_id": "IR_Ishikawa", "system_name": "IRいしかわ鉄道",
+        "system_id": "IR_Ishikawa", "system_name": "IR石川鐵道",
         "data_fetch_strategy": "WEEKEND_FILE", "calendar_type": "WEEKDAY_BITMAP",
         "time_stretch_ratio": 0.6, "show_train_id": True, "timezone_offset": 9,
         "holiday_calendar": "data/Japan/holidays.json",
-        "view_presets": {"main": {"name": "IRいしかわ鉄道線 (大聖寺-倶利伽羅)", "lines": ["ir_ishikawa_line"], "view_type": "LINEAR",
+        "view_presets": {"main": {"name": "IR石川鐵道線 (大聖寺-倶利伽羅)", "lines": ["ir_ishikawa_line"], "view_type": "LINEAR",
                                   "button_color": ['#4FC3F7', '#0277BD']}},
         "train_color": {k: v for k, v in color.items() if v},
     }

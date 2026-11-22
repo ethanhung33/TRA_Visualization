@@ -66,6 +66,7 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 前端把多個營運商系統拼成一張運行圖，本身不放時刻表/拓樸（範例 `data/Japan/Hokuriku/`）。
 **`strict_segments`**（view preset，選用）：只畫跑在本視圖 segment 上的列車段；預設依站 id 畫，同站的他線列車也會出現。
 **`map_transfers`**（setting.json，選用）：只在路網圖相連的轉乘站對（虛線），運行圖不受影響。
+**`map_color: [深色, 淺色]`**（topology segment 或組合成員，選用）：路網圖上該段的線色（組合系統依營運商上色）。
 **`map_style: "rail"`**（topology segment 或組合成員，選用）：路網圖上畫成黑白相間的鐵路符號。
 **國定假日**：`setting.json` 的 `holiday_calendar`（如 `data/Japan/holidays.json`）列出的日期讀休日檔。
 **快取**：`index.html` 以 `main.js?v=…`、`style.css?v=…` 引用；改了 `main.js`/`style.css` 要一併換版本號，

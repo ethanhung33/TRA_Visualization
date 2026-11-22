@@ -9,28 +9,60 @@
   "holiday_calendar": "data/Japan/holidays.json",
   "compose": [
     {
-      "path": "data/Japan/Hapi_Line/"
+      "path": "data/Japan/Hapi_Line/",
+      "map_color": [
+        "#AED581",
+        "#558B2F"
+      ]
     },
     {
-      "path": "data/Japan/IR_Ishikawa/"
+      "path": "data/Japan/IR_Ishikawa/",
+      "map_color": [
+        "#4FC3F7",
+        "#0277BD"
+      ]
     },
     {
-      "path": "data/Japan/Ainokaze/"
+      "path": "data/Japan/Ainokaze/",
+      "map_color": [
+        "#4DB6AC",
+        "#00796B"
+      ]
     },
     {
-      "path": "data/Japan/Echizen/"
+      "path": "data/Japan/Echizen/",
+      "map_color": [
+        "#FFD54F",
+        "#F57F17"
+      ]
     },
     {
-      "path": "data/Japan/Fukui_Railway/"
+      "path": "data/Japan/Fukui_Railway/",
+      "map_color": [
+        "#EF5350",
+        "#C62828"
+      ]
     },
     {
-      "path": "data/Japan/Hokutetsu/"
+      "path": "data/Japan/Hokutetsu/",
+      "map_color": [
+        "#BA68C8",
+        "#6A1B9A"
+      ]
     },
     {
-      "path": "data/Japan/Toyama_Chitetsu/"
+      "path": "data/Japan/Toyama_Chitetsu/",
+      "map_color": [
+        "#66BB6A",
+        "#1B5E20"
+      ]
     },
     {
-      "path": "data/Japan/Noto_Railway/"
+      "path": "data/Japan/Noto_Railway/",
+      "map_color": [
+        "#F06292",
+        "#AD1457"
+      ]
     },
     {
       "path": "data/Japan/JR_West/",
@@ -38,6 +70,10 @@
         "nanao_line",
         "johana_line",
         "himi_line"
+      ],
+      "map_color": [
+        "#7986CB",
+        "#283593"
       ]
     },
     {
@@ -49,7 +85,6 @@
           "end": "敦賀"
         }
       ],
-      "line_width": 3.5,
       "map_style": "rail"
     }
   ],
@@ -64,7 +99,7 @@
   },
   "view_presets": {
     "corridor": {
-      "name": "旧北陸本線 (敦賀-金沢-富山-市振)",
+      "name": "舊北陸本線 (敦賀-金沢-富山-市振)",
       "lines": [
         "Hapi_Line/hapi_line",
         "IR_Ishikawa/ir_ishikawa_line",
@@ -94,7 +129,7 @@
       "time_stretch_ratio": 2.0
     },
     "nanao": {
-      "name": "七尾線・のと鉄道 (金沢-和倉温泉-穴水)",
+      "name": "七尾線・能登鐵道 (金沢-和倉温泉-穴水)",
       "lines": [
         {
           "id": "IR_Ishikawa/ir_ishikawa_line",
@@ -127,7 +162,7 @@
       ]
     },
     "fukui_private": {
-      "name": "福井鉄道・えちぜん鉄道 (たけふ新-田原町-三国港)",
+      "name": "福井鐵道・越前鐵道 (たけふ新-田原町-三国港)",
       "lines": [
         "Fukui_Railway/fukubu_line",
         {
@@ -142,8 +177,24 @@
         "#E65100"
       ]
     },
+    "fukui_railway": {
+      "name": "福井鐵道 (たけふ新-福井)",
+      "lines": [
+        {
+          "id": "Fukui_Railway/fukubu_line",
+          "start": "たけふ新",
+          "end": "福井城址大名町"
+        },
+        "Fukui_Railway/fukubu_ekimae"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF8A65",
+        "#D84315"
+      ]
+    },
     "chitetsu": {
-      "name": "富山地方鉄道 本線 (電鉄富山-宇奈月温泉)",
+      "name": "富山地方鐵道 本線 (電鉄富山-宇奈月温泉)",
       "lines": [
         "Toyama_Chitetsu/honsen"
       ],
@@ -151,6 +202,78 @@
       "button_color": [
         "#FF7043",
         "#BF360C"
+      ]
+    },
+    "katsuyama": {
+      "name": "越前鐵道 勝山永平寺線 (福井-勝山)",
+      "lines": [
+        "Echizen/katsuyama_eiheiji_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4FC3F7",
+        "#0277BD"
+      ]
+    },
+    "hokutetsu_ishikawa": {
+      "name": "北陸鐵道 石川線 (野町-鶴来)",
+      "lines": [
+        "Hokutetsu/ishikawa_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#E57373",
+        "#C62828"
+      ]
+    },
+    "hokutetsu_asanogawa": {
+      "name": "北陸鐵道 浅野川線 (北鉄金沢-内灘)",
+      "lines": [
+        "Hokutetsu/asanogawa_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#64B5F6",
+        "#1565C0"
+      ]
+    },
+    "mikuni": {
+      "name": "越前鐵道 三国芦原線 (福井口-三国港)",
+      "lines": [
+        "Echizen/mikuni_awara_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#81C784",
+        "#2E7D32"
+      ]
+    },
+    "chitetsu_tateyama": {
+      "name": "富山地方鐵道 立山線 (電鉄富山-寺田-立山)",
+      "lines": [
+        {
+          "id": "Toyama_Chitetsu/honsen",
+          "start": "電鉄富山",
+          "end": "寺田"
+        },
+        "Toyama_Chitetsu/tateyama_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#66BB6A",
+        "#1B5E20"
+      ]
+    },
+    "chitetsu_kamidaki": {
+      "name": "富山地方鐵道 不二越・上滝線 (稲荷町-岩峅寺)",
+      "lines": [
+        "Toyama_Chitetsu/fujikoshi_line",
+        "Toyama_Chitetsu/kamidaki_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#AB47BC",
+        "#6A1B9A"
       ]
     }
   },
@@ -190,6 +313,38 @@
     [
       "HRK11",
       "JRW_Johana_02"
+    ],
+    [
+      "IR_014",
+      "HKT_003"
+    ],
+    [
+      "IR_015",
+      "HKT_018"
+    ],
+    [
+      "HAPI_013",
+      "ECZ_001"
+    ],
+    [
+      "HAPI_013",
+      "FKR_025"
+    ],
+    [
+      "HAPI_008",
+      "FKR_001"
+    ],
+    [
+      "AINO_010",
+      "TCT_001"
+    ],
+    [
+      "AINO_016",
+      "TCT_024"
+    ],
+    [
+      "AINO_014",
+      "TCT_018"
     ]
   ]
 }

@@ -3335,8 +3335,11 @@ function findPresetsForStation(stationKeyword) {
 // ==========================================
 // 🌟 智慧視角跳轉：雙軸精準對焦 + 座標雷達版
 // ==========================================
-function focusStationOnCanvas(stationId, stationName, targetMinutes = null) {
+function focusStationOnCanvas(stationId, stationName, targetMinutes = null, _retried = false) {
     if (!lookupY[stationId] || lookupY[stationId].length === 0) {
+        // 已換過一次視圖仍找不到這站（如 findPresetsForStation 以站名找到同名他站的視圖）→ 停止，
+        // 否則會在視圖間無限遞迴、頁面卡死
+        if (_retried) return;
         let availableRoutes = findPresetsForStation(stationId);
         if (!availableRoutes || availableRoutes.length === 0) {
             availableRoutes = findPresetsForStation(stationName);
@@ -3351,7 +3354,7 @@ function focusStationOnCanvas(stationId, stationName, targetMinutes = null) {
         }
 
         handleRouteSwitch(targetRoute.id);
-        focusStationOnCanvas(stationId, stationName, targetMinutes);
+        focusStationOnCanvas(stationId, stationName, targetMinutes, true);
         return; 
     }
 
@@ -5926,7 +5929,7 @@ window.switchToSystem = async function(systemPath) {
 
     try {
         // 2. 核心邏輯：從 global.json 檢查該路徑對應的系統是否為 active
-        const res = await fetch('data/global.json');
+        const res = await fetch('data/global.json', { cache: 'no-cache' });
         const globalData = await res.json();
         
         // 將系統清單攤平為一個陣列，方便查找（相容扁平 systems 與分組 groups）
@@ -6152,6 +6155,7 @@ async function setupComposite(cset) {
                 id: `${key}/${seg.id}`,
                 stations: stations.map(st => ({ ...st, id: links[st.id] || st.id })),
                 ...(c.map_style ? { map_style: c.map_style } : {}),
+                ...(c.map_color ? { map_color: c.map_color } : {}),
             });
         }
         composeMembers.push({ key, path, settings: mset, keep, trim, name: mset.system_name || key });
@@ -6451,7 +6455,7 @@ async function loadSystemMenu() {
         // 🌟 核心新增：強制程式在這裡等，直到 GlowSans 等所有字體載入完畢！
         await document.fonts.ready;
 
-        const res = await fetch('data/global.json');
+        const res = await fetch('data/global.json', { cache: 'no-cache' });
         const globalData = await res.json();
         const container = document.getElementById('system-menu-container');
 
@@ -7041,8 +7045,19 @@ const NetworkMap = (() => {
         c.strokeStyle = C.line;
         c.lineWidth = 3;
         c.beginPath();
-        graph.segments.forEach((nodes, k) => { if (!graph.topology.segments[k].map_style) strokeChain(nodes); });
+        graph.segments.forEach((nodes, k) => {
+            const sg = graph.topology.segments[k];
+            if (!sg.map_style && !sg.map_color) strokeChain(nodes);
+        });
         c.stroke();
+
+        // 1-. segment 的 map_color [深色模式, 淺色模式]：依營運商上色（組合系統成員的 map_color）
+        graph.segments.forEach((nodes, k) => {
+            const sg = graph.topology.segments[k];
+            if (sg.map_style || !sg.map_color) return;
+            c.strokeStyle = isDarkMode ? sg.map_color[0] : (sg.map_color[1] || sg.map_color[0]);
+            c.beginPath(); strokeChain(nodes); c.stroke();
+        });
 
         // 1a. segment 的 map_style "rail"（如新幹線）：地圖鐵路符號，粗底線疊間隔虛線（黑白相間）
         graph.segments.forEach((nodes, k) => {

@@ -18,9 +18,9 @@ ROOT = Path(__file__).resolve().parents[4]
 TOKIMEKI = {"親不知", "青海", "糸魚川", "えちご押上ひすい海岸", "梶屋敷", "浦本", "能生",
             "筒石", "名立", "有間川", "谷浜", "直江津", "春日山", "高田", "上越妙高"}
 NEIGHBORS = [
-    ("ハピラインふくい", "data/Japan/Hapi_Line/"),
-    ("IRいしかわ鉄道", "data/Japan/IR_Ishikawa/"),
-    ("あいの風とやま鉄道", "data/Japan/Ainokaze/"),
+    ("福井幸福鐵道", "data/Japan/Hapi_Line/"),
+    ("IR石川鐵道", "data/Japan/IR_Ishikawa/"),
+    ("愛之風富山鐵道", "data/Japan/Ainokaze/"),
     ("JR西日本", "data/Japan/JR_West/"),
 ]
 JR_WEST_SEGMENTS = {"nanao_line", "etsumi_kita_line", "obama_line", "hokuriku_main_line",
@@ -41,8 +41,8 @@ def other_operators():
         names = {st["name"] for s in segs for st in s["stations"]} - taken
         ops[name] = names
         taken |= names
-    # 尚未收錄的系統：えちごトキめき鉄道（あいの風 市振 以東直通）
-    ops["えちごトキめき鉄道"] = TOKIMEKI - taken
+    # 尚未收錄的系統：越後心動鐵道（あいの風 市振 以東直通）
+    ops["越後心動鐵道"] = TOKIMEKI - taken
     return ops
 
 

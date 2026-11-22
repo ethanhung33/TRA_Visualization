@@ -32,11 +32,11 @@ if __name__ == "__main__":
             color["特急" if t.startswith("特急") else "快速"][t] = FALLBACK[fb % 4]
             fb += 1
     setting = {
-        "system_id": "Hapi_Line", "system_name": "ハピラインふくい",
+        "system_id": "Hapi_Line", "system_name": "福井幸福鐵道",
         "data_fetch_strategy": "WEEKEND_FILE", "calendar_type": "WEEKDAY_BITMAP",
         "time_stretch_ratio": 0.6, "show_train_id": True, "timezone_offset": 9,
         "holiday_calendar": "data/Japan/holidays.json",
-        "view_presets": {"main": {"name": "ハピラインふくい線 (敦賀-大聖寺)", "lines": ["hapi_line"], "view_type": "LINEAR",
+        "view_presets": {"main": {"name": "福井幸福鐵道 (敦賀-大聖寺)", "lines": ["hapi_line"], "view_type": "LINEAR",
                                   "button_color": ['#FFB74D', '#E65100']}},
         "train_color": {k: v for k, v in color.items() if v},
     }

@@ -1,6 +1,6 @@
 {
   "system_id": "Noto_Railway",
-  "system_name": "のと鉄道",
+  "system_name": "能登鐵道",
   "data_fetch_strategy": "WEEKEND_FILE",
   "calendar_type": "WEEKDAY_BITMAP",
   "time_stretch_ratio": 0.6,

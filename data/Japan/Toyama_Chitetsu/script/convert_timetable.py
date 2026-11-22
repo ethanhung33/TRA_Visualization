@@ -16,14 +16,14 @@ import ekitan   # noqa: E402
 JSON_DIR = Path(__file__).parent.parent / "json"
 ROOT = Path(__file__).resolve().parents[4]
 NEIGHBORS = [
-    ("ハピラインふくい", "data/Japan/Hapi_Line/"),
-    ("IRいしかわ鉄道", "data/Japan/IR_Ishikawa/"),
-    ("あいの風とやま鉄道", "data/Japan/Ainokaze/"),
-    ("えちぜん鉄道", "data/Japan/Echizen/"),
-    ("福井鉄道", "data/Japan/Fukui_Railway/"),
-    ("北陸鉄道", "data/Japan/Hokutetsu/"),
-    ("富山地方鉄道", "data/Japan/Toyama_Chitetsu/"),
-    ("のと鉄道", "data/Japan/Noto_Railway/"),
+    ("福井幸福鐵道", "data/Japan/Hapi_Line/"),
+    ("IR石川鐵道", "data/Japan/IR_Ishikawa/"),
+    ("愛之風富山鐵道", "data/Japan/Ainokaze/"),
+    ("越前鐵道", "data/Japan/Echizen/"),
+    ("福井鐵道", "data/Japan/Fukui_Railway/"),
+    ("北陸鐵道", "data/Japan/Hokutetsu/"),
+    ("富山地方鐵道", "data/Japan/Toyama_Chitetsu/"),
+    ("能登鐵道", "data/Japan/Noto_Railway/"),
     ("JR西日本", "data/Japan/JR_West/"),
 ]
 JR_WEST_SEGMENTS = {"nanao_line", "etsumi_kita_line", "obama_line", "hokuriku_main_line",
