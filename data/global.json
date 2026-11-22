@@ -48,6 +48,17 @@
                     ]
                 },
                 {
+                    "id": "chubu",
+                    "chinese_name": "中部・東海",
+                    "systems": [
+                        {
+                            "id": "JR_Central",
+                            "chinese_name": "東海旅客鉄道",
+                            "is_active": true
+                        }
+                    ]
+                },
+                {
                     "id": "kansai",
                     "chinese_name": "關西",
                     "systems": [

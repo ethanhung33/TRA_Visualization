@@ -1,0 +1,245 @@
+{
+  "system_id": "JR_Central",
+  "system_name": "東海旅客鉄道",
+  "data_fetch_strategy": "WEEKEND_FILE",
+  "calendar_type": "WEEKDAY_BITMAP",
+  "time_stretch_ratio": 0.6,
+  "show_train_id": true,
+  "timezone_offset": 9,
+  "holiday_calendar": "data/Japan/holidays.json",
+  "view_presets": {
+    "tokaido": {
+      "name": "東海道本線 (熱海-米原)",
+      "lines": [
+        "tokaido_main_line_s",
+        "tokaido_main_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF9800",
+        "#E65100"
+      ],
+      "time_stretch_ratio": 1.0
+    },
+    "chuo": {
+      "name": "中央本線 (名古屋-塩尻)",
+      "lines": [
+        "chuo_main_line",
+        "chuo_main_line_n"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4CAF50",
+        "#2E7D32"
+      ],
+      "time_stretch_ratio": 1.0
+    },
+    "kansai_kisei": {
+      "name": "関西本線・紀勢本線 (名古屋-亀山-新宮)",
+      "lines": [
+        "kansai_main_line",
+        "kisei_main_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#00BCD4",
+        "#00838F"
+      ],
+      "time_stretch_ratio": 1.0
+    },
+    "ise": {
+      "name": "伊勢方面 (名古屋-多気-鳥羽)",
+      "lines": [
+        "kansai_main_line",
+        {
+          "id": "kisei_main_line",
+          "start": "亀山",
+          "end": "多気"
+        },
+        "sangu_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#03A9F4",
+        "#0277BD"
+      ],
+      "time_stretch_ratio": 1.0
+    },
+    "takayama": {
+      "name": "高山本線 (岐阜-猪谷)",
+      "lines": [
+        "takayama_main_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#E91E63",
+        "#AD1457"
+      ],
+      "time_stretch_ratio": 1.0
+    },
+    "iida": {
+      "name": "飯田線 (豊橋-辰野)",
+      "lines": [
+        "iida_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#3F51B5",
+        "#283593"
+      ],
+      "time_stretch_ratio": 1.0
+    },
+    "minobu": {
+      "name": "身延線 (富士-甲府)",
+      "lines": [
+        "minobu_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#9C27B0",
+        "#6A1B9A"
+      ],
+      "time_stretch_ratio": 0.74
+    },
+    "gotemba": {
+      "name": "御殿場線 (国府津-沼津)",
+      "lines": [
+        "gotemba_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#8BC34A",
+        "#558B2F"
+      ],
+      "time_stretch_ratio": 0.5
+    },
+    "taita": {
+      "name": "太多線 (多治見-美濃太田)",
+      "lines": [
+        "taita_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FFC107",
+        "#FF8F00"
+      ],
+      "time_stretch_ratio": 0.35
+    },
+    "taketoyo": {
+      "name": "武豊線 (大府-武豊)",
+      "lines": [
+        "taketoyo_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#009688",
+        "#00695C"
+      ],
+      "time_stretch_ratio": 0.35
+    },
+    "meisho": {
+      "name": "名松線 (松阪-伊勢奥津)",
+      "lines": [
+        "meisho_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#795548",
+        "#4E342E"
+      ],
+      "time_stretch_ratio": 0.36
+    },
+    "mino_akasaka": {
+      "name": "美濃赤坂支線 (大垣-美濃赤坂)",
+      "lines": [
+        "tokaido_mino_akasaka"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF5722",
+        "#BF360C"
+      ],
+      "time_stretch_ratio": 0.35
+    }
+  },
+  "train_color": {
+    "普通": {
+      "普通": [
+        "#B0B0B0",
+        "#969696"
+      ]
+    },
+    "快速": {
+      "区間快速": [
+        "#8FC9FF",
+        "#1565C0"
+      ],
+      "快速": [
+        "#5BD1C4",
+        "#00796B"
+      ],
+      "快速みえ": [
+        "#4DD0E1",
+        "#00838F"
+      ],
+      "快速みすず": [
+        "#F5B7B1",
+        "#943126"
+      ],
+      "新快速": [
+        "#FF9472",
+        "#D84315"
+      ],
+      "特別快速": [
+        "#FFCA5F",
+        "#EF6C00"
+      ]
+    },
+    "特急": {
+      "ホームライナー": [
+        "#B98EFF",
+        "#6A1B9A"
+      ],
+      "寝台特急サンライズ出雲": [
+        "#AED6F1",
+        "#1A5276"
+      ],
+      "寝台特急サンライズ瀬戸": [
+        "#AED6F1",
+        "#1A5276"
+      ],
+      "特急しなの": [
+        "#AED6F1",
+        "#1A5276"
+      ],
+      "特急しらさぎ": [
+        "#80DEEA",
+        "#00838F"
+      ],
+      "特急ひだ": [
+        "#FF7B7B",
+        "#C62828"
+      ],
+      "特急ふじかわ": [
+        "#CE93D8",
+        "#6A1B9A"
+      ],
+      "特急ふじさん": [
+        "#81C784",
+        "#1B5E20"
+      ],
+      "特急伊那路": [
+        "#90CAF9",
+        "#1565C0"
+      ],
+      "特急南紀": [
+        "#FFAB40",
+        "#E65100"
+      ],
+      "特急踊り子": [
+        "#FF8A80",
+        "#C62828"
+      ]
+    }
+  }
+}

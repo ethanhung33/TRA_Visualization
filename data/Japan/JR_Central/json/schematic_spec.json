@@ -1,0 +1,30 @@
+{
+    "step": 1,
+    "lines": [
+        { "route": [["tokaido_main_line", "米原", "岐阜"]], "path": [[4, 12], [20, 12]] },
+        { "route": [["tokaido_main_line", "岐阜", "名古屋"]], "path": [[20, 12], [20, 20]] },
+        { "route": [["tokaido_main_line", "名古屋", "金山"]], "path": [[20, 20], [20, 22]] },
+        { "route": [["tokaido_main_line", "金山", "豊橋"]], "path": [[20, 22], [24, 26], [36, 26]] },
+        { "route": [["tokaido_main_line_s", "豊橋", "熱海"]], "path": [[36, 26], [84, 26]] },
+        { "route": [["tokaido_mino_akasaka", "大垣", "美濃赤坂"]], "dir": [0, -1], "step": 1 },
+        { "route": [["taketoyo_line", "大府", "武豊"]], "dir": [0, 1], "step": 1 },
+
+        { "route": [["chuo_main_line", "金山", "多治見"]], "path": [[20, 22], [28, 22]] },
+        { "route": [["chuo_main_line", "多治見", "中津川"]], "path": [[28, 22], [34, 16]] },
+        { "route": [["chuo_main_line_n", "中津川", "塩尻"]], "path": [[34, 16], [34, -30]] },
+
+        { "route": [["takayama_main_line", "岐阜", "美濃太田"]], "path": [[20, 12], [26, 12]] },
+        { "route": [["takayama_main_line", "美濃太田", "猪谷"]], "path": [[26, 12], [26, -30]] },
+        { "route": [["taita_line", "美濃太田", "多治見"]], "path": [[26, 12], [26, 18], [28, 20], [28, 22]] },
+
+        { "route": [["kansai_main_line", "名古屋", "亀山"]], "path": [[20, 20], [16, 24], [16, 36]] },
+        { "route": [["kisei_main_line", "亀山", "多気"]], "path": [[16, 36], [16, 44]] },
+        { "route": [["kisei_main_line", "多気", "新宮"]], "path": [[16, 44], [12, 48], [12, 76]] },
+        { "route": [["sangu_line", "多気", "鳥羽"]], "dir": [1, 0], "step": 1 },
+        { "route": [["meisho_line", "松阪", "伊勢奥津"]], "dir": [-1, 0], "step": 1 },
+
+        { "route": [["iida_line", "豊橋", "辰野"]], "path": [[36, 26], [36, -30]] },
+        { "route": [["minobu_line", "富士", "甲府"]], "dir": [0, -1], "step": 1 },
+        { "route": [["gotemba_line", "沼津", "国府津"]], "dir": [0, -1], "step": 1 }
+    ]
+}

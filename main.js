@@ -47,6 +47,7 @@ let cachedPartnerIds = new Set();
 let cachedStationChainSet = null;
 
 let availableDates = [];
+let holidaySet = new Set();   // 國定假日（settings.holiday_calendar）
 let currentDate = "";
 
 // 🌟 還有這兩個主題狀態的變數也要確保有宣告到
@@ -6040,13 +6041,15 @@ async function loadTimetableData(dateOrType, { redraw = true } = {}) {
                 // 🚅 情境 3 (新幹線)：用日期推算平假日
                 targetDateStr = dateOrType;
                 let todayObj = new Date(dateOrType);
-                let isTodayWeekend = (todayObj.getDay() === 0 || todayObj.getDay() === 6);
+                // 國定假日（settings.holiday_calendar 指定的清單）也讀休日檔
+                const isHoliday = (d, s) => d.getDay() === 0 || d.getDay() === 6 || holidaySet.has(s);
+                let isTodayWeekend = isHoliday(todayObj, targetDateStr);
                 todayType = isTodayWeekend ? 'holiday' : 'weekday';
 
                 let yestObj = new Date(todayObj);
                 yestObj.setDate(yestObj.getDate() - 1);
                 targetYestStr = `${yestObj.getFullYear()}-${String(yestObj.getMonth() + 1).padStart(2, '0')}-${String(yestObj.getDate()).padStart(2, '0')}`;
-                let isYestWeekend = (yestObj.getDay() === 0 || yestObj.getDay() === 6);
+                let isYestWeekend = isHoliday(yestObj, targetYestStr);
                 yestType = isYestWeekend ? 'holiday' : 'weekday';
 
             } else {
@@ -7209,6 +7212,17 @@ async function init(systemPath) {
 
         if (settings.system_name) {
             document.title = settings.system_name + " - 運行圖";
+        }
+
+        // 國定假日清單（選用）：WEEKEND_FILE + WEEKDAY_BITMAP 系統在這些日期改讀休日檔
+        holidaySet = new Set();
+        if (settings.holiday_calendar) {
+            try {
+                const hRes = await fetch(settings.holiday_calendar, { cache: 'no-cache' });
+                if (hRes.ok) holidaySet = new Set(await hRes.json());
+            } catch (e) {
+                console.warn("無法載入國定假日清單", settings.holiday_calendar);
+            }
         }
 
         // 2. 載入 topology.json
