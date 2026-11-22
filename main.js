@@ -702,6 +702,13 @@ function drawTrains() {
     let colorIndex = isDarkMode ? 0 : 1;
     let fallbackColor = isDarkMode ? "#FFFFFF" : "#000000";
 
+    // view preset 的 strict_segments：只畫跑在本視圖 segment 上的段。預設（false）依站 id 畫，
+    // 同站的他線列車也會出現；組合系統裡新幹線與在來線共用站時，用它讓在來線視圖不混入新幹線。
+    const presetObj = settings?.view_presets?.[presetKey];
+    const strictSegIds = presetObj?.strict_segments
+        ? new Set((presetObj.lines || []).map(l => typeof l === 'string' ? l : l.id))
+        : null;
+
     const drawnCoupledSegments = new Set();
 
     ctx.save();
@@ -782,6 +789,7 @@ function drawTrains() {
 
         // 👉 下面這整段是你原本超厲害的座標運算，完全沒變！
         train.segments.forEach((seg, segIdx) => {
+            if (strictSegIds && !strictSegIds.has(seg.id)) return;
             let unwrappedCoords = [];
             // breakBefore[i]：第 i-1 站與第 i 站不在同一段、也不在相接的兩段上（如自訂路線首尾的東京、神田），不能直接連線
             let breakBefore = [];
@@ -6124,16 +6132,29 @@ async function setupComposite(cset) {
         ]);
         const mset = await sRes.json();
         const mtopo = await tRes.json();
-        const keep = c.segments ? new Set(c.segments) : null;
+        // segments 白名單：字串＝整段；{id, start, end}＝只取該區間（站名），區間外當 is_other
+        const keep = c.segments ? new Map(c.segments.map(x => typeof x === 'string' ? [x, null] : [x.id, x])) : null;
+        const trim = {};    // 原 segment id → 區間內的原站 id 集合
         for (const seg of mtopo.segments) {
             if (keep && !keep.has(seg.id)) continue;
+            let stations = seg.stations;
+            const tr = keep && keep.get(seg.id);
+            if (tr) {
+                const names = stations.map(st => st.name);
+                const i = names.indexOf(tr.start), j = names.indexOf(tr.end);
+                if (i >= 0 && j >= 0) {
+                    stations = stations.slice(Math.min(i, j), Math.max(i, j) + 1);
+                    trim[seg.id] = new Set(stations.map(st => st.id));
+                }
+            }
             segments.push({
                 ...seg,
                 id: `${key}/${seg.id}`,
-                stations: seg.stations.map(st => ({ ...st, id: links[st.id] || st.id })),
+                stations: stations.map(st => ({ ...st, id: links[st.id] || st.id })),
+                ...(c.map_style ? { map_style: c.map_style } : {}),
             });
         }
-        composeMembers.push({ key, path, settings: mset, keep, name: mset.system_name || key });
+        composeMembers.push({ key, path, settings: mset, keep, trim, name: mset.system_name || key });
 
         // 車種顏色：組合系統沒寫的種別沿用成員的設定
         //   組合一律用分組格式；扁平格式的成員（如新幹線系統）整組放在以成員名稱命名的分組下
@@ -6141,8 +6162,11 @@ async function setupComposite(cset) {
             cset.train_color = cset.train_color || {};
             const flat = Object.values(mset.train_color).some(Array.isArray);
             const groups = flat ? { [mset.system_name || key]: mset.train_color } : mset.train_color;
+            // compose 成員的 line_width：該成員所有車種加粗（顏色陣列第三個值＝線寬，見 drawTrains）
+            const widen = (arr) => c.line_width ? [arr[0], arr[1], c.line_width] : arr;
             for (const [g, v] of Object.entries(groups)) {
-                cset.train_color[g] = { ...v, ...(cset.train_color[g] || {}) };
+                const w = Object.fromEntries(Object.entries(v).map(([k, arr]) => [k, widen(arr)]));
+                cset.train_color[g] = { ...w, ...(cset.train_color[g] || {}) };
             }
         }
     }
@@ -6165,6 +6189,30 @@ function adaptMemberTrains(trains, m, links, cidx, stationName) {
     const nameOf = (sid) => stationName.get(sid) || sid;
     for (const train of trains) {
         let own = 0;
+        // 截取區間的段：切成區間內（可畫）與區間外（is_other）幾塊，交界站兩邊都保留
+        if (Object.keys(m.trim || {}).length) {
+            train.segments = (train.segments || []).flatMap(seg => {
+                const set = !seg.is_other && m.trim[seg.id];
+                if (!set) return [seg];
+                const pieces = [];
+                let i = 0;
+                while (i < seg.s.length) {
+                    const inside = set.has(seg.s[i]);
+                    let j = i;
+                    while (j + 1 < seg.s.length && set.has(seg.s[j + 1]) === inside) j++;
+                    const lo = inside ? i : Math.max(0, i - 1);
+                    const hi = inside ? j : Math.min(seg.s.length - 1, j + 1);
+                    if (hi > lo) {
+                        const piece = { ...seg, s: seg.s.slice(lo, hi + 1), t: seg.t.slice(2 * lo, 2 * hi + 2),
+                                        v: (seg.v || []).slice(lo, hi + 1) };
+                        if (!inside) Object.assign(piece, { is_other: true, system_name: m.name, system_path: m.path });
+                        pieces.push(piece);
+                    }
+                    i = j + 1;
+                }
+                return pieces;
+            });
+        }
         for (const seg of train.segments || []) {
             seg.s = seg.s.map(sid => links[sid] || sid);
             if (seg.is_other) {
@@ -6715,6 +6763,14 @@ const NetworkMap = (() => {
             });
         });
 
+        // settings.map_transfers：只在路網圖相連的轉乘（不同站 id、運行圖互不影響），
+        // 如組合系統的新幹線站↔在來線站、黒部宇奈月温泉↔新黒部。路徑可經此換線，轉成視圖時在此斷開。
+        (settings.map_transfers || []).forEach(([a, b]) => {
+            if (!nodes.has(a) || !nodes.has(b)) return;
+            nodes.get(a).edges.push({ to: b, segId: null, transfer: true, km: 0.3 });
+            nodes.get(b).edges.push({ to: a, segId: null, transfer: true, km: 0.3 });
+        });
+
         const segments = topology.segments.map(seg => seg.stations.map(st => nodes.get(st.id)));
         return { topology, nodes, segments };
     }
@@ -6739,7 +6795,7 @@ const NetworkMap = (() => {
             if (n.x !== null) {
                 n.edges.forEach(e => {
                     const m = graph.nodes.get(e.to);
-                    if (m.x === null) return;
+                    if (e.transfer || m.x === null) return;
                     const len = Math.hypot(m.x - n.x, m.y - n.y) || 1;
                     dx += Math.abs(m.x - n.x) / len;
                     dy += Math.abs(m.y - n.y) / len;
@@ -6869,6 +6925,7 @@ const NetworkMap = (() => {
 
         const lines = [];
         hops.forEach(e => {
+            if (e.transfer) return;     // 轉乘：前後各自成一個切片
             const last = lines[lines.length - 1];
             if (last && last.id === e.segId && last.to === e.i && (last.to > last.from) === (e.j > e.i)) last.to = e.j;
             else lines.push({ id: e.segId, from: e.i, to: e.j });
@@ -6984,8 +7041,33 @@ const NetworkMap = (() => {
         c.strokeStyle = C.line;
         c.lineWidth = 3;
         c.beginPath();
-        graph.segments.forEach(strokeChain);
+        graph.segments.forEach((nodes, k) => { if (!graph.topology.segments[k].map_style) strokeChain(nodes); });
         c.stroke();
+
+        // 1a. segment 的 map_style "rail"（如新幹線）：地圖鐵路符號，粗底線疊間隔虛線（黑白相間）
+        graph.segments.forEach((nodes, k) => {
+            if (graph.topology.segments[k].map_style !== 'rail') return;
+            c.strokeStyle = C.text; c.lineWidth = 6;
+            c.beginPath(); strokeChain(nodes); c.stroke();
+            c.strokeStyle = C.bg; c.lineWidth = 3.5; c.setLineDash([7, 7]); c.lineCap = 'butt';
+            c.beginPath(); strokeChain(nodes); c.stroke();
+            c.setLineDash([]); c.lineCap = 'round';
+        });
+
+        // 1b. 轉乘連結（settings.map_transfers）：虛線
+        c.setLineDash([4, 4]);
+        c.strokeStyle = C.dot;
+        c.lineWidth = 2;
+        c.beginPath();
+        graph.nodes.forEach(n => n.edges.forEach(e => {
+            if (!e.transfer || n.id > e.to) return;
+            const m = graph.nodes.get(e.to);
+            if (n.x === null || m.x === null) return;
+            const [ax, ay] = toScreen(n), [bx, by] = toScreen(m);
+            c.moveTo(ax, ay); c.lineTo(bx, by);
+        }));
+        c.stroke();
+        c.setLineDash([]);
 
         // 2. 已選路徑
         const pathSet = new Set(path);
@@ -7049,7 +7131,9 @@ const NetworkMap = (() => {
         c.textBaseline = 'middle';
         c.lineWidth = 3;
         c.strokeStyle = C.halo;
+        const labeledAt = [];   // 同名且幾乎同位置的站（map_transfers 轉乘的兩個站 id）只印一次
         visible.forEach(({ n, sx, sy, p }) => {
+            if (labeledAt.some(l => l.name === n.name && Math.hypot(l.sx - sx, l.sy - sy) < 12)) return;
             const strong = p >= 1e9;
             c.font = `${strong ? 'bold 16px' : '14px'} 'GlowSans', sans-serif`;
             const key = (strong ? 'b:' : '') + n.name;
@@ -7065,6 +7149,7 @@ const NetworkMap = (() => {
             const box = options.find(b => !overlaps(b)) || (strong ? options[0] : null);
             if (!box) return;
             placedBoxes.push(box);
+            labeledAt.push({ name: n.name, sx, sy });
             c.fillStyle = C.text;
             c.textAlign = 'left';
             c.strokeText(n.name, box.x, box.y + h / 2);

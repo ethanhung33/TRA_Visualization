@@ -64,7 +64,14 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 
 **組合系統**：`setting.json` 有 `compose`（成員系統清單）＋ `station_links`（境界站 id 對應）時，
 前端把多個營運商系統拼成一張運行圖，本身不放時刻表/拓樸（範例 `data/Japan/Hokuriku/`）。
+**`strict_segments`**（view preset，選用）：只畫跑在本視圖 segment 上的列車段；預設依站 id 畫，同站的他線列車也會出現。
+**`map_transfers`**（setting.json，選用）：只在路網圖相連的轉乘站對（虛線），運行圖不受影響。
+**`map_style: "rail"`**（topology segment 或組合成員，選用）：路網圖上畫成黑白相間的鐵路符號。
 **國定假日**：`setting.json` 的 `holiday_calendar`（如 `data/Japan/holidays.json`）列出的日期讀休日檔。
+**快取**：`index.html` 以 `main.js?v=…`、`style.css?v=…` 引用；改了 `main.js`/`style.css` 要一併換版本號，
+否則瀏覽器（GitHub Pages `max-age=600`、手機更久）會用舊檔配新資料（曾造成組合系統新幹線全變白色）。
+**組合系統路網圖**：`py tools/compose_topology.py Japan/Hokuriku` 產生合併拓樸（只給離線工具用，前端不讀），
+再跑 `build_station_geo.py`；示意圖版面手寫在該目錄 `schematic_spec.json`。
 **共用工具**：`tools/ekitan.py`（駅探爬蟲＋轉換，日本線）、`tools/wiki_topology.py`（單線系統的維基拓樸）。
 
 ### 前端層（`main.js`，單檔 ~5400 行）

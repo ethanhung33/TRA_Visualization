@@ -43,8 +43,14 @@
     {
       "path": "data/Japan/Tohoku_Hokkaido_Joetsu_Hokuriku_Shinkansen/",
       "segments": [
-        "HRK_line"
-      ]
+        {
+          "id": "HRK_line",
+          "start": "黒部宇奈月温泉",
+          "end": "敦賀"
+        }
+      ],
+      "line_width": 3.5,
+      "map_style": "rail"
     }
   ],
   "station_links": {
@@ -72,11 +78,11 @@
       "time_stretch_ratio": 1.0
     },
     "shinkansen": {
-      "name": "北陸新幹線 (富山-金沢-敦賀)",
+      "name": "北陸新幹線 (黒部宇奈月温泉-金沢-敦賀)",
       "lines": [
         {
           "id": "Tohoku_Hokkaido_Joetsu_Hokuriku_Shinkansen/HRK_line",
-          "start": "富山",
+          "start": "黒部宇奈月温泉",
           "end": "敦賀"
         }
       ],
@@ -147,5 +153,43 @@
         "#BF360C"
       ]
     }
-  }
+  },
+  "map_transfers": [
+    [
+      "HRK18",
+      "HAPI_001"
+    ],
+    [
+      "HRK16",
+      "HAPI_013"
+    ],
+    [
+      "HRK15",
+      "HAPI_017"
+    ],
+    [
+      "HRK14",
+      "IR_002"
+    ],
+    [
+      "HRK13",
+      "IR_005"
+    ],
+    [
+      "HRK12",
+      "IR_015"
+    ],
+    [
+      "HRK10",
+      "AINO_010"
+    ],
+    [
+      "HRK09",
+      "TCT_031"
+    ],
+    [
+      "HRK11",
+      "JRW_Johana_02"
+    ]
+  ]
 }
