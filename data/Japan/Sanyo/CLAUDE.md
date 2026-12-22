@@ -35,21 +35,18 @@ system_path を `data/Japan/Sanyo/` に更新すれば相互リンクが完成�
 
 **里程**: 日本語Wikipedia 各線「駅一覧」の営業キロ。`build_topology.py` に内蔵。
 
-**時刻表**: NAVITIME ダイヤグラム。companyId `00000066`。
-| 路線 | lineId |
-|------|--------|
-| 本線 | `00000675` |
-| 網干線 | `00000676` |
-
-navitime 注意事項：timetable listing は「サーバ当日から約 4 日」プール（URL date 無視）。
-各 stopCode の data-date を**集合**で蓄積し、代表日（平日/土休）が集合に含まれるかで分桶。
-種別は `data-name`（普通 / 特急 / 直通特急 / Ｓ特急）。方向は stops 序列で判断。
-站名は NFKC 後に `(兵庫県)` 等の括號を除去。
+navitime は 2026-12 から接続不可（403）のため、**駅探**（共用工具 `tools/ekitan.py`）に移行。
+`timetable.py` は lineId を渡すだけ：20800 本線、50400 網干線。
+- `ekitan.load_days()` が raw を読み、**重複列車の統合**（直通車は複数路線に載る）、站名の異体字
+  （ケ/ヶ・竜/龍）を拓樸の表記に戻す処理、**途中で種別が変わる列車の分割**（各駅の方向頁の
+  `data-tr-type` で変更駅を特定し `direct_to`/`direct_at` を付与）を行う。
+- `no` は実際の列車番号（同じ番号が複数あれば `|始発駅` を付加、前端は `|` より前だけ表示）。
+- 駅探の平日/休日頁は**代表日 1 日分**。毎日同じダイヤの私鉄では問題ないが、特定日だけの臨時列車は
+  代表日に走るものしか入らない。
 
 **執行**:
 ```
-py data/Japan/Sanyo/script/build_topology.py
-py data/Japan/Sanyo/script/timetable.py --workers 6
+py data/Japan/Sanyo/script/timetable.py
 py data/Japan/Sanyo/script/convert_timetable.py
 py tools/validate_system.py data/Japan/Sanyo --timetable-sample 0
 ```

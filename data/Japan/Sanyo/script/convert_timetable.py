@@ -14,6 +14,9 @@ import sys
 import json
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools"))
+import ekitan   # noqa: E402
+
 try:
     sys.stdout.reconfigure(encoding="utf-8")
 except Exception:
@@ -209,13 +212,7 @@ def process_train(raw, STATION_INFO):
     return prefix + compiled + suffix
 
 
-def convert_file(raw_name, out_name, STATION_INFO):
-    raw_path = JSON_DIR / raw_name
-    if not raw_path.exists():
-        print(f"⏭️  スキップ（{raw_name} が見つかりません）")
-        return
-    with open(raw_path, "r", encoding="utf-8") as f:
-        raw_list = json.load(f)
+def convert_file(raw_list, out_name, STATION_INFO):
 
     trains, skipped = [], 0
     for raw in raw_list:
@@ -234,13 +231,14 @@ def convert_file(raw_name, out_name, STATION_INFO):
             f.write(json.dumps(tr, ensure_ascii=False, separators=(",", ":")) +
                     (",\n" if i < len(trains) - 1 else "\n"))
         f.write("]\n")
-    print(f"🎉 {raw_name} → {out_name}：{len(trains)} 班（略過 {skipped} 班不足）")
+    print(f"🎉 {out_name}：{len(trains)} 班（略過 {skipped} 班不足）")
 
 
 def main():
     STATION_INFO = load_station_info()
-    convert_file("raw_weekday.json", "timetable_weekday.json", STATION_INFO)
-    convert_file("raw_holiday.json", "timetable_holiday.json", STATION_INFO)
+    days = ekitan.load_days(JSON_DIR)
+    for day in ("weekday", "holiday"):
+        convert_file(days[day], f"timetable_{day}.json", STATION_INFO)
 
 
 if __name__ == "__main__":

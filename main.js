@@ -6080,7 +6080,7 @@ async function fetchSystemDay(sysPath, sset, dateOrType) {
     if (!timeRes.ok) throw new Error(`找不到檔案: ${todayFileUrl}`);
     const todayText = await timeRes.text();
 
-    // WEEKEND_FILE + WEEKDAY_BITMAP：依實際日期過濾不開的車
+    // WEEKEND_FILE / SINGLE_FILE + WEEKDAY_BITMAP：依實際日期過濾不開的車
     const dayFilter = (dateStr) => (train) => {
         if (train.operation === "irregular") {
             return Array.isArray(train.dates) && train.dates.includes(dateStr);
@@ -6090,7 +6090,8 @@ async function fetchSystemDay(sysPath, sset, dateOrType) {
         if (train.valid_until && dateStr > train.valid_until) return false;
         return true;
     };
-    const useFilter = sset.data_fetch_strategy === "WEEKEND_FILE" && sset.calendar_type === "WEEKDAY_BITMAP";
+    const useFilter = sset.calendar_type === "WEEKDAY_BITMAP" &&
+        (sset.data_fetch_strategy === "WEEKEND_FILE" || sset.data_fetch_strategy === "SINGLE_FILE");
 
     let today = JSON.parse(todayText);
     if (useFilter) today = today.filter(dayFilter(targetDateStr));

@@ -3,14 +3,14 @@
 ## 基本資訊
 - **system_id**: `Sagano`
 - **路線**: 嵯峨野観光線（単一線・4 駅）トロッコ嵯峨→トロッコ嵐山→トロッコ保津峡→トロッコ亀岡（7.3 km）
-- **車種**: トロッコ列車（1 種のみ。navitime 上は「普通」表示 → convert で `トロッコ` に統一）
+- **車種**: トロッコ列車（1 種のみ。駅探では「嵯峨野」表示 → convert で `トロッコ` に統一）
 - **view_type**: `LINEAR`
 - **timezone_offset**: 9（JST）
 
 ## 営運日（重要・新方式 SINGLE_FILE）
 
 全営業日で**同一ダイヤ**（平日/土休の別なし）。ただし定期運休あり：
-- **毎週水曜運休**（行楽期・祝日は運行するが、簡易化のため全水曜を運休扱い）
+- **水曜は原則運休**（行楽期は運行。営業日は駅探の運転日テキストから取得）
 - **冬季運休**（12/30〜2 月末）
 
 → 専用の表示方式を採用（既存の WEEKEND_FILE/DAILY_FILE では合わない）：
@@ -26,17 +26,20 @@
 
 **里程**: 日本語Wikipedia「嵯峨野観光線」駅一覧の営業キロ。`build_topology.py` に内蔵。
 
-**時刻表**: NAVITIME ダイヤグラム。`lineId = 00000649`。
-駅 node: トロッコ嵯峨=`00000090`、トロッコ嵐山=`00000092`、トロッコ保津峡=`00000091`、トロッコ亀岡=`00000089`。
-
-navitime 注意事項：timetable listing は「サーバ当日から約 4 日」のプールを返す（阪急と同じ、URL の date 無視）。
-本線は全日同一ダイヤのため曜日分けは不要 → プール内で**最も班次の多い 1 日を代表営業日**として採用し、
-全 4 駅・上下両方向を掃描、stops 序列で方向判断、内容簽章で去重して単一 `raw_all.json` を出力。
+navitime は 2026-12 から接続不可（403）のため、**駅探**（共用工具 `tools/ekitan.py`）に移行。
+`timetable.py` は lineId を渡すだけ：43500。
+- `ekitan.load_days()` が raw を読み、**重複列車の統合**（直通車は複数路線に載る）、站名の異体字
+  （ケ/ヶ・竜/龍）を拓樸の表記に戻す処理、**途中で種別が変わる列車の分割**（各駅の方向頁の
+  `data-tr-type` で変更駅を特定し `direct_to`/`direct_at` を付与）を行う。
+- `no` は実際の列車番号（同じ番号が複数あれば `|始発駅` を付加、前端は `|` より前だけ表示）。
+- 駅探の平日/休日頁は**代表日 1 日分**。毎日同じダイヤの私鉄では問題ないが、特定日だけの臨時列車は
+  代表日に走るものしか入らない。
+- 定期列車の運転日テキストに季の営業日が全て載る → `available_date.py` がそれを使う。
+  未発表の季は「水曜運休＋冬季全休」で推定。臨時列車（8127 等）は `irregular`＋`dates`。
 
 **執行**:
 ```
-py data/Japan/Sagano/script/build_topology.py
-py data/Japan/Sagano/script/timetable.py --workers 4
+py data/Japan/Sagano/script/timetable.py
 py data/Japan/Sagano/script/convert_timetable.py
 py data/Japan/Sagano/script/available_date.py
 py tools/validate_system.py data/Japan/Sagano --timetable-sample 0

@@ -23,21 +23,18 @@
 
 **里程**: 日本語Wikipedia「京福電気鉄道嵐山本線 / 北野線」駅一覧の営業キロ。`build_topology.py` に内蔵。
 
-**時刻表**: NAVITIME ダイヤグラム。companyId `00000040`。
-| 路線 | lineId |
-|------|--------|
-| 嵐山本線 | `00000300` |
-| 北野線 | `00000299` |
-
-navitime 注意事項：timetable listing は「サーバ当日から約 4 日」プール（URL date 無視）。
-各班 `data-date` の曜日で平日/土休に分桶し、各カテゴリの「最多班次の代表日」を採用
-（水〜日に実行すると 4 日窗口に平日・週末が両方含まれる）。種別は `data-name`（普通のみ）。
-方向は stops 序列で判断。站名は NFKC 後に `〔嵐電〕`・`(京都府)` 等の括號を除去して拓樸と整合。
+navitime は 2026-12 から接続不可（403）のため、**駅探**（共用工具 `tools/ekitan.py`）に移行。
+`timetable.py` は lineId を渡すだけ：18000 嵐山本線、17900 北野線。
+- `ekitan.load_days()` が raw を読み、**重複列車の統合**（直通車は複数路線に載る）、站名の異体字
+  （ケ/ヶ・竜/龍）を拓樸の表記に戻す処理、**途中で種別が変わる列車の分割**（各駅の方向頁の
+  `data-tr-type` で変更駅を特定し `direct_to`/`direct_at` を付与）を行う。
+- `no` は実際の列車番号（同じ番号が複数あれば `|始発駅` を付加、前端は `|` より前だけ表示）。
+- 駅探の平日/休日頁は**代表日 1 日分**。毎日同じダイヤの私鉄では問題ないが、特定日だけの臨時列車は
+  代表日に走るものしか入らない。
 
 **執行**:
 ```
-py data/Japan/Keifuku/script/build_topology.py
-py data/Japan/Keifuku/script/timetable.py --workers 6
+py data/Japan/Keifuku/script/timetable.py
 py data/Japan/Keifuku/script/convert_timetable.py
 py tools/validate_system.py data/Japan/Keifuku --timetable-sample 0
 ```

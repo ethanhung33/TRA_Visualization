@@ -3,7 +3,7 @@
 """
 convert_timetable.py — 智頭急行 raw → 本專案「車次為中心」格式
 
-入力：json/raw_weekday.json、json/raw_holiday.json
+入力：json/raw_timetable.json
 輸出：json/timetable/timetable_weekday.json、timetable_holiday.json
 
 単一線（智頭線）。特急スーパーはくと/いなばは 上郡以西の JR 山陽本線（岡山・京都方面）と
@@ -16,6 +16,9 @@ import sys
 import json
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools"))
+import ekitan   # noqa: E402
+
 try:
     sys.stdout.reconfigure(encoding="utf-8")
 except Exception:
@@ -25,25 +28,8 @@ JSON_DIR = Path(__file__).parent.parent / "json"
 
 _JR_WEST = {"name": "JR西日本", "path": "data/Japan/JR_West/"}
 
-# 特急の愛称判定（navitime は「特急」一括 → 直通 JR 端点で区別）
-# スーパーいなば：岡山↔鳥取／スーパーはくと：京都・大阪↔鳥取・倉吉
-_INABA_ANCHORS = {"岡山"}
-_HAKUTO_ANCHORS = {"大阪", "京都", "新大阪", "三ノ宮", "姫路", "倉吉"}
-
-
-def classify_express(segs):
-    """特急の is_other(JR) 区間の駅名から愛称を推定。判定不能なら None。"""
-    ext = set()
-    for s in segs:
-        if s.get("is_other"):
-            for stid in s["s"]:
-                if not str(stid).startswith("CZ"):
-                    ext.add(stid)
-    if ext & _INABA_ANCHORS:
-        return "特急スーパーいなば"
-    if ext & _HAKUTO_ANCHORS:
-        return "特急スーパーはくと"
-    return None
+# 駅探の種別欄は愛称のみ → 本專案の種別名
+TYPES = {"スーパーはくと": "特急スーパーはくと", "スーパーいなば": "特急スーパーいなば"}
 
 
 def load_station_info():
@@ -98,21 +84,13 @@ def process_train(raw, STATION_INFO):
     return ([prefix] if prefix else []) + [chizu] + ([suffix] if suffix else [])
 
 
-def convert_file(raw_name, out_name, STATION_INFO):
-    raw_path = JSON_DIR / raw_name
-    if not raw_path.exists():
-        print(f"⏭️  スキップ（{raw_name} が見つかりません）")
-        return
-    with open(raw_path, "r", encoding="utf-8") as f:
-        raw_list = json.load(f)
+def convert_file(raw_list, out_name, STATION_INFO):
 
     trains, skipped = [], 0
     for raw in raw_list:
         segs = process_train(raw, STATION_INFO)
         if segs:
-            ttype = raw["type"]
-            if ttype == "特急":
-                ttype = classify_express(segs) or "特急"
+            ttype = TYPES.get(raw["type"], raw["type"])
             trains.append({"no": raw["code"], "type": ttype, "segments": segs})
         else:
             skipped += 1
@@ -126,13 +104,14 @@ def convert_file(raw_name, out_name, STATION_INFO):
             f.write(json.dumps(tr, ensure_ascii=False, separators=(",", ":")) +
                     (",\n" if i < len(trains) - 1 else "\n"))
         f.write("]\n")
-    print(f"🎉 {raw_name} → {out_name}：{len(trains)} 班（略過 {skipped} 班不足）")
+    print(f"🎉 {out_name}：{len(trains)} 班（略過 {skipped} 班不足）")
 
 
 def main():
     STATION_INFO = load_station_info()
-    convert_file("raw_weekday.json", "timetable_weekday.json", STATION_INFO)
-    convert_file("raw_holiday.json", "timetable_holiday.json", STATION_INFO)
+    days = ekitan.load_days(JSON_DIR)
+    for day in ("weekday", "holiday"):
+        convert_file(days[day], f"timetable_{day}.json", STATION_INFO)
 
 
 if __name__ == "__main__":

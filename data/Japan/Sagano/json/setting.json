@@ -4,7 +4,7 @@
 
   "data_fetch_strategy": "SINGLE_FILE",
   "calendar_type": "WEEKDAY_BITMAP",
-  "calendar_note": "每週三公休、冬季（12/30〜2月底）全線停駛。假日與旅遊旺季的週三仍行駛（本圖簡化未反映）。",
+  "calendar_note": "冬季（12/30〜2月底）全線停駛，週三原則公休、旅遊旺季照常行駛。尚未公布的下一季（3 月起）營運日為推估。",
 
   "time_stretch_ratio": 0.2,
 
