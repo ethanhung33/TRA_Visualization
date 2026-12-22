@@ -125,7 +125,6 @@ def main():
         print(f"需要更新的路線共 {len(bad)} 條。")
         if keys:
             print(f"    update.cmd -Only {' '.join(keys)}")
-            print("（提醒：navitime 系路線建議分批跑，連續密集重跑會被限流擋下）")
         if len(keys) < len(bad):
             print("    ※ 其餘路線 update.cmd 未涵蓋，需手動處理（如 JR 西日本缺爬蟲）")
         return 1

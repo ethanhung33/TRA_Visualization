@@ -127,11 +127,10 @@ data/<國家>/<系統>/script/ 下。共通概念可分為三階段：
         部分系統另有 available_date.py 更新可用日期、train_type.py 維護車種顏色。
 
         爬取注意事項：
-        - navitime 系 (日本私鐵/東海道新幹線) 的日期池只涵蓋近一週，且**須在週三～週日執行**
-          才能同時抓到平日與假日班次；請求太密會被 CloudFront 擋 (HTTP 403) 並暫時封鎖 IP。
-          各爬蟲共用 tools/navitime_http.py 自適應節流：成功時慢慢加快，被擋時全體冷卻
-          (60s→180s→600s→900s) 後重試同一請求並調高間隔下限，不需手動調 --workers/--sleep；
-          冷卻用完仍被擋會中止且不寫檔，請隔一段時間再跑。
+        - 日本私鐵/東海道新幹線/JR 東海/北陸各線使用駅探 (ekitan.com)，共用 tools/ekitan.py
+          (固定限速，不需調整)。navitime 自 2026-12 起無法連線 (HTTP 403)，已全面停用。
+        - 駅探的平日/休日頁只列某一個代表日的班次；臨時車多的系統須用 ?dt=YYYYMMDD 逐日掃描
+          (範本：Tokkaido_Sanyo_Kyushu_Shinkansen/script/timetable.py)。
         - 台灣高鐵 TDX 免註冊模式每日額度約 20 次請求，腳本會跳過已抓過的日期並在
           429 時停止，每天重跑一次即可把覆蓋範圍往後推約 20 天。
 

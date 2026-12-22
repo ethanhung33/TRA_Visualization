@@ -4,7 +4,6 @@
 - **calendar_type**: `WEEKEND_SELECT`（平日 / 土休日兩檔）
 - **view_type**: `LINEAR`（全線）
 - **時刻表策略**: `WEEKEND_FILE`
-- **companyId（navitime）**: `00000056`
 
 ## 路線結構（11 segment）
 
@@ -37,39 +36,25 @@
 
 **里程**: 日本語Wikipedia 各線「駅一覧」の営業キロ。`build_topology.py` に内蔵。
 
-**時刻表**: NAVITIME ダイヤグラム。各線 lineId：
-| 路線 | lineId |
-|------|--------|
-| 神戸本線 | `00000654` |
-| 宝塚本線 | `00000656` |
-| 京都本線 | `00000651` |
-| 今津線 | `00000653` |
-| 伊丹線 | `00000650` |
-| 甲陽線 | `00000652` |
-| 千里線 | `00000655` |
-| 箕面線 | `00000657` |
-| 嵐山線 | `00000658` |
+navitime は 2026-12 から接続不可（403）のため、**駅探**（共用工具 `tools/ekitan.py`）に移行。
+`timetable.py` は lineId を渡すだけ：19500 京都本線、19800 神戸本線、20000 宝塚本線、19700 今津線、19400 伊丹線、19900 千里線、20200 嵐山線、19600 甲陽線、20100 箕面線。
+- `ekitan.load_days()` が raw を読み、**重複列車の統合**（直通車は複数路線に載る）、站名の異体字
+  （ケ/ヶ・竜/龍）を拓樸の表記に戻す処理、**途中で種別が変わる列車の分割**（各駅の方向頁の
+  `data-tr-type` で変更駅を特定し `direct_to`/`direct_at` を付与）を行う。
+- `no` は実際の列車番号（同じ番号が複数あれば `|始発駅` を付加、前端は `|` より前だけ表示）。
+- 駅探の平日/休日頁は**代表日 1 日分**。毎日同じダイヤの私鉄では問題ないが、特定日だけの臨時列車は
+  代表日に走るものしか入らない。
 
-**執行**（爬蟲須在「週三〜週日」執行，詳見下方平日/土休分離）:
+**執行**:
 ```
-py data/Japan/Hankyu/script/build_topology.py
-py data/Japan/Hankyu/script/timetable.py --workers 6
+py data/Japan/Hankyu/script/timetable.py
 py data/Japan/Hankyu/script/convert_timetable.py
 py tools/validate_system.py data/Japan/Hankyu --timetable-sample 0
 ```
 
-## navitime 特記事項
+## 特記事項
 
-- **平日/土休の分離（重要・踩過坑）**：navitime の timetable listing は「サーバ当日から約 4 日」の
-  プールを固定で返し、URL の date パラメータは無視される。よって URL/href の日付文字列で
-  営業日を絞るのは不可。各班 `<li.time-frame>` の **`data-date`（実運行日）の曜日**で平日/土休に
-  振り分ける（`timetable.py` が一度の掃描で全プールを収集 → 曜日で分桶 → 各カテゴリの
-  「最多班次の代表日」を採用）。4 日窗口は **水〜日に実行した時のみ**平日と土休を同時に含む
-  （月・火は週末を欠く）。種別は `data-name` 属性から直接取得（平日のみの通勤特急・通勤急行・
-  快速を確実に捕捉。以前は holiday データを両方に書いてしまうバグがあった）。
-- **神戸・宝塚・京都 共用区間**（梅田〜十三）：同一 node が三線の stationList に出現するが、
-  `seen_nodes` 去重により神戸本線側で一度だけ掃描。十三以降の専用駅で各線の全列車を捕捉できるため問題なし。
-  拓樸上は `umeda_juso` という独立 segment として切り出し、三線 view_preset が `"lines":["umeda_juso","..."]` で共有。
+- **神戸・宝塚・京都 共用区間**（梅田〜十三）：拓樸上は `umeda_juso` という独立 segment として切り出し、三線 view_preset が `"lines":["umeda_juso","..."]` で共有。
 - **外運営者直通（is_other）**：`convert_timetable.py` の `_OTHER_OPERATORS` テーブルで判定。
   各々 `system_path` を持ち、前端で該当システム未建置なら「🚧 尚未建置」通知が出る。境界站
   （阪急拓樸内の交接駅、例：天神橋筋六丁目・川西能勢口）は **站名ではなく阪急 id** で保存する。

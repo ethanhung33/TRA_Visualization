@@ -15,20 +15,25 @@
 **交會站**：宝ヶ池（E06，兩段共用同一 id、各自 km：本線 3.8 / 鞍馬 0.0）。出町柳→鞍馬的直通車在宝ヶ池切成 eizan_main + kurama_line 兩段。路段不重疊。
 
 ## 資料來源與爬取
-- **里程**：日本維基百科「叡山電鉄叡山本線」「叡山電鉄鞍馬線」駅一覧（営業キロ）。`build_topology.py` 內嵌。
-- **時刻表**：NAVITIME（同 Keihan 那套，見 `.claude/skills/new-system` SKILL.md）。companyId `00000023`；lineId：本線 `00000259`、鞍馬線 `00000258`。
-- 腳本 `script/{build_topology,timetable,convert_timetable}.py` 沿用 Keihan 範本：`convert_timetable.py` 完全未改（通用多 segment 切分）；`timetable.py` 僅改 `SCAN_LINES`。
 
-**執行**：
+- **里程**：日本維基百科「叡山電鉄叡山本線」「叡山電鉄鞍馬線」駅一覧（営業キロ）。`build_topology.py` 內嵌。
+
+navitime は 2026-12 から接続不可（403）のため、**駅探**（共用工具 `tools/ekitan.py`）に移行。
+`timetable.py` は lineId を渡すだけ：17000 叡山本線、17100 鞍馬線。
+- `ekitan.load_days()` が raw を読み、**重複列車の統合**（直通車は複数路線に載る）、站名の異体字
+  （ケ/ヶ・竜/龍）を拓樸の表記に戻す処理、**途中で種別が変わる列車の分割**（各駅の方向頁の
+  `data-tr-type` で変更駅を特定し `direct_to`/`direct_at` を付与）を行う。
+- `no` は実際の列車番号（同じ番号が複数あれば `|始発駅` を付加、前端は `|` より前だけ表示）。
+- 駅探の平日/休日頁は**代表日 1 日分**。毎日同じダイヤの私鉄では問題ないが、特定日だけの臨時列車は
+  代表日に走るものしか入らない。
+
+**執行**:
 ```
-py data/Japan/Eizan/script/build_topology.py
-py data/Japan/Eizan/script/timetable.py --workers 8     # 小系統，數十秒
+py data/Japan/Eizan/script/timetable.py
 py data/Japan/Eizan/script/convert_timetable.py
 py tools/validate_system.py data/Japan/Eizan --timetable-sample 0
-py tools/screenshot.py --init data/Japan/Eizan/ --out shots/eizan.png
 ```
 
 ## 注意事項
-- 全車種皆為「普通」（navitime 未細分快速/観光列車きらら）。
-- 站名 `茶山・京都芸術大学`、`宝ヶ池`（小ヶ）與 navitime 一致，已用全站覆蓋檢查確認。
-- navitime 實戰陷阱（node 不可空、各式括號正規化、dwell 着発、跨 lineId 去重、依 data-date 篩日）皆已內建於沿用的爬蟲；詳見 SKILL.md。
+- 全車種皆為「普通」（駅探未細分観光列車きらら等）。
+- 站名 `茶山・京都芸術大学`、`宝ヶ池`（小ヶ）與駅探一致，已用全站覆蓋檢查確認。

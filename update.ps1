@@ -132,12 +132,6 @@ Log " 共 $($selected.Count) 條路線"
 Log "============================================"
 Log ""
 
-$dow = (Get-Date).DayOfWeek
-if ($dow -eq [DayOfWeek]::Monday -or $dow -eq [DayOfWeek]::Tuesday) {
-    Log "[警告] 今天是 $dow，navitime 系日本私鐵（阪急/阪神/京阪/叡山/京福/嵯峨野/丹後/智頭急行/山陽）的自然日期池可能抓不到假日班次，建議週三～週日執行。" "Yellow"
-    Log ""
-}
-
 if (-not $Only -or $Only -contains "jrwest") {
     Log "[提醒] JR西日本 (JR_West) 沒有自動爬蟲，原始資料 json/data_new.json 需手動取得後再執行 convert_jrwest.py，本腳本不會處理。" "Yellow"
     Log ""

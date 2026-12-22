@@ -3,7 +3,7 @@
 """
 convert_timetable.py — 阪神電気鉄道 raw → 本專案「車次為中心」格式
 
-入力：json/raw_weekday.json、json/raw_holiday.json
+入力：json/raw_timetable.json
 輸出：json/timetable/timetable_weekday.json、timetable_holiday.json
 
 本線・なんば線・武庫川線は大物（HS08）・武庫川（HS12）で交會 → compile_train で切分。
@@ -13,6 +13,9 @@ is_other segment へ分離。境界站（阪神拓樸内の交接駅）は stati
 import sys
 import json
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools"))
+import ekitan   # noqa: E402
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")
@@ -35,7 +38,7 @@ _KOBE_KOSOKU = {"西元町", "高速神戸", "新開地", "大開", "高速長�
 _OPS = {
     "kintetsu":    ("近鉄",         "data/Japan/Kintetsu/"),
     "kobe_kosoku": ("神戸高速鉄道", None),
-    "sanyo":       ("山陽電鉄",     None),
+    "sanyo":       ("山陽電鉄",     "data/Japan/Sanyo/"),
 }
 _OP_SEG_ID = {"kintetsu": "kintetsu", "kobe_kosoku": "kobe_kosoku", "sanyo": "sanyo"}
 
@@ -233,19 +236,12 @@ def process_train(raw, STATION_INFO):
     return prefix_segs + compiled + suffix_segs
 
 
-def convert_file(raw_name, out_name, STATION_INFO):
-    raw_path = JSON_DIR / raw_name
-    if not raw_path.exists():
-        print(f"⏭️  スキップ（{raw_name} が見つかりません）")
-        return
-    with open(raw_path, "r", encoding="utf-8") as f:
-        raw_list = json.load(f)
-
+def convert_file(raw_list, out_name, STATION_INFO):
     trains, skipped = [], 0
     for raw in raw_list:
         segs = process_train(raw, STATION_INFO)
         if segs:
-            trains.append({"no": raw["code"], "type": raw["type"], "segments": segs})
+            trains.append({"no": raw["code"], "type": raw["type"].replace("山陽Ｓ特急", "Ｓ特急"), "segments": segs})
         else:
             skipped += 1
     trains.sort(key=lambda x: x["segments"][0]["t"][0])
@@ -258,13 +254,14 @@ def convert_file(raw_name, out_name, STATION_INFO):
             f.write(json.dumps(tr, ensure_ascii=False, separators=(",", ":")) +
                     (",\n" if i < len(trains) - 1 else "\n"))
         f.write("]\n")
-    print(f"🎉 {raw_name} → {out_name}：{len(trains)} 班（略過 {skipped} 班不足）")
+    print(f"🎉 {out_name}：{len(trains)} 班（略過 {skipped} 班不足）")
 
 
 def main():
     STATION_INFO = load_station_info()
-    convert_file("raw_weekday.json", "timetable_weekday.json", STATION_INFO)
-    convert_file("raw_holiday.json", "timetable_holiday.json", STATION_INFO)
+    days = ekitan.load_days(JSON_DIR)
+    for day in ("weekday", "holiday"):
+        convert_file(days[day], f"timetable_{day}.json", STATION_INFO)
 
 
 if __name__ == "__main__":

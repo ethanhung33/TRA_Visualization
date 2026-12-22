@@ -1,20 +1,23 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-convert_timetable.py — navitime raw → 本專案「車次為中心」多 segment 格式
+convert_timetable.py — 駅探 raw_timetable.json → 本專案「車次為中心」多 segment 格式
 
-輸入：json/raw_weekday.json、json/raw_holiday.json（timetable.py 產生）
+輸入：json/raw_timetable.json（timetable.py 產生）
       每筆 = {code, type, stops:[{name, arr, dep}...]}
 輸出：json/timetable/timetable_weekday.json、timetable_holiday.json
 
 多 segment 切分（移植自 TRA compile_train_data）：依拓樸判斷每站屬於哪些 segment，
 相鄰兩站取共同 segment；換段時於交會站切開（交會站同時作為前段末站與後段首站）。
-navitime 無通過站 → v 僅 0(起)/1(停)/3(訖)，不產生 2(通過)。
+駅探只列停靠站 → v 僅 0(起)/1(停)/3(訖)，不產生 2(通過)。
 不在任何 segment 的站会被略過；切到只剩 <2 站の整段捨棄。
 """
 import sys
 import json
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools"))
+import ekitan   # noqa: E402
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")
@@ -179,14 +182,7 @@ def process_train(raw, STATION_INFO):
     return ([prefix_seg] if prefix_seg else []) + compiled + ([suffix_seg] if suffix_seg else [])
 
 
-def convert_file(raw_name, out_name, STATION_INFO):
-    raw_path = JSON_DIR / raw_name
-    if not raw_path.exists():
-        print(f"⏭️  スキップ（{raw_name} が見つかりません）")
-        return
-    with open(raw_path, "r", encoding="utf-8") as f:
-        raw_list = json.load(f)
-
+def convert_file(raw_list, out_name, STATION_INFO):
     trains, skipped = [], 0
     for raw in raw_list:
         segs = process_train(raw, STATION_INFO)
@@ -204,13 +200,14 @@ def convert_file(raw_name, out_name, STATION_INFO):
             f.write(json.dumps(tr, ensure_ascii=False, separators=(",", ":")) +
                     (",\n" if i < len(trains) - 1 else "\n"))
         f.write("]\n")
-    print(f"🎉 {raw_name} → {out_name}：{len(trains)} 班（略過 {skipped} 班不足）")
+    print(f"🎉 {out_name}：{len(trains)} 班（略過 {skipped} 班不足）")
 
 
 def main():
     STATION_INFO = load_station_info()
-    convert_file("raw_weekday.json", "timetable_weekday.json", STATION_INFO)
-    convert_file("raw_holiday.json", "timetable_holiday.json", STATION_INFO)
+    days = ekitan.load_days(JSON_DIR)
+    for day in ("weekday", "holiday"):
+        convert_file(days[day], f"timetable_{day}.json", STATION_INFO)
 
 
 if __name__ == "__main__":

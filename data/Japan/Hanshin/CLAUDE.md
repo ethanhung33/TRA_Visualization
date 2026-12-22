@@ -37,7 +37,7 @@
 |--------|--------|-------------|----|
 | 近鉄（なんば線→大阪難波） | `kintetsu` | `data/Japan/Kintetsu/`（建置済→リンク可） | 近鉄奈良・大和西大寺 方面 |
 | 神戸高速鉄道（本線→元町以西） | `kobe_kosoku` | なし（未建置→「尚未建置」通知） | 高速神戸・新開地 |
-| 山陽電鉄（神戸高速の更に西） | `sanyo` | なし（未建置） | 山陽姫路・須磨浦公園 方面（直通特急） |
+| 山陽電鉄（神戸高速の更に西） | `sanyo` | `data/Japan/Sanyo/` | 山陽姫路・須磨浦公園 方面（直通特急） |
 
 直通特急は 元町以西で 神戸高速→山陽 と運営者が変わるため、1 本の suffix が
 `kobe_kosoku` + `sanyo` の 2 segment に分割される。
@@ -46,22 +46,18 @@
 
 **里程**: 日本語Wikipedia 各線「駅一覧」の営業キロ。`build_topology.py` に内蔵。
 
-**時刻表**: NAVITIME ダイヤグラム。companyId `00000058`。
-| 路線 | lineId |
-|------|--------|
-| 本線 | `00000663` |
-| なんば線 | `00000661` |
-| 武庫川線 | `00000662` |
-
-navitime 注意事項：timetable listing は「サーバ当日から約 4 日」プール（URL date 無視）。
-各班 `data-date` の曜日で平日/土休に分桶し、各カテゴリの「最多班次の代表日」を採用
-（水〜日に実行すると平日・週末を両方含む）。種別は `data-name`。方向は stops 序列で判断。
-站名は NFKC 後に `(阪神線)`・`〔近鉄・阪神線〕`・`(兵庫県)`・`(大阪府)` 等の括號を除去。
+navitime は 2026-12 から接続不可（403）のため、**駅探**（共用工具 `tools/ekitan.py`）に移行。
+`timetable.py` は lineId を渡すだけ：20700 本線、20500 阪神なんば線、20600 武庫川線。
+- `ekitan.load_days()` が raw を読み、**重複列車の統合**（直通車は複数路線に載る）、站名の異体字
+  （ケ/ヶ・竜/龍）を拓樸の表記に戻す処理、**途中で種別が変わる列車の分割**（各駅の方向頁の
+  `data-tr-type` で変更駅を特定し `direct_to`/`direct_at` を付与）を行う。
+- `no` は実際の列車番号（同じ番号が複数あれば `|始発駅` を付加、前端は `|` より前だけ表示）。
+- 駅探の平日/休日頁は**代表日 1 日分**。毎日同じダイヤの私鉄では問題ないが、特定日だけの臨時列車は
+  代表日に走るものしか入らない。
 
 **執行**:
 ```
-py data/Japan/Hanshin/script/build_topology.py
-py data/Japan/Hanshin/script/timetable.py --workers 6
+py data/Japan/Hanshin/script/timetable.py
 py data/Japan/Hanshin/script/convert_timetable.py
 py tools/validate_system.py data/Japan/Hanshin --timetable-sample 0
 ```

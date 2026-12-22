@@ -45,8 +45,16 @@ description: 自動化新增一條鐵路系統到視覺化專案——探勘資�
 
 用 WebFetch/WebSearch 探勘端點與回傳結構；若是 JS 動態載入或有強防爬，請使用者協助貼一兩個關鍵 network request。把確定的資料源、端點、認證方式寫進該系統的 `CLAUDE.md`。
 
-#### 日本通用來源：NAVITIME ダイヤグラム（已探勘確認）
-`https://www.navitime.co.jp/diagram/` 對日本各鐵路都有時刻表，結構穩定，是日本線的預設 HTML 來源。
+#### 日本通用來源：駅探 ekitan.com（預設）
+`tools/ekitan.py` 已包好爬取與轉換，**新的日本系統一律先用這個**；navitime 自 2026-12 起連不上（403）。
+- `timetable.py`：`ekitan.scrape(JSON_DIR, {lineId: 說明})`（lineId 見 `https://ekitan.com/timetable/railway`）。
+- 轉換二選一：`ekitan.convert_system()`（全自動，見 `JR_Central`、`Hapi_Line`）或 `ekitan.load_days()`＋自備切段
+  （見 `Keihan`、`Tango`、`Hanshin`）。`load_days` 會合併重複列車、切開途中變更種別的車。
+- `tx` 尾端是真列車番号；`?dw=0/2` 只列**某一個代表日**，臨時車多的系統要用 `?dt=YYYYMMDD` 逐日掃描
+  （見 `Tokkaido_Sanyo_Kyushu_Shinkansen/script/timetable.py`）。
+
+#### （已停用，僅供參考）NAVITIME ダイヤグラム
+`https://www.navitime.co.jp/diagram/` 對日本各鐵路都有時刻表，但 2026-12 起從海外一律 403。以下行為紀錄僅供日後恢復時參考。
 **注意**：navitime 為商業服務，務必尊重 robots.txt、嚴格限速（每請求 sleep ≥1s）、僅供個人用途。
 
 端點鏈（與 TRA 兩階段爬法同構）：
