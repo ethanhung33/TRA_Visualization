@@ -448,7 +448,7 @@ def convert(raw, topo, name2id, seg_name2id, name2segs, seg_order, ip, report):
         stops = to_stops(t["stops"])
         if len(stops) < 2:
             continue
-        key = (t["no"], stops[0]["sta"], stops[0]["dep"])
+        key = t.get("key") or (t["no"], stops[0]["sta"], stops[0]["dep"])
         if key in seen:
             continue
         seen.add(key)
@@ -476,7 +476,8 @@ def convert(raw, topo, name2id, seg_name2id, name2segs, seg_order, ip, report):
             if x["sta"] not in name2id:
                 report["drop:" + x["sta"]] += 1
         item = {"no": t["no"], "type": label_of(t), "segments": segments}
-        op, dates = classify_operation(t.get("opday"))
+        # 逐日掃描的系統（新幹線）直接給 (kind, dates)，其餘由「運転日」文字推得
+        op, dates = t.get("op") or classify_operation(t.get("opday"))
         if op == "irregular" and dates:
             item["operation"], item["dates"] = "irregular", dates
             report["irregular"] += 1

@@ -2,7 +2,7 @@
   "system_id": "Tokkaido_Sanyo_Kyushu_Shinkansen",
   "system_name": "東海道・山陽・九州・西九州新幹線",
 
-  "data_fetch_strategy": "DAILY_FILE",
+  "data_fetch_strategy": "WEEKEND_FILE",
   
   "calendar_type": "WEEKDAY_BITMAP",
 
@@ -12,6 +12,7 @@
   "show_train_type": false,
 
   "timezone_offset": 9,
+  "holiday_calendar": "data/Japan/holidays.json",
 
   "view_presets": {
     "main_line": {
