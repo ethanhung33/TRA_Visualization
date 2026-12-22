@@ -55,6 +55,11 @@
                             "id": "JR_Central",
                             "chinese_name": "東海旅客鉄道",
                             "is_active": true
+                        },
+                        {
+                            "id": "Meitetsu",
+                            "chinese_name": "名古屋鐵道",
+                            "is_active": true
                         }
                     ]
                 },
