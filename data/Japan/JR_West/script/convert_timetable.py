@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-convert_timetable.py — raw_timetable.json（駅探）→ timetable_weekday/holiday.json
+convert_timetable.py — raw_timetable.json＋raw_dates.json（駅探）→ timetable_weekday/holiday.json
+
+逐日掃描得到每班車實際行駛的日期；以下步驟對每一種「當天行駛組合」各做一次再合併成行駛日，
+某天沒開的車才不會影響其他天的換號／併結判斷。
 
 把駅探資料整理成 convert_jrwest.py 的輸入格式再交給它派段（今宮・久宝寺・幡生 等轉線處理都在那裡）：
   1. 各站時刻完全相同的多筆（跨線各列一次）合併；車次不同的依舊資料的換號站或路線範圍切開，接成直通。
@@ -14,9 +17,9 @@ convert_timetable.py — raw_timetable.json（駅探）→ timetable_weekday/hol
 import re
 import sys
 import json
-import unicodedata
 from collections import defaultdict, Counter
-from datetime import date, timedelta
+from concurrent.futures import ProcessPoolExecutor
+from datetime import date
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -30,6 +33,11 @@ JSON_DIR = HERE.parent / "json"
 SKIP_TYPES = {"花嫁のれん", "ベル・モンターニュ・エ・メール(べるもんた)", "ベル・モンターニュ・エ・メールべるもんた"}
 MIN_SHARED = 3           # 連續幾個站間時刻相同才算同一列車（複線並走偶爾會同分）
 SUB_TYPES = ("紀州路快速", "まいづる", "寝台特急サンライズ瀬戸")     # 併結時只留獨走段的一方
+TYPE_ALIAS = {           # 駅探只給愛稱、無法從 train_color 推出種別的列車
+    "ＳＬ／ＤＬ津和野稲成号": "快速津和野稲成号",
+    "みなとライナー": "快速みなとライナー",
+    "ラ・マルことひら": "快速ラ・マルことひら",
+}
 LINE_SEGS = {            # 駅探路線名 → 拓樸 segment（列車換號切點用）
     "東海道本線": ("biwako_line", "jr_kyoto_line", "jr_kobe_line"),
     "山陽本線": ("sanyo_main_line", "jr_kobe_line"),
@@ -38,9 +46,11 @@ LINE_SEGS = {            # 駅探路線名 → 拓樸 segment（列車換號切�
 }
 
 
-# ------------------------------------------------------------ 種別・運転日
+# ------------------------------------------------------------ 種別
 def norm_type(s, known):
     s = re.sub(r"[（）()]", "", s or "普通").strip()
+    if s in TYPE_ALIAS:
+        return TYPE_ALIAS[s]
     s = re.sub(r"^[A-ZＡ-Ｚ](?![A-ZＡ-Ｚ])", "", s)          # Ｑ/Ａ/Ｒ… 是有料座席記號
     if s.startswith("ＷＥＳＴ"):
         return "特急銀河"
@@ -59,54 +69,6 @@ def norm_type(s, known):
 
 
 HOLS = {date.fromisoformat(d) for d in json.load(open(ekitan.HOLIDAYS_JSON, encoding="utf-8"))}
-DAYS_AHEAD = [ekitan.TODAY + timedelta(days=i) for i in range((ekitan.PUBLISHED_UNTIL - ekitan.TODAY).days + 1)]
-
-
-def _match_wd(spec, d):
-    off = d.weekday() == 6 or d in HOLS
-    return ("休日" in spec and off) or ("平日" in spec and not off and d.weekday() < 5) \
-        or any(c in spec.replace("休日", "").replace("平日", "").replace("曜日", "").replace("日曜", "◎")
-               and d.weekday() == i for i, c in enumerate("月火水木金土◎"))
-
-
-def _clause(cl):
-    """一個子句 → 今天起的日期集合。"""
-    no_weekend = "除く、土曜・休日" in cl or "除く,土曜・休日" in cl
-    cl = re.sub(r"[<＜].*?[>＞]", "", cl)
-    m = re.match(r"(\d.*?日(?:まで)?)?の?((?:[月火水木金土日・]+曜|休日|土曜|平日|・)+|毎日)?$", cl)
-    span, wd = (m.group(1), m.group(2)) if m else (cl, None)
-    if span:
-        u = re.fullmatch(r"(\d+)月(\d+)日まで", span)
-        days = {d for d in DAYS_AHEAD if d <= ekitan._ymd(int(u[1]), int(u[2]))} if u else ekitan._explicit(span)
-    else:
-        days = set(DAYS_AHEAD)
-    if wd and wd != "毎日":
-        days = {d for d in days if _match_wd(wd, d)}
-    return {d for d in days if not (no_weekend and _match_wd("土曜・休日", d))}
-
-
-def parse_op(text):
-    """運転日 → None（該檔每天）| ("irregular"|"except", [日期])。"""
-    t = unicodedata.normalize("NFKC", text or "").replace("~", "〜").strip()
-    if not t or t in ("土曜・休日運転", "平日運転", "毎日運転"):
-        return None
-    m = re.match(r"([月火水木金土日])曜(運休|運転)(?:・但し、休日の場合(?:と(.+))?は(?:運転|運休))?$", t)
-    if m:
-        keep = ekitan._explicit(m.group(3)) if m.group(3) else set()
-        rev = "但し" in t
-        ds = {d for d in DAYS_AHEAD if d.weekday() == "月火水木金土日".index(m.group(1))
-              and not (rev and (d in HOLS or d in keep))}
-    else:
-        ds = set()
-        # 「土曜・休日と12月…」的「と」分句；日期條件「〜までの」不受影響
-        for cl in re.sub(r"(運転|運休)$", "", t).split("と"):
-            # 「6日までの土曜・休日」：span 用「まで」、wd 用後半
-            u = re.match(r"(\d+月\d+日まで)の(.+)$", cl)
-            ds |= {d for d in _clause(u.group(1)) if _match_wd(u.group(2), d)} if u else _clause(cl)
-    out = sorted(d.isoformat() for d in ds if d in set(DAYS_AHEAD))
-    if (m.group(2) == "運休") if m else t.endswith("運休"):
-        return ("except", out) if out else None
-    return "irregular", out
 
 
 # ------------------------------------------------------------ 列車整理
@@ -121,8 +83,8 @@ def old_breaks():
 
 
 class Train:
-    def __init__(self, no, typ, stops, op):
-        self.no, self.typ, self.stops, self.op = no, typ, stops, op
+    def __init__(self, no, typ, stops):
+        self.no, self.typ, self.stops = no, typ, stops
         self.direct = None         # 直通的後車
         self.couples = []          # [(對方, 交會站)]
 
@@ -170,10 +132,6 @@ def build_day(raw, breaks, seg_names, known, rep):
         if len(stops) < 2 or ekitan.clean_station_name(group[0]["type"]) in SKIP_TYPES or \
                 any(k in group[0]["type"] for k in ("べるもんた", "花嫁のれん")):
             continue
-        op = parse_op(group[0]["opday"])
-        if op and op[0] == "irregular" and not op[1]:
-            rep["運轉期間已過"] += 1
-            continue
         cuts = split_numbers(group, stops, breaks, seg_names, rep)
         # 每個發車站的種別（只有途中變更的車保留 labels）
         lab = {}
@@ -192,24 +150,12 @@ def build_day(raw, breaks, seg_names, known, rep):
                 cur = ty or cur
             parts.append((cur or base, start, z))
             for ty, i, j in parts:
-                tr = Train(no, ty, [dict(s) for s in stops[i:j + 1]], op)
+                tr = Train(no, ty, [dict(s) for s in stops[i:j + 1]])
                 if prev:
                     prev.direct = tr
                 prev = tr
                 trains.append(tr)
     return resolve_overlap(trains, rep)
-
-
-def op_overlap(a, b):
-    """兩班車是否可能同日行駛。"""
-    if a.op == b.op or not a.op or not b.op:
-        return True
-    if a.op[0] == b.op[0] == "irregular":
-        return bool(set(a.op[1]) & set(b.op[1]))
-    if {a.op[0], b.op[0]} == {"irregular", "except"}:
-        i, e = (a, b) if a.op[0] == "irregular" else (b, a)
-        return bool(set(i.op[1]) - set(e.op[1]))
-    return True
 
 
 def shared_runs(trains):
@@ -236,7 +182,7 @@ def shared_runs(trains):
             if best is None or run[4] > best[4]:
                 best = run
         a, b, i, j, n = best
-        if (n >= MIN_SHARED or n in (len(a.stops) - 1, len(b.stops) - 1)) and op_overlap(a, b):
+        if (n >= MIN_SHARED or n in (len(a.stops) - 1, len(b.stops) - 1)):
             out.append(tuple(best))
     return out
 
@@ -293,6 +239,60 @@ def resolve_overlap(trains, rep):
     return trains
 
 
+_CTX = {}
+
+
+def _init(ctx):
+    _CTX.update(ctx)
+
+
+def _run_day(trains):
+    """某一天實際行駛的列車 → ([(簽名, 車次, 種別, 停靠)], {簽名: 直通簽名}, {簽名: [(對方簽名, 站)]}, 統計)。"""
+    rep = Counter()
+    out = build_day(trains, _CTX["breaks"], _CTX["seg_names"], _CTX["known"], rep)
+    sig = {id(t): json.dumps([t.no, t.typ, [[s["sta"], s["arr"], s["dep"]] for s in t.stops]], ensure_ascii=False)
+           for t in out}
+    return ([(sig[id(t)], t.no, t.typ, t.stops) for t in out],
+            {sig[id(t)]: sig[id(t.direct)] for t in out if t.direct and id(t.direct) in sig},
+            {sig[id(t)]: [(sig[id(p)], j) for p, j in t.couples if id(p) in sig] for t in out if t.couples},
+            rep)
+
+
+def fix_overnight(t, bits, dates):
+    """跨夜車（銀河・サンライズ）若只在午夜後的站被掃到，日期會晚一天 → 依運転日文字改回始發日。"""
+    if not re.fullmatch(r"(\d+月[\d・〜月日]+)運転", t["opday"]):
+        return bits
+    want = {d.isoformat() for d in ekitan._explicit(t["opday"][:-2])}
+    exp = "".join("1" if d in want else "0" for d in dates)
+    return exp if exp != bits and exp[:-1] == bits[1:] else bits
+
+
+def load_dated():
+    """→ (日期清單, {日期: 當天行駛的 raw 列車}, 休日集合)。"""
+    by_day, holidays = defaultdict(list), {d.isoformat() for d in HOLS}
+    dates = None
+    for raw_name, dates_name in (("raw_timetable.json", "raw_dates.json"), ("raw_extra.json", "raw_extra_dates.json")):
+        raw = json.load(open(JSON_DIR / raw_name, encoding="utf-8"))
+        dated = json.load(open(JSON_DIR / dates_name, encoding="utf-8"))
+        dates = dates or dated["dates"]
+        assert dates == dated["dates"], "兩份逐日掃描的日期範圍不同，請重跑 timetable.py --dates-only"
+        extra = {t["tx"]: t for t in dated["extra"]}
+        maps = {d: {t["tx"]: t for t in raw[d]} for d in raw}
+        runs = {}
+        for tx, bits in dated["run"].items():
+            t = maps["weekday"].get(tx) or maps["holiday"].get(tx) or extra[tx]
+            runs[tx] = fix_overnight(t, bits, dates)
+        for i, d in enumerate(dates):
+            hol = date.fromisoformat(d).weekday() >= 5 or d in holidays
+            a, b = (maps["holiday"], maps["weekday"]) if hol else (maps["weekday"], maps["holiday"])
+            for tx, bits in runs.items():
+                if bits[i] == "1":
+                    t = a.get(tx) or b.get(tx) or extra[tx]
+                    # 5032Mh＝5032M；運転日文字已由逐日掃描取代
+                    by_day[d].append({**t, "no": re.sub(r"(?<=[A-Z])[a-z]$", "", t["no"]), "opday": ""})
+    return dates, by_day, {d for d in dates if date.fromisoformat(d).weekday() >= 5 or d in holidays}
+
+
 def main():
     topo = json.load(open(JSON_DIR / "topology.json", encoding="utf-8"))
     setting = json.load(open(JSON_DIR / "setting.json", encoding="utf-8"))
@@ -305,55 +305,57 @@ def main():
     for ln, ids in LINE_SEGS.items():
         for i in ids:
             seg_names[ln].update(seg_sts.get(i, ()))
-    raw = json.load(open(JSON_DIR / "raw_timetable.json", encoding="utf-8"))
-    for day, trains in json.load(open(JSON_DIR / "raw_extra.json", encoding="utf-8")).items():
-        raw[day] += trains
-    for t in (t for trains in raw.values() for t in trains):
-        t["no"] = re.sub(r"(?<=[A-Z])[a-z]$", "", t["no"])       # 5032Mh＝5032M
-    breaks = old_breaks()
+    ctx = {"breaks": dict(old_breaks()), "seg_names": dict(seg_names), "known": known}
 
-    # 兩份清單內容相同的列車合成 daily，其餘分 weekday / holiday
-    merged = {}
-    for day, trains in raw.items():
-        rep = Counter()
-        day_trains = build_day(trains, breaks, seg_names, known, rep)
-        print(f"  {day}: {len(trains)} 筆 → {len(day_trains)} 班")
-        for k, n in rep.most_common():
-            print(f"     {k}: {n}")
-        sig = {}
-        for t in day_trains:
-            sig[id(t)] = json.dumps([t.no, t.typ, t.op, [[s["sta"], s["arr"], s["dep"]] for s in t.stops]],
-                                    ensure_ascii=False)
-        for t in day_trains:
-            r = merged.setdefault(sig[id(t)], {"t": t, "days": set(), "direct": {}, "couples": {}})
-            r["days"].add(day)
-            if t.direct:
-                r["direct"][day] = sig[id(t.direct)]
-            r["couples"][day] = [(sig[id(p)], j) for p, j in t.couples]
+    dates, by_day, hol = load_dated()
+    # 行駛列車完全相同的日子只算一次
+    groups = defaultdict(list)
+    for d in dates:
+        groups[frozenset((t["tx"], len(t["stops"]), str(t["stops"][0])) for t in by_day[d])].append(d)
+    days = list(groups.values())
+    print(f"📅 {len(dates)} 天 → {len(days)} 種行駛組合", flush=True)
 
-    id_of = {}
-    records = []
-    used = Counter()
-    for s, r in merged.items():
-        t = r["t"]
-        # 臨時車兩檔都放，由 dates 決定哪天顯示
-        wd, we = "weekday" in r["days"], "holiday" in r["days"]
-        op_type, dates, excl = "daily" if wd and we else "weekday" if wd else "holiday", [], []
-        if t.op and t.op[0] == "irregular":
-            op_type, dates = "irregular", t.op[1]
-        elif t.op:
-            excl = t.op[1]
-        k = (t.no, t.stops[0]["sta"])
-        used[k] += 1
-        id_of[s] = uid = f"u{len(id_of)}"
-        records.append({
-            "列車番号": t.no, "列車種別": t.typ, "列車名": "", "運転日": "",
-            "data": [{"sta": x["sta"], "arr": x["arr"], "dep": x["dep"]} for x in t.stops],
-            "_op": (op_type, dates, excl), "_uid": uid,
-            "_dup": f"_{t.stops[0]['dep']}{'' if used[k] == 2 else used[k]}" if used[k] > 1 else ""})
-    for rec, r in zip(records, merged.values()):
-        rec["_direct"] = sorted({id_of[x] for x in r["direct"].values()})
-        rec["_couples"] = sorted({(id_of[x], j) for v in r["couples"].values() for x, j in v})
+    # 每種組合各自推算換號／併結，再把相同結果合併成行駛日
+    merged, direct, couples = {}, defaultdict(Counter), defaultdict(Counter)
+    with ProcessPoolExecutor(4, initializer=_init, initargs=(ctx,)) as ex:
+        for ds, (trains, dirs, cps, rep) in zip(days, ex.map(_run_day, [by_day[ds[0]] for ds in days])):
+            print(f"  {ds[0]} 等 {len(ds)} 天：{len(trains)} 班｜無法判定換號點 "
+                  f"{rep['換號：無法判定切點（用單一車次）']}", flush=True)
+            for s, no, typ, stops in trains:
+                merged.setdefault(s, (no, typ, stops, set()))[3].update(ds)
+            for s, p in dirs.items():
+                direct[s][p] += len(ds)
+            for s, ps in cps.items():
+                for p in ps:
+                    couples[s][p] += len(ds)
+
+    # 平日檔（平日日期）與休日檔（週末＋國定假日）各自決定行駛日，與前端讀檔方式一致
+    records, used, uid = [], Counter(), {}
+    order = sorted(merged, key=lambda s: -len(merged[s][3]))        # 最常開的版本拿到乾淨的編號
+    dup = {}
+    for s in order:
+        no, _, stops, _ = merged[s]
+        used[(no, stops[0]["sta"])] += 1
+        n = used[(no, stops[0]["sta"])]
+        dup[s] = "" if n == 1 else f"_{stops[0]['dep']}_{n}"
+        uid[s] = f"u{len(uid)}"
+    for day in ("weekday", "holiday"):
+        pool = [d for d in dates if (d in hol) == (day == "holiday")]
+        for s in order:
+            no, typ, stops, run = merged[s]
+            on, off = [d for d in pool if d in run], [d for d in pool if d not in run]
+            if not on:
+                continue
+            if len(off) < len(on):
+                op = (day, [], off)
+            else:
+                op = ("irregular", on, [])
+            records.append({
+                "列車番号": no, "列車種別": typ, "列車名": "", "運転日": "",
+                "data": [{"sta": x["sta"], "arr": x["arr"], "dep": x["dep"]} for x in stops],
+                "_op": op, "_file": day, "_uid": f"{day}:{uid[s]}", "_dup": dup[s],
+                "_direct": [f"{day}:{uid[p]}" for p, _ in direct[s].most_common()],
+                "_couples": [(f"{day}:{uid[p]}", j) for (p, j), _ in couples[s].most_common()]})
     convert_jrwest.main(records)
 
 

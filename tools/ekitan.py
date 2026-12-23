@@ -205,9 +205,33 @@ def scan_dates(json_dir, LINES, names=None, workers=4, until=None,
     raw = json.load(open(json_dir / raw_name, encoding="utf-8"))
     known = {t["tx"]: t for trains in raw.values() for t in trains}
 
+    # 邊抓邊存：中斷後重跑（三天內）直接沿用抓過的頁，完成後刪除
+    partial = json_dir / f"{out_name}.partial.jsonl"
+    cache, clock = {}, threading.Lock()
+    if partial.exists() and time.time() - partial.stat().st_mtime > 3 * 86400:
+        partial.unlink()
+    if partial.exists():
+        for line in open(partial, encoding="utf-8"):
+            try:
+                qs, path, got = json.loads(line)
+            except ValueError:                     # 中斷時寫到一半的最後一行
+                continue
+            cache[(qs, path)] = got
+        print(f"↩️ 接續上次進度：已有 {len(cache)} 頁", flush=True)
+    log = open(partial, "a", encoding="utf-8")
+    log.write("\n")
+
     def links(job):
+        if tuple(job) in cache:
+            return cache[tuple(job)]
         html = get(f"{BASE}{job[1]}?{job[0]}")
-        return None if html is None else re.findall(r'(/timetable/railway/train\?[^"\']+)', html)
+        if html is None:
+            return None
+        got = re.findall(r'(/timetable/railway/train\?[^"\']+)', html)
+        with clock:
+            log.write(json.dumps([*job, got]) + "\n")
+            log.flush()
+        return got
 
     def tx_of(u):
         return re.search(r"tx=([^&]+)", u).group(1)
@@ -277,6 +301,8 @@ def scan_dates(json_dir, LINES, names=None, workers=4, until=None,
         json.dump({"dates": [d.isoformat() for d in dates],
                    "run": {tx: "".join("1" if f"dt={d:%Y%m%d}" in ds else "0" for d in dates) for tx, ds in sorted(run.items())},
                    "extra": extra}, f, ensure_ascii=False)
+    log.close()
+    partial.unlink()
     print(f"✅ 逐日掃描：{len(run)} 班，其中補抓 {len(extra)} 班；"
           f"原有 {len(set(known) - set(run))} 班在期間內沒有出現")
 

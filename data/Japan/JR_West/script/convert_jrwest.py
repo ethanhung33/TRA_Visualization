@@ -267,7 +267,7 @@ def main(raw_trains=None):
             "type": clean_train_type(train.get("列車種別", ""), train.get("列車名", "")),
             "thru_link": train.get("直通運転"),
             "couple_text": train.get("併結運転"),
-            "uid": train.get("_uid"), "direct": train.get("_direct"), "couples": train.get("_couples"),
+            "file": train.get("_file"), "uid": train.get("_uid"), "direct": train.get("_direct"), "couples": train.get("_couples"),
             "stops": stop_times,
             "ordered_stops": ordered_stops,
             "start_time": stop_times[0][1] if isinstance(stop_times[0][1], int) else 9999
@@ -379,8 +379,8 @@ def main(raw_trains=None):
             train_buffer[unique_id] = {
                 "no": instance[0]["no"],
                 "type": instance[0]["type"],
-                "is_wd": instance[0]["op_type"] in ["daily", "weekday", "irregular"],
-                "is_we": instance[0]["op_type"] in ["daily", "holiday", "irregular"],
+                "is_wd": instance[0].get("file") in (None, "weekday") and instance[0]["op_type"] in ["daily", "weekday", "irregular"],
+                "is_we": instance[0].get("file") in (None, "holiday") and instance[0]["op_type"] in ["daily", "holiday", "irregular"],
                 "operation": instance[0]["operation"],
                 "dates": instance[0]["dates"],
                 "exclude_dates": instance[0].get("exclude_dates", []),

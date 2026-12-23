@@ -7,7 +7,7 @@ timetable.py — JR 西日本在來線時刻表爬蟲（駅探 ekitan.com，共�
 轉換見 convert_timetable.py。
 
 用法：
-    py data/Japan/JR_West/script/timetable.py [--extra-only]
+    py data/Japan/JR_West/script/timetable.py [--extra-only] [--dates-only]
 """
 import sys
 from pathlib import Path
@@ -41,8 +41,11 @@ EXTRA_LINES = {"28500": "鹿児島本線 門司・小倉", "44500": "井原鉄�
 EXTRA_NAMES = {"門司", "小倉", "清音", "総社", "神辺", "福山"}
 
 if __name__ == "__main__":
-    if "--extra-only" in sys.argv:
-        sys.argv.remove("--extra-only")
-    else:
-        ekitan.scrape(JSON_DIR, LINES)
-    ekitan.scrape(JSON_DIR, EXTRA_LINES, names=EXTRA_NAMES, out_name="raw_extra.json")
+    flags = {f for f in ("--extra-only", "--dates-only") if f in sys.argv}
+    argv = [a for a in sys.argv[1:] if a not in flags]
+    if "--dates-only" in flags:
+        argv.append("--dates-only")
+    if "--extra-only" not in flags:
+        ekitan.scrape(JSON_DIR, LINES, argv=argv, dates_name="raw_dates.json")
+    ekitan.scrape(JSON_DIR, EXTRA_LINES, argv=argv, names=EXTRA_NAMES,
+                  out_name="raw_extra.json", dates_name="raw_extra_dates.json")

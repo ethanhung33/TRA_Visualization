@@ -17,7 +17,7 @@ JR 西日本路網廣大，涵蓋東海道・山陽本線、山陰本線、紀�
 資料源為駅探（共用 `tools/ekitan.py`），依序執行：
 
 ```
-py data/Japan/JR_West/script/timetable.py            # 約 1.5 小時 → raw_timetable.json、raw_extra.json
+py data/Japan/JR_West/script/timetable.py            # 約 3 小時 → raw_timetable.json、raw_extra.json ＋逐日掃描 raw_dates.json、raw_extra_dates.json
 py data/Japan/JR_West/script/convert_timetable.py    # → timetable_weekday/holiday.json
 py data/Japan/JR_West/script/patch_ir_through.py     # 補 IR／のと鉄道 區間與北陸觀光列車
 ```
@@ -26,7 +26,11 @@ py data/Japan/JR_West/script/patch_ir_through.py     # 補 IR／のと鉄道 區
 - `convert_timetable.py` 整理駅探資料（合併跨線重複、換車次切段、環狀線多圈重疊、併結推算、運転日解析），
   再呼叫 `convert_jrwest.py` 派段。併結駅探沒有標示，以「連續 3 個以上站間時刻完全相同」推算。
 - `data_new.json` 是 2026 上半年的舊原始資料，現在只用來查「換車次的車站」；刪掉仍可轉換，但部分直通車無法切段。
-- 平日/休日各只有一個代表日；代表日沒開的臨時列車不在內。
+- 逐日掃描（`--dates-only` 只重做這步，約 1.5 小時，中斷後三天內重跑會接續）涵蓋到 `ekitan.PUBLISHED_UNTIL`，
+  臨時列車與年末假日班表以 `dates`／`exclude_dates` 表示；國定假日依 `holiday_calendar` 讀休日檔。
+- `convert_timetable.py` 對每種「當天行駛組合」各推算一次併結/換號再合併（約 3 分鐘，4 個行程）。
+- 美祢線代行巴士：官方時刻表只公布到 2026-12-31（1 月起改時刻），之後需重抓。
+- サンダーバード（湖西線）、やくも・サンライズ出雲（伯耆大山）等中途不停站的車，經由路線寫在 `convert_jrwest.py::VIA_ROUTES`。
 
 ## 特殊邏輯
 

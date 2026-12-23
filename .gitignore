@@ -12,3 +12,5 @@ __pycache__/
 # Others
 docs/
 *.pptx
+# 逐日掃描的暫存進度（tools/ekitan.py）
+*.partial.jsonl

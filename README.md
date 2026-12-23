@@ -122,7 +122,7 @@ data/<國家>/<系統>/script/ 下。共通概念可分為三階段：
         - 台鐵     : script/timetable.py
         - 台灣高鐵 : script/fetch_and_transform_hsr.py
         - 日本各線 : script/timetable.py
-                     (JR 西日本為三步：timetable.py (約 1.5 小時) → convert_timetable.py
+                     (JR 西日本為三步：timetable.py (約 3 小時) → convert_timetable.py
                       → patch_ir_through.py；耗時較長，update.cmd 不涵蓋此系統)
         部分系統另有 available_date.py 更新可用日期、train_type.py 維護車種顏色。
 
@@ -130,7 +130,7 @@ data/<國家>/<系統>/script/ 下。共通概念可分為三階段：
         - 日本私鐵/東海道新幹線/JR 東海/JR 西日本/北陸各線使用駅探 (ekitan.com)，共用 tools/ekitan.py
           (固定限速，不需調整)。navitime 自 2026-12 起無法連線 (HTTP 403)，已全面停用。
         - 駅探的平日/休日頁只列某一個代表日的班次；臨時車要靠 ?dt=YYYYMMDD 逐日掃描
-          (ekitan.scan_dates；JR 東海、北陸各線、東海道新幹線已採用)。JR 公布新一季臨時車後，
+          (ekitan.scan_dates；JR 東海、JR 西日本、北陸各線、東海道新幹線已採用)。JR 公布新一季臨時車後，
           更新 tools/ekitan.py 的 PUBLISHED_UNTIL 再重跑。
         - 台灣高鐵 TDX 免註冊模式每日額度約 20 次請求，腳本會跳過已抓過的日期並在
           429 時停止，每天重跑一次即可把覆蓋範圍往後推約 20 天。
