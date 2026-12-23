@@ -38,7 +38,7 @@ LINES = {
 # 每班車至少從其中一站發車（方向頁不列終點站到達的車）
 HUBS = {"東京", "新横浜", "名古屋", "岐阜羽島", "新大阪", "岡山", "広島", "新山口", "小倉",
         "博多", "新鳥栖", "熊本", "川内", "武雄温泉", "諫早", "長崎"}
-PUBLISHED_UNTIL = date(2027, 2, 28)
+PUBLISHED_UNTIL = ekitan.PUBLISHED_UNTIL
 
 
 def links(path, query):

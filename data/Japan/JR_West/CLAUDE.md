@@ -68,6 +68,6 @@ py data/Japan/JR_West/script/convert_jrwest.py
 
 `data_new.json` 是 2026 上半年的資料，花嫁のれん・べるもんた 等標 `valid_until: 2026-06-28` 後就不再顯示。
 patch 腳本另從駅探（七尾線 `raw_nanao_ekitan.json`、城端・氷見線 `raw_johana_himi_ekitan.json`，`--fetch` 重爬）
-取**非普通/能登かがり火**的班次，換成本系統站 id 與既有 type 標籤（`TOURIST_LABEL`），以 irregular＋dates
+取**非普通/能登かがり火**的班次，換成本系統站 id 與既有 type 標籤（`TOURIST_LABEL`），行駛日取自逐日掃描（`raw_*_dates.json`），以 irregular＋dates
 加進兩個檔，標 `source: "ekitan"`（重跑先移除再加）。顏色在 setting.json 的「觀光」分組。
 ⚠️ 其餘地區的季節/觀光列車同樣停在上半年版本；整份 data_new.json 需要找到原爬蟲重抓才能全面更新。

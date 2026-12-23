@@ -11,4 +11,4 @@ JSON_DIR = Path(__file__).parent.parent / "json"
 LINES = {"43400": "のと鉄道七尾線"}
 
 if __name__ == "__main__":
-    ekitan.scrape(JSON_DIR, LINES)
+    ekitan.scrape(JSON_DIR, LINES, dates_name="raw_dates.json")

@@ -12,7 +12,7 @@ JR 西日本的原始資料（data_new.json）只有 JR 區間：七尾線列車
 
 另外補上**現行的觀光列車**（`append_tourist`）：data_new.json 是上半年的資料，花嫁のれん・べるもんた
 都標 valid_until 2026-06-28 而不再顯示；改從駅探（七尾線＋城端線＋氷見線，json/raw_*_ekitan.json）取
-現行班次與運転日，以 irregular＋dates 加進兩個檔（標 `source: "ekitan"`，重跑時先移除再加，冪等）。
+現行班次，行駛日取自逐日掃描（json/raw_*_dates.json），以 irregular＋dates 加進兩個檔（標 `source: "ekitan"`，重跑時先移除再加，冪等）。
 
 需在 convert_jrwest.py 之後執行（會改寫 timetable_weekday/holiday.json）：
     py data/Japan/JR_West/script/convert_jrwest.py
@@ -34,6 +34,8 @@ JSON_DIR = Path(__file__).parent.parent / "json"
 RAW = JSON_DIR / "raw_nanao_ekitan.json"
 NANAO_EKITAN = {"38400": "JR七尾線"}
 RAW_JH = JSON_DIR / "raw_johana_himi_ekitan.json"
+# 逐日掃描結果（實際行駛日＋代表日沒列的臨時列車），對應上面兩個 raw
+DATES = {RAW: JSON_DIR / "raw_nanao_dates.json", RAW_JH: JSON_DIR / "raw_johana_himi_dates.json"}
 JH_EKITAN = {"37500": "JR城端線", "37200": "JR氷見線"}
 TOURIST_SEGS = ("nanao_line", "johana_line", "himi_line")
 # 駅探種別 → JR_West 既有的 type 標籤（沿用其 train_color）；不在此表的非普通車照 ekitan 預設規則
@@ -62,22 +64,21 @@ def append_tourist(topo, fetch):
     segs = [s for s in topo["segments"] if s["id"] in TOURIST_SEGS]
     if fetch or not RAW_JH.exists():
         names = {st["name"] for s in segs if s["id"] != "nanao_line" for st in s["stations"]}
-        ekitan.scrape(JSON_DIR, JH_EKITAN, argv=[], names=names, out_name=RAW_JH.name)
+        ekitan.scrape(JSON_DIR, JH_EKITAN, argv=[], names=names, out_name=RAW_JH.name,
+                      dates_name=DATES[RAW_JH].name)
     sub = {"operator_id": topo.get("operator_id"), "segments": segs}
     name2segs, seg_order = ekitan.build_segment_index(sub)
     seg_name2id = {s["id"]: {st["name"]: st["id"] for st in s["stations"]} for s in segs}
     ip = PassInterpolator(topo)
-    items, seen = [], set()
+    items = {}
     for path in (RAW, RAW_JH):
-        for trains in json.load(open(path, encoding="utf-8")).values():
+        raw = json.load(open(path, encoding="utf-8"))
+        dated = json.load(open(DATES[path], encoding="utf-8"))
+        for trains in ekitan.dated_days(raw, dated).values():
             for t in trains:
                 if t["type"] in REGULAR_TYPES:
                     continue
                 stops = ekitan.to_stops(t["stops"])
-                key = (t["no"], stops[0]["sta"], stops[0]["dep"])
-                if key in seen:
-                    continue
-                seen.add(key)
                 runs = ekitan.assign_segments(stops, name2segs, seg_order)
                 if not runs:
                     continue
@@ -89,20 +90,15 @@ def append_tourist(topo, fetch):
                 label = TOURIST_LABEL.get(t["type"]) or ekitan.label_of(t)
                 item = {"no": f"{t['no']}|{segments[0]['s'][0]}", "type": label,
                         "segments": segments, "source": "ekitan"}
-                op, dates = ekitan.classify_operation(t.get("opday"))
-                if op == "irregular" and dates:
-                    item["operation"], item["dates"] = "irregular", dates
-                elif op == "except" and dates:
-                    item["exclude_dates"] = dates
+                item["operation"], item["dates"] = "irregular", t["run_dates"]
                 ip.process_train(item)
-                items.append(item)
+                items[t["key"]] = item
     for fn in ("timetable_weekday.json", "timetable_holiday.json"):
         path = JSON_DIR / "timetable" / fn
         data = [x for x in json.load(open(path, encoding="utf-8")) if x.get("source") != "ekitan"]
-        is_hd = "holiday" in fn
-        # 特定日運轉的車兩檔都放（週間國定假日讀休日檔）；其餘依平休日
-        add = [x for x in items if x.get("operation") == "irregular" or is_hd]
-        data.extend(json.loads(json.dumps(add)))
+        # 本系統沒設 holiday_calendar（週間假日讀平日檔），組合系統有設 → 兩檔都放，由 dates 決定
+        add = list(items.values())
+        data.extend(add)
         with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False)
         print(f"📄 {fn}: 補上現行觀光列車 {len(add)} 班 {sorted({x['type'] for x in add})}")
@@ -110,7 +106,6 @@ def append_tourist(topo, fetch):
 
 def main():
     topo = json.load(open(JSON_DIR / "topology.json", encoding="utf-8"))
-    append_tourist(topo, "--fetch" in sys.argv)
     seg = next(s for s in topo["segments"] if s["id"] == SEG)
     nanao_name2id = {st["name"]: st["id"] for st in seg["stations"]}
     id2name = {st["id"]: st["name"] for st in seg["stations"]}
@@ -118,7 +113,9 @@ def main():
     if "--fetch" in sys.argv or not RAW.exists():
         sys.path.insert(0, str(ROOT / "tools"))
         import ekitan
-        ekitan.scrape(JSON_DIR, NANAO_EKITAN, argv=[], names=set(nanao_name2id), out_name=RAW.name)
+        ekitan.scrape(JSON_DIR, NANAO_EKITAN, argv=[], names=set(nanao_name2id), out_name=RAW.name,
+                      dates_name=DATES[RAW].name)
+    append_tourist(topo, "--fetch" in sys.argv)
     raw = json.load(open(RAW, encoding="utf-8"))
     # 境界站 津幡（七尾線段首站）與里程：不停津幡的車（能登かがり火）在此補通過點
     junction = seg["stations"][0]["name"]

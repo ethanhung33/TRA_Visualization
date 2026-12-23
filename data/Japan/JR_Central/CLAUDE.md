@@ -44,12 +44,13 @@ py tools/validate_system.py data/Japan/JR_Central --timetable-sample 0
 - **is_other**：JR東日本／JR西日本／伊勢鉄道（快速みえ 河原田–津）／愛知環状鉄道／
   小田急（ふじさん）／伊豆箱根（踊り子 修善寺）依 `OTHER_OPERATORS` 站名歸屬，未收錄者為「他社線」。
 - 無 coupled_with（駅探無直通/併結欄位）。
-- **運転日**：列車頁的「運転日」欄（臨時/季節車才有）由 `convert_timetable.py::classify_operation` 解析：
-  - `…運転` → `operation:"irregular"` + `dates`（前端只在那幾天顯示）
-  - `…運休` → `exclude_dates`
-  - 支援 `11月2・20〜22日`、跨月/跨年範圍 `12月29日〜1月2日`、`2月27日までの金・土曜`、
-    `…の毎日と2月6〜28日の土曜・休日` 等寫法；條件式展開到今天起 200 天，「休日」只以週日近似。
-  - 駅探的平日/休日清單只列**近期**會開的班次，所以遠期臨時車抓不到；例：2026-11-22 爬到的
-    岐阜–蘇原 臨時快速 97xxD（11月22日運転）。
+- **行駛日（逐日掃描）**：`?dw=0/2` 只列**某一個代表日**，其他日子的臨時車完全不會出現。
+  `timetable.py` 抓完平日/休日頁後會接著跑 `ekitan.scan_dates()`：用 `?dt=YYYYMMDD` 逐日掃描能涵蓋
+  所有列車的最少方向頁（今天〜`ekitan.PUBLISHED_UNTIL`），存成 `json/raw_dates.json`
+  （`run` = 每個 tx 的行駛日位元串、`extra` = 補抓到的臨時車）。只想更新行駛日用 `--dates-only`。
+  - 轉換時 `ekitan.dated_days()` 依平日/休日（含國定假日）分兩檔：全開→不標；過半→`exclude_dates`；
+    其餘→`operation:"irregular"`＋`dates`。年末年始改開休日班表的平日也因此正確。
+  - `PUBLISHED_UNTIL` 之後的日期只有定期列車；JR 公布下一季臨時車後更新該常數並重跑。
+  - 列車頁的「運転日」文字（`classify_operation`）只在沒有 `raw_dates.json` 時使用。
 - **示意路網圖**：`json/schematic_spec.json` 手寫版面（自動排版會把関西本線與東海道本線
   名古屋以南排成貼近的平行線）。金山是東海道／中央本線共用站，故兩線都從金山分岔。

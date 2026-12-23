@@ -43,6 +43,8 @@ HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/
                          "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"}
 INTERVAL = 0.25          # 全線程共用的請求最小間隔（秒）
 DAYS = {"weekday": "0", "holiday": "2"}
+PUBLISHED_UNTIL = date(2027, 2, 28)     # JR 目前公布臨時列車的最後一天；公布下一季後更新
+HOLIDAYS_JSON = Path(__file__).resolve().parents[1] / "data/Japan/holidays.json"
 
 # 轉換設定（configure() 覆寫）
 CFG = {
@@ -91,6 +93,9 @@ def get(url):
             if r.status_code in (403, 429, 503):
                 time.sleep(30 * (attempt + 1))
                 continue
+            if r.status_code >= 500:
+                time.sleep(3)
+                continue
             break
         except Exception:
             time.sleep(3)
@@ -104,6 +109,11 @@ def topo_names(json_dir):
 
 
 def direction_links(line_id, names):
+    return [path for _, path in named_direction_links(line_id, names)]
+
+
+def named_direction_links(line_id, names):
+    """路線頁 → [(站名, 方向頁路徑)]，只取 names 內的站。"""
     html = get(f"{BASE}/timetable/railway/line/{line_id}")
     if not html:
         return []
@@ -114,7 +124,7 @@ def direction_links(line_id, names):
         if "/railway/station/" in h:
             cur = clean_station_name(a.get_text(strip=True))
         elif "/railway/line-station/" in h and cur in names:
-            out.append(h.split("?")[0])
+            out.append((cur, h.split("?")[0]))
     return out
 
 
@@ -180,15 +190,158 @@ def same_timeline(trains):
     return groups.values()
 
 
-def scrape(json_dir, LINES, argv=None, names=None, out_name="raw_timetable.json"):
-    """駅探 → json_dir/out_name。LINES = {lineId: 說明}；只掃 names（預設＝拓樸內站名）的站。"""
+def scan_dates(json_dir, LINES, names=None, workers=4, until=None,
+               raw_name="raw_timetable.json", out_name="raw_dates.json"):
+    """逐日掃描（?dt=YYYYMMDD）→ 每班車實際行駛的日期，並補抓平日/休日頁沒列的臨時列車。
+
+    平日/休日頁只列某一個代表日，其他日子的臨時車完全不會出現。這裡用 raw_name 現有的列車
+    算出「每班車至少從其中一站發車」的最少車站，逐日掃這些站的所有方向頁。
+    輸出 {"dates": [...], "run": {tx: "1101…"（對應 dates）}, "extra": [原本沒有的列車]}。
+    """
+    json_dir = Path(json_dir)
+    if until is None:
+        until = PUBLISHED_UNTIL if PUBLISHED_UNTIL > TODAY else TODAY + timedelta(days=60)
+    names = names if names is not None else topo_names(json_dir)
+    raw = json.load(open(json_dir / raw_name, encoding="utf-8"))
+    known = {t["tx"]: t for trains in raw.values() for t in trains}
+
+    def links(job):
+        html = get(f"{BASE}{job[1]}?{job[0]}")
+        return None if html is None else re.findall(r'(/timetable/railway/train\?[^"\']+)', html)
+
+    def tx_of(u):
+        return re.search(r"tx=([^&]+)", u).group(1)
+
+    # 選站：反覆挑「經過最多未涵蓋列車」的站，並以實際抓到的方向頁確認涵蓋
+    # （同一站的另一方向可能掛在別條路線，只看站名會漏，如 和倉温泉）
+    left = {tx: {clean_station_name(s[0]) for s in t["stops"][:-1]} & names for tx, t in known.items()}
+    station_pages = defaultdict(set)
+    for lid in LINES:
+        for name, path in named_direction_links(lid, names):
+            station_pages[name].add(path)
+    seen, used = {}, set()             # seen: 方向頁 → 代表日的 tx 集合
+    while True:
+        n = Counter(s for v in left.values() for s in v - used if station_pages[s])
+        if not n:
+            break
+        hub = max(sorted(n), key=n.get)
+        used.add(hub)
+        todo = [(f"dw={dw}", p) for p in sorted(station_pages[hub] - set(seen)) for dw in DAYS.values()]
+        with ThreadPoolExecutor(workers) as ex:
+            for (_, p), got in zip(todo, ex.map(links, todo)):
+                if got is None:
+                    print(f"❌ 方向頁抓取失敗 {p}，不寫檔")
+                    sys.exit(1)
+                seen.setdefault(p, set()).update(map(tx_of, got))
+        found = set().union(*seen.values())
+        left = {tx: v for tx, v in left.items() if tx not in found}
+    if left:
+        print(f"  ⚠️ {len(left)} 班不在任何方向頁上：{sorted(left)[:5]}")
+    # 內容完全相同的頁（許多站的 d1／d2 都列兩個方向）與沒有列車的頁只留一個
+    pages = sorted({frozenset(v): p for p, v in sorted(seen.items(), reverse=True) if v}.values())
+    dates = [TODAY + timedelta(days=i) for i in range((until - TODAY).days + 1)]
+    print(f"📅 逐日掃描 {dates[0]} – {dates[-1]}：{len(dates)} 天 × {len(pages)} 頁（{len(used)} 站）", flush=True)
+
+    run, url, jobs = defaultdict(set), {}, [(f"dt={d:%Y%m%d}", p) for d in dates for p in pages]
+    for attempt in range(3):
+        FAILS.clear()
+        failed = []
+        with ThreadPoolExecutor(workers) as ex:
+            for i, (job, got) in enumerate(zip(jobs, ex.map(links, jobs)), 1):
+                if got is None:
+                    failed.append(job)
+                for u in got or []:
+                    tx = tx_of(u)
+                    run[tx].add(job[0])
+                    url.setdefault(tx, u.replace("&amp;", "&"))
+                if i % 500 == 0:
+                    print(f"  逐日頁 {i}/{len(jobs)}｜列車 {len(run)}（新 {len(set(run) - set(known))}）", flush=True)
+        jobs = failed
+        if not jobs:
+            break
+    # 少一頁就會把那天的車誤判成停駛
+    if jobs or not run:
+        print(f"❌ {len(jobs)} 頁抓取失敗（{jobs[:3]}），不寫檔")
+        sys.exit(1)
+
+    extra = []
+    new = sorted(set(run) - set(known))
+    with ThreadPoolExecutor(workers) as ex:
+        for tx, html in zip(new, ex.map(lambda tx: get(BASE + url[tx]), new)):
+            t = parse_train(html) if html else {"stops": []}
+            if len(t["stops"]) < 2:
+                print(f"❌ 列車頁無法解析 {url[tx]}，不寫檔")
+                sys.exit(1)
+            extra.append({**t, "no": tx.split("-")[-1], "tx": tx})
+    with open(json_dir / out_name, "w", encoding="utf-8") as f:
+        json.dump({"dates": [d.isoformat() for d in dates],
+                   "run": {tx: "".join("1" if f"dt={d:%Y%m%d}" in ds else "0" for d in dates) for tx, ds in sorted(run.items())},
+                   "extra": extra}, f, ensure_ascii=False)
+    print(f"✅ 逐日掃描：{len(run)} 班，其中補抓 {len(extra)} 班；"
+          f"原有 {len(set(known) - set(run))} 班在期間內沒有出現")
+
+
+def dated_days(raw, dated):
+    """raw＋逐日掃描結果 → {"weekday": [...], "holiday": [...]}，每班帶 op=(kind, dates) 與 key。
+
+    前端平日讀 weekday 檔、週末與國定假日讀 holiday 檔，所以依日期種類分兩份：
+    全開 → daily；開超過一半 → except（停駛日）；其餘 → irregular（行駛日）。
+    """
+    holidays = set(json.load(open(HOLIDAYS_JSON, encoding="utf-8")))
+    dates = dated["dates"]
+    is_hol = {d: date.fromisoformat(d).weekday() >= 5 or d in holidays for d in dates}
+    trains = {t["tx"]: t for ts in (*raw.values(), dated["extra"]) for t in ts}
+    # 同番號、同起站時刻＝同一班車：跨線重複列出的合併行駛日；停靠站不同的取較完整的一筆，
+    # 只有日期不重疊時（某些日子改變停靠站）才兩筆都留
+    groups = defaultdict(list)
+    for tx, bits in dated["run"].items():
+        t = trains[tx]
+        groups[(t["no"], str(t["stops"][0][0]), str(t["stops"][0][2]))].append(
+            (t, {d for d, b in zip(dates, bits) if b == "1"}))
+    out = {"weekday": [], "holiday": []}
+    for members in groups.values():
+        merged = []
+        for t, run in sorted(members, key=lambda m: (-len(m[0]["stops"]), m[0]["tx"])):
+            same = next((m for m in merged if m[0]["stops"] == t["stops"]), None)
+            if same:
+                same[1].update(run)
+            else:
+                merged.append((t, set(run)))
+        taken = set()
+        for t, run in merged:
+            run -= taken
+            taken |= run
+            for day in out:
+                days = [d for d in dates if is_hol[d] == (day == "holiday")]
+                on, off = [d for d in days if d in run], [d for d in days if d not in run]
+                if on:
+                    op = ("daily", []) if not off else ("except", off) if len(off) < len(on) else ("irregular", on)
+                    out[day].append({**t, "key": t["tx"], "op": op, "run_dates": sorted(run)})
+    return out
+
+
+def runs_on(item, d):
+    """與前端 dayFilter 相同的判斷。"""
+    if item.get("operation") == "irregular":
+        return d in item["dates"]
+    return d not in item.get("exclude_dates", [])
+
+
+def scrape(json_dir, LINES, argv=None, names=None, out_name="raw_timetable.json", dates_name=None):
+    """駅探 → json_dir/out_name。LINES = {lineId: 說明}；只掃 names（預設＝拓樸內站名）的站。
+
+    dates_name 有給時接著逐日掃描（scan_dates）存成該檔；--dates-only 只重做逐日掃描。
+    """
     JSON_DIR = Path(json_dir)
     ap = argparse.ArgumentParser()
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--lines", default="")
+    ap.add_argument("--dates-only", action="store_true")
     args = ap.parse_args(argv)
     lines = args.lines.split(",") if args.lines else list(LINES)
     names = names if names is not None else topo_names(JSON_DIR)
+    if args.dates_only:
+        return scan_dates(JSON_DIR, LINES, names, args.workers, raw_name=out_name, out_name=dates_name)
 
     ls = []
     for lid in lines:
@@ -264,6 +417,8 @@ def scrape(json_dir, LINES, argv=None, names=None, out_name="raw_timetable.json"
     with open(JSON_DIR / out_name, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False)
     print(f"📄 {JSON_DIR / out_name}")
+    if dates_name:
+        scan_dates(JSON_DIR, LINES, names, args.workers, raw_name=out_name, out_name=dates_name)
 
 
 
@@ -618,6 +773,10 @@ def convert_system(json_dir):
     OUT_DIR = JSON_DIR / "timetable"
     topo = json.load(open(JSON_DIR / "topology.json", encoding="utf-8"))
     raw = json.load(open(JSON_DIR / "raw_timetable.json", encoding="utf-8"))
+    dates_file = JSON_DIR / "raw_dates.json"
+    dated = json.load(open(dates_file, encoding="utf-8")) if dates_file.exists() else None
+    if dated:
+        raw = dated_days(raw, dated)
     seg_name2id = {seg["id"]: {st["name"]: st["id"] for st in seg["stations"]}
                    for seg in topo["segments"]}
     name2id = {}
@@ -637,7 +796,7 @@ def convert_system(json_dir):
     def key(it):
         own = [s for s in it["segments"] if not s.get("is_other")]
         return (it["no"].split("|")[0], own[0]["s"][0], own[0]["t"][1])
-    for a, b in (("weekday", "holiday"), ("holiday", "weekday")):
+    for a, b in () if dated else (("weekday", "holiday"), ("holiday", "weekday")):
         have = {key(i) for i in outs[b]}
         extra = [i for i in outs[a] if i.get("operation") == "irregular" and key(i) not in have]
         outs[b].extend(extra)
