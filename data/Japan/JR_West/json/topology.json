@@ -5767,91 +5767,96 @@
         },
         {
           "id": "JRW_Fukuen_07",
+          "name": "駅家",
+          "km": 14.6
+        },
+        {
+          "id": "JRW_Fukuen_08",
           "name": "近田",
           "km": 16.0
         },
         {
-          "id": "JRW_Fukuen_08",
+          "id": "JRW_Fukuen_09",
           "name": "戸手",
           "km": 17.0
         },
         {
-          "id": "JRW_Fukuen_09",
+          "id": "JRW_Fukuen_10",
           "name": "上戸手",
           "km": 18.8
         },
         {
-          "id": "JRW_Fukuen_10",
+          "id": "JRW_Fukuen_11",
           "name": "新市",
           "km": 20.0
         },
         {
-          "id": "JRW_Fukuen_11",
+          "id": "JRW_Fukuen_12",
           "name": "高木",
           "km": 21.7
         },
         {
-          "id": "JRW_Fukuen_12",
+          "id": "JRW_Fukuen_13",
           "name": "鵜飼",
           "km": 22.7
         },
         {
-          "id": "JRW_Fukuen_13",
+          "id": "JRW_Fukuen_14",
           "name": "府中",
           "km": 23.6
         },
         {
-          "id": "JRW_Fukuen_14",
+          "id": "JRW_Fukuen_15",
           "name": "下川辺",
           "km": 27.9
         },
         {
-          "id": "JRW_Fukuen_15",
+          "id": "JRW_Fukuen_16",
           "name": "中畑",
           "km": 31.8
         },
         {
-          "id": "JRW_Fukuen_16",
+          "id": "JRW_Fukuen_17",
           "name": "河佐",
           "km": 34.9
         },
         {
-          "id": "JRW_Fukuen_17",
+          "id": "JRW_Fukuen_18",
           "name": "備後三川",
           "km": 42.4
         },
         {
-          "id": "JRW_Fukuen_18",
+          "id": "JRW_Fukuen_19",
           "name": "備後矢野",
           "km": 46.6
         },
         {
-          "id": "JRW_Fukuen_19",
+          "id": "JRW_Fukuen_20",
           "name": "上下",
           "km": 50.3
         },
         {
-          "id": "JRW_Fukuen_20",
+          "id": "JRW_Fukuen_21",
           "name": "甲奴",
           "km": 54.7
         },
         {
-          "id": "JRW_Fukuen_21",
+          "id": "JRW_Fukuen_22",
           "name": "梶田",
           "km": 57.1
         },
         {
-          "id": "JRW_Fukuen_22",
+          "id": "JRW_Fukuen_23",
           "name": "備後安田",
           "km": 62.3
         },
         {
-          "id": "JRW_Fukuen_23",
+          "id": "JRW_Fukuen_24",
           "name": "吉舎",
           "km": 67.3
         },
         {
-          "id": "JRW_Fukuen_24",
+          "id": "JRW_Fukuen_25",
           "name": "三良坂",
           "km": 73.6
         },

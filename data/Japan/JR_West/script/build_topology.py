@@ -183,7 +183,7 @@ def clean_station_name(text):
     text = unicodedata.normalize('NFKC', str(text))
     text = re.sub(r'\[.*?\]|（.*?）|\(.*?\)|[†*※‡#]', '', text)
     text = text.replace(' ', '').replace(' ', '')
-    text = re.sub(r'駅.*$', '', text) 
+    text = re.sub(r'(?<!^)駅.*$', '', text)   # 首字不切：福塩線「駅家」 
     text = text.strip()
     
     # 💡 修正：取消 len <= 1 的限制，改為過濾空字串與無效排版符號

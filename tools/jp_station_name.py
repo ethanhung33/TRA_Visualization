@@ -32,6 +32,6 @@ def clean_station_name(text):
     t = unicodedata.normalize("NFKC", str(text)).strip()
     t = re.sub(r"[(（〔【\[].*?[)）〕】\]]", "", t)
     t = re.sub(r"[†*※‡#]", "", t)
-    t = t.split("駅")[0]
+    t = t[:1] + t[1:].split("駅")[0]      # 福塩線「駅家」以「駅」開頭，首字不切
     t = t.split()[0] if t.split() else ""
     return t.strip().translate(KANJI_VARIANTS)

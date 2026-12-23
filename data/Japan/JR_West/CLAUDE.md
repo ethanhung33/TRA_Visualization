@@ -14,24 +14,19 @@ JR 西日本路網廣大，涵蓋東海道・山陽本線、山陰本線、紀�
 
 ## 時刻表爬取
 
-**此系統分為兩步驟**，爬取與格式轉換分離：
+資料源為駅探（共用 `tools/ekitan.py`），依序執行：
 
-### 步驟一：爬取原始資料
-
-原始資料存放於 `json/data_new.json`（格式與腳本待確認），需先另行執行爬蟲取得。目前 `convert_jrwest.py` 直接讀取此檔，不包含下載邏輯。
-
-### 步驟二：格式轉換
-
-**腳本**: `script/convert_jrwest.py`
-
-**執行**:
 ```
-py data/Japan/JR_West/script/convert_jrwest.py
+py data/Japan/JR_West/script/timetable.py            # 約 1.5 小時 → raw_timetable.json、raw_extra.json
+py data/Japan/JR_West/script/convert_timetable.py    # → timetable_weekday/holiday.json
+py data/Japan/JR_West/script/patch_ir_through.py     # 補 IR／のと鉄道 區間與北陸觀光列車
 ```
 
-**輸出**:
-- `json/timetable/timetable_weekday.json`
-- `json/timetable/timetable_holiday.json`
+- `raw_extra.json`：他社列車跑在拓樸內的短區間（門司–小倉 的 JR 九州、清音–総社 的井原鉄道）；`timetable.py --extra-only` 只重抓這份。
+- `convert_timetable.py` 整理駅探資料（合併跨線重複、換車次切段、環狀線多圈重疊、併結推算、運転日解析），
+  再呼叫 `convert_jrwest.py` 派段。併結駅探沒有標示，以「連續 3 個以上站間時刻完全相同」推算。
+- `data_new.json` 是 2026 上半年的舊原始資料，現在只用來查「換車次的車站」；刪掉仍可轉換，但部分直通車無法切段。
+- 平日/休日各只有一個代表日；代表日沒開的臨時列車不在內。
 
 ## 特殊邏輯
 
@@ -57,7 +52,7 @@ py data/Japan/JR_West/script/convert_jrwest.py
 
 ### 七尾線的 IR／のと鉄道 區間（`patch_ir_through.py`）
 
-`data_new.json` 只有 JR 區間：七尾線列車在津幡斷掉，特急能登かがり火（金沢發著、津幡不停）
+駅探轉出的班次只派到 JR 區間：七尾線列車在津幡斷掉，特急能登かがり火（金沢發著、津幡不停）
 看起來從羽咋出發；のと鉄道直通車也看不到穴水側。`convert_jrwest.py` 之後執行
 `py data/Japan/JR_West/script/patch_ir_through.py [--fetch]`：用駅探的七尾線各站清單
 （`json/raw_nanao_ekitan.json`）以「車次＋共同站時刻」配對，把 金沢–津幡 包成
@@ -66,8 +61,7 @@ py data/Japan/JR_West/script/convert_jrwest.py
 
 ### 北陸支線的現行觀光列車（`patch_ir_through.py::append_tourist`）
 
-`data_new.json` 是 2026 上半年的資料，花嫁のれん・べるもんた 等標 `valid_until: 2026-06-28` 後就不再顯示。
-patch 腳本另從駅探（七尾線 `raw_nanao_ekitan.json`、城端・氷見線 `raw_johana_himi_ekitan.json`，`--fetch` 重爬）
+`convert_timetable.py` 會略過 花嫁のれん・べるもんた，
+由 patch 腳本另從駅探（七尾線 `raw_nanao_ekitan.json`、城端・氷見線 `raw_johana_himi_ekitan.json`，`--fetch` 重爬）
 取**非普通/能登かがり火**的班次，換成本系統站 id 與既有 type 標籤（`TOURIST_LABEL`），行駛日取自逐日掃描（`raw_*_dates.json`），以 irregular＋dates
 加進兩個檔，標 `source: "ekitan"`（重跑先移除再加）。顏色在 setting.json 的「觀光」分組。
-⚠️ 其餘地區的季節/觀光列車同樣停在上半年版本；整份 data_new.json 需要找到原爬蟲重抓才能全面更新。

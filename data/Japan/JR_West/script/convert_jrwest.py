@@ -73,10 +73,44 @@ def parse_japanese_dates(text, default_year=2026):
 
     return sorted(list(set(dates)))
 
+# 中途不停站、時刻表看不出走哪條線的列車 → 固定經由路線：(車種, [(路線, 起, 訖), ...])
+# サンダーバード 一律走湖西線（強風時才臨時改走米原，不會寫在時刻表上）
+VIA_ROUTES = [
+    ({"特急サンダーバード"}, [("hokuriku_main_line", "敦賀", "近江塩津"), ("kosei_line", "近江塩津", "山科"),
+                             ("biwako_line", "山科", "京都")]),
+    ({"特急やくも", "寝台特急サンライズ出雲"}, [("sanin_main_line", "米子", "伯耆大山"),
+                                               ("hakubi_line", "伯耆大山", "倉敷")]),
+]
+
+def via_junctions(train_type, s1, s2, line_map):
+    """→ (途中的換線站 [...], 各段路線 [...])；不適用時 None。"""
+    for types, legs in VIA_ROUTES:
+        if train_type not in types:
+            continue
+        def pos(st):
+            for i, (line, a, b) in enumerate(legs):
+                sts = line_map[line]
+                x, y, k = sts.index(a), sts.index(b), sts.index(st) if st in sts else -1
+                if k >= 0 and min(x, y) <= k <= max(x, y):
+                    return i + abs(k - x) / abs(y - x)
+            return None
+        p1, p2 = pos(s1), pos(s2)
+        if p1 is None or p2 is None or p1 == p2:
+            continue
+        lo, hi = min(p1, p2), max(p1, p2)
+        cuts = [i for i in range(1, len(legs)) if lo < i < hi]
+        if not cuts:
+            continue
+        names = [legs[i][1] for i in cuts]
+        lines = [legs[cuts[0] - 1][0]] + [legs[i][0] for i in cuts]
+        return (names, lines) if p1 < p2 else (names[::-1], lines[::-1])
+    return None
+
 # ==========================================
 # 🚀 主程式
 # ==========================================
-def main():
+def main(raw_trains=None):
+    """raw_trains：convert_timetable.py（駅探）整理好的列車；None 時讀舊的 data_new.json。"""
     print("🚀 開始解析 JR 西日本原始時刻表...")
     
     with open(topo_path, 'r', encoding='utf-8') as f:
@@ -114,8 +148,9 @@ def main():
         }
     }
 
-    with open(raw_data_path, 'r', encoding='utf-8') as f:
-        raw_trains = json.load(f)
+    if raw_trains is None:
+        with open(raw_data_path, 'r', encoding='utf-8') as f:
+            raw_trains = json.load(f)
 
     valid_trains = []
     for train in raw_trains:
@@ -198,6 +233,9 @@ def main():
                     if _bus_dates:
                         _bus_info = (_bus_dates, None, None)  # None = 全線，後で首尾站を使う
             
+        if train.get("_op"):
+            op_type, dates, _extra_exclude = train["_op"]
+
         stop_times, ordered_stops = [], [] 
         for s in train.get("data", []):
             sta_name = clean_station_name(s["sta"])
@@ -213,7 +251,7 @@ def main():
 
         start_st_name = clean_station_name(train.get("data", [])[0]["sta"])
         start_st_id = STA_MAP.get(start_st_name, start_st_name)
-        unique_no = f"{original_no}|{start_st_id}"
+        unique_no = f"{original_no}|{start_st_id}{train.get('_dup', '')}"
         
         # 代行がある日は元の列車を exclude（Pattern 1・2 共通）
         _chunk_exclude = (_bus_info[0] if _bus_info else []) + _extra_exclude
@@ -229,6 +267,7 @@ def main():
             "type": clean_train_type(train.get("列車種別", ""), train.get("列車名", "")),
             "thru_link": train.get("直通運転"),
             "couple_text": train.get("併結運転"),
+            "uid": train.get("_uid"), "direct": train.get("_direct"), "couples": train.get("_couples"),
             "stops": stop_times,
             "ordered_stops": ordered_stops,
             "start_time": stop_times[0][1] if isinstance(stop_times[0][1], int) else 9999
@@ -315,7 +354,7 @@ def main():
     for chunk in all_chunks:
         # 🌟 核心升級防護網：加入 date_signature，防止不同日期的臨時列車被錯誤縫合成科學怪人！
         date_signature = "".join(chunk.get("dates", []))
-        group_key = f'{chunk["no"]}::{chunk["op_type"]}::{date_signature}'
+        group_key = chunk.get("uid") or f'{chunk["no"]}::{chunk["op_type"]}::{date_signature}'
         grouped_chunks[group_key].append(chunk)
 
     train_buffer = {}
@@ -349,6 +388,7 @@ def main():
                 "valid_until": instance[0].get("valid_until"),
                 "display_no": instance[0].get("display_no"),
                 "segments_data": instance,
+                "uid": instance[0].get("uid"), "direct": instance[0].get("direct"), "couples": instance[0].get("couples"),
                 "thru_links": set(c["thru_link"] for c in instance if c["thru_link"] and c["thru_link"] != instance[0]["no"]),
                 "couple_texts": list({c["couple_text"] for c in instance if c.get("couple_text")})
             }
@@ -451,7 +491,26 @@ def main():
                 "sanin_main_line" in s2_lines and "sanyo_main_line" not in s2_lines
             )
 
-            if (is_loop_to_yamatoji or is_yamatoji_to_loop) and (not common_lines or is_haruka_style):
+            # しおかぜ・南風・サンライズ瀬戸：岡山⇔児島 無停車，經茶屋町由宇野線轉本四備讃線
+            is_okayama_to_kojima = (s1, s2) == ("岡山", "児島")
+            is_kojima_to_okayama = (s1, s2) == ("児島", "岡山")
+
+            via = None if common_lines else via_junctions(t_info["type"], s1, s2, LINE_MAP)
+            if via:
+                names, lines = via
+                pts = [s1] + names + [s2]
+                dist = [abs(KM_MAP[(l, b)] - KM_MAP[(l, a)]) for l, a, b in zip(lines, pts, pts[1:])]
+                dep1, arr2, done = t1[1], t2[0], 0
+                fixed_preferred[-1] = lines[0]
+                for st, line, d in zip(names, lines[1:], dist):
+                    done += d
+                    tm = dep1 + (arr2 - dep1) * done / sum(dist)
+                    fixed_stops.append(st)
+                    fixed_times.append((tm, tm))
+                    fixed_v.append(2)
+                    fixed_preferred.append(line)
+
+            elif (is_loop_to_yamatoji or is_yamatoji_to_loop) and (not common_lines or is_haruka_style):
                 intersection = "今宮"
                 # 反向（yamatoji→loop）：s1（天王寺）→今宮 這段 edge 已被 append 進 fixed_preferred
                 # 但 preferred=None 會 fallback 到 possible_lines[0]=osaka_loop_line（定義順序較早）
@@ -522,11 +581,15 @@ def main():
                     mid_time = (dep1 + arr2) / 2
                     fixed_times.append((mid_time, mid_time))
 
-            elif not common_lines and (is_yamatoji_to_higashi or is_higashi_to_yamatoji):
+            elif not common_lines and (is_yamatoji_to_higashi or is_higashi_to_yamatoji
+                                       or is_okayama_to_kojima or is_kojima_to_okayama):
                 # 9023M 等大和路線⇔おおさか東線直通列車：強制經由久宝寺換線，並內插通過時間
                 intersection = "久宝寺"
                 l1 = "yamatoji_line"      if is_yamatoji_to_higashi else "osaka_higashi_line"
                 l2 = "osaka_higashi_line" if is_yamatoji_to_higashi else "yamatoji_line"
+                if is_okayama_to_kojima or is_kojima_to_okayama:
+                    intersection = "茶屋町"
+                    l1, l2 = ("uno_line", "honshi_bisan_line") if is_okayama_to_kojima else ("honshi_bisan_line", "uno_line")
                 fixed_preferred[-1] = l1   # 強制前段邊（s1→久宝寺）使用正確路線
                 fixed_stops.append(intersection)
                 fixed_v.append(2)
@@ -657,7 +720,8 @@ def main():
             "_first_sta": full_ordered_stops[0], "_last_sta": full_ordered_stops[-1],
             "_thru_links": t_info["thru_links"],
             "_couple_texts": t_info.get("couple_texts", []),
-            "_is_wd": t_info["is_wd"], "_is_we": t_info["is_we"]
+            "_is_wd": t_info["is_wd"], "_is_we": t_info["is_we"],
+            "_uid": t_info["uid"], "_direct": t_info["direct"], "_couples": t_info["couples"]
         }
         if t_info.get("exclude_dates"):
             train_obj["exclude_dates"] = t_info["exclude_dates"]
@@ -672,6 +736,21 @@ def main():
     def _op_compat(a, b):
         """兩班車有至少一個共同運行日（平日或假日）才算相容"""
         return (a["_is_wd"] and b["_is_wd"]) or (a["_is_we"] and b["_is_we"])
+
+    # 駅探資料已指定對象（_uid）的直通與併結
+    by_uid = {t["_uid"]: t for t in processed_trains if t["_uid"]}
+    for t in processed_trains:
+        for uid in t["_direct"] or []:
+            p = by_uid.get(uid)
+            if p and p["_first_sta"] == t["_last_sta"]:
+                t["coupled_with"].append({"train_id": p["no"], "action": "direct",
+                                          "station_id": STA_MAP.get(t["_last_sta"], t["_last_sta"])})
+        for uid, j_name in t["_couples"] or []:
+            p = by_uid.get(uid)
+            if p and j_name in STA_MAP:
+                action = "split" if p["_first_sta"] == j_name else "merge"
+                for a, b in ((t, p), (p, t)):
+                    a["coupled_with"].append({"train_id": b["no"], "station_id": STA_MAP[j_name], "action": action})
 
     # 直通運轉配對
     for t in processed_trains:
@@ -785,6 +864,8 @@ def main():
         is_wd = t.pop("_is_wd", False)
         is_we = t.pop("_is_we", False)
 
+        for k in ("_uid", "_direct", "_couples"):
+            t.pop(k, None)
         t.pop("_first_sta", None)
         t.pop("_last_sta", None)
         t.pop("_thru_links", None)
@@ -798,6 +879,17 @@ def main():
             
         if is_wd: wd_final.append(t)
         if is_we: we_final.append(t)
+
+    # 只在平日或假日跑的對象不在另一個檔裡 → 該檔拿掉這筆關係
+    def drop_dangling(trains):
+        ids = {t["no"] for t in trains}
+        out = []
+        for t in trains:
+            links = [c for c in t.get("coupled_with", []) if c["train_id"] in ids]
+            t = {k: v for k, v in t.items() if k != "coupled_with"}
+            out.append({**t, "coupled_with": links} if links else t)
+        return out
+    wd_final, we_final = drop_dangling(wd_final), drop_dangling(we_final)
 
     os.makedirs(output_dir, exist_ok=True)
     def save(file_path, train_list):
