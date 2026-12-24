@@ -91,6 +91,7 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 | 搜尋系統 | 關鍵字搜尋列車與車站、SearchHistoryManager |
 | 底部面板 | 選取列車/車站後的詳細資訊面板 |
 | `NetworkMap` | 路網圖選線：拖出的車站路徑 → `{id, from, to}` 索引切片 → 動態 preset `__custom_path` → `handleRouteSwitch` |
+| `StopPattern` | 停站圖：由當天時刻表統計目前視圖各車種的停靠比例，畫成車種×車站的對照圖 |
 
 ### 時刻表 JSON 格式
 

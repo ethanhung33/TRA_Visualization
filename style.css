@@ -1153,6 +1153,87 @@ body.light-mode .search-item.search-item-active {
 }
 
 /* ==========================================
+   🚉 停站圖
+   ========================================== */
+.stop-pattern-btn { width: 100%; }
+.stop-pattern-modal { padding: 12px; }
+.stop-pattern-box {
+    display: flex;
+    flex-direction: column;
+    width: fit-content;
+    min-width: min(720px, 100%);
+    max-width: 100%;
+    max-height: calc(100dvh - 24px);
+    background: var(--panel-bg);
+    color: var(--panel-text-main);
+    border: 1px solid var(--btn-border);
+    border-radius: 12px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    font-family: 'GlowSans', 'Segoe UI', sans-serif;
+    overflow: hidden;
+}
+.stop-pattern-header { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px 48px 12px 20px; }
+.stop-pattern-header h2 { margin: 0; font-size: 20px; letter-spacing: 1px; }
+.stop-pattern-header select {
+    max-width: 100%;
+    padding: 6px 10px;
+    background: var(--panel-bg);
+    color: var(--panel-text-main);
+    border: 1px solid var(--btn-border);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 16px;
+}
+#stop-pattern-date { font-size: 13px; color: var(--panel-text-sub); }
+#stop-pattern-body { flex: 1; min-height: 0; overflow: auto; border-top: 1px solid var(--btn-border); border-bottom: 1px solid var(--btn-border); }
+.stop-pattern-empty { padding: 40px; text-align: center; color: var(--panel-text-sub); }
+.stop-pattern-row { display: flex; }
+.stop-pattern-row svg { display: block; flex-shrink: 0; }
+.stop-pattern-label {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    box-sizing: border-box;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 8px;
+    text-align: center;
+    line-height: 1.2;
+    overflow: hidden;
+}
+.stop-pattern-label b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stop-pattern-label span { font-size: 11px; opacity: 0.8; }
+.stop-pattern-dot { fill: var(--panel-bg); }
+/* 站名固定在下緣，車種多到要捲動時仍看得到 */
+.stop-pattern-names { position: sticky; bottom: 0; z-index: 2; background: var(--panel-bg); padding: 8px 0 10px; }
+.stop-pattern-corner { position: sticky; left: 0; flex-shrink: 0; background: var(--panel-bg); }
+.stop-pattern-name {
+    box-sizing: border-box;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    writing-mode: vertical-rl;
+    font-size: 15px;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    color: var(--panel-text-sub);
+}
+.stop-pattern-name.major { color: var(--panel-text-main); font-weight: bold; }
+.stop-pattern-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 20px; padding: 10px 20px 12px; font-size: 13px; }
+#stop-pattern-info { min-height: 1.4em; }
+.stop-pattern-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--panel-text-sub); }
+.stop-pattern-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.stop-pattern-legend i { box-sizing: border-box; display: inline-block; border: 0 solid currentColor; }
+.stop-pattern-legend i.pass { width: 18px; border-top-width: 6px; }
+.stop-pattern-legend i.rare { width: 18px; border-top-width: 2px; }
+@media (max-width: 768px) {
+    .stop-pattern-modal { padding: 0; }
+    .stop-pattern-box { width: 100%; height: 100dvh; max-height: none; border: none; border-radius: 0; }
+}
+
+/* ==========================================
    🗺️ 路網圖選線
    ========================================== */
 .network-map-btn {
