@@ -1,0 +1,478 @@
+{
+  "system_id": "JR_Hokkaido",
+  "system_name": "北海道旅客鉄道",
+  "data_fetch_strategy": "WEEKEND_FILE",
+  "calendar_type": "WEEKDAY_BITMAP",
+  "time_stretch_ratio": 0.6,
+  "show_train_id": true,
+  "timezone_offset": 9,
+  "holiday_calendar": "data/Japan/holidays.json",
+  "view_presets": {
+    "hokuto": {
+      "name": "特急北斗 (函館-東室蘭-札幌)",
+      "lines": [
+        {
+          "id": "hakodate",
+          "start": "函館",
+          "end": "長万部"
+        },
+        {
+          "id": "muroran",
+          "start": "長万部",
+          "end": "沼ノ端"
+        },
+        "chitose",
+        {
+          "id": "hakodate",
+          "start": "白石",
+          "end": "札幌"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#5C6BC0",
+        "#283593"
+      ],
+      "time_stretch_ratio": 1.0
+    },
+    "airport": {
+      "name": "エアポート (小樽-札幌-新千歳空港)",
+      "lines": [
+        {
+          "id": "hakodate",
+          "start": "小樽",
+          "end": "白石"
+        },
+        {
+          "id": "chitose",
+          "start": "白石",
+          "end": "南千歳"
+        },
+        {
+          "id": "chitose_airport",
+          "start": "南千歳",
+          "end": "新千歳空港"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#F44336",
+        "#B71C1C"
+      ],
+      "time_stretch_ratio": 0.67
+    },
+    "hakodate_c": {
+      "name": "函館本線 (小樽-札幌-旭川)",
+      "lines": [
+        {
+          "id": "hakodate",
+          "start": "小樽",
+          "end": "旭川"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF7043",
+        "#BF360C"
+      ],
+      "time_stretch_ratio": 1.0
+    },
+    "chitose": {
+      "name": "千歳線・室蘭本線 (札幌-苫小牧-室蘭)",
+      "lines": [
+        {
+          "id": "hakodate",
+          "start": "札幌",
+          "end": "白石"
+        },
+        {
+          "id": "chitose",
+          "start": "白石",
+          "end": "沼ノ端"
+        },
+        {
+          "id": "muroran",
+          "start": "沼ノ端",
+          "end": "東室蘭"
+        },
+        {
+          "id": "muroran_branch",
+          "start": "東室蘭",
+          "end": "室蘭"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#26C6DA",
+        "#00838F"
+      ],
+      "time_stretch_ratio": 1.0
+    },
+    "sassho": {
+      "name": "学園都市線 (札幌-北海道医療大学)",
+      "lines": [
+        {
+          "id": "hakodate",
+          "start": "札幌",
+          "end": "桑園"
+        },
+        "sassho"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#8BC34A",
+        "#33691E"
+      ],
+      "time_stretch_ratio": 0.35
+    },
+    "hakodate_s": {
+      "name": "函館本線 (函館-大沼公園-長万部)",
+      "lines": [
+        {
+          "id": "hakodate",
+          "start": "函館",
+          "end": "長万部"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#EF5350",
+        "#C62828"
+      ],
+      "time_stretch_ratio": 0.94
+    },
+    "hakodate_sawara": {
+      "name": "函館本線 砂原支線 (函館-渡島砂原-森)",
+      "lines": [
+        {
+          "id": "hakodate",
+          "start": "函館",
+          "end": "大沼"
+        },
+        "hakodate_sawara"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#E57373",
+        "#8E0000"
+      ],
+      "time_stretch_ratio": 0.52
+    },
+    "hakodate_m": {
+      "name": "函館本線 山線 (長万部-倶知安-小樽)",
+      "lines": [
+        {
+          "id": "hakodate",
+          "start": "長万部",
+          "end": "小樽"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#A1887F",
+        "#4E342E"
+      ],
+      "time_stretch_ratio": 1.0
+    },
+    "muroran": {
+      "name": "室蘭本線 (長万部-苫小牧-岩見沢)",
+      "lines": [
+        "muroran"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#2196F3",
+        "#0D47A1"
+      ],
+      "time_stretch_ratio": 1.0
+    },
+    "hidaka": {
+      "name": "日高本線 (苫小牧-鵡川)",
+      "lines": [
+        "hidaka"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4DB6AC",
+        "#00695C"
+      ],
+      "time_stretch_ratio": 0.35
+    },
+    "ozora": {
+      "name": "石勝線・根室本線 (札幌-帯広-釧路)",
+      "lines": [
+        {
+          "id": "hakodate",
+          "start": "札幌",
+          "end": "白石"
+        },
+        {
+          "id": "chitose",
+          "start": "白石",
+          "end": "南千歳"
+        },
+        "sekisho",
+        {
+          "id": "nemuro_e",
+          "start": "新得",
+          "end": "釧路"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#29B6F6",
+        "#0277BD"
+      ],
+      "time_stretch_ratio": 1.0
+    },
+    "nemuro": {
+      "name": "根室本線 (新得-釧路-根室)",
+      "lines": [
+        "nemuro_e"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4CAF50",
+        "#1B5E20"
+      ],
+      "time_stretch_ratio": 1.0
+    },
+    "hanasaki": {
+      "name": "花咲線 (釧路-根室)",
+      "lines": [
+        {
+          "id": "nemuro_e",
+          "start": "釧路",
+          "end": "根室"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#F06292",
+        "#AD1457"
+      ],
+      "time_stretch_ratio": 1.0
+    },
+    "nemuro_w": {
+      "name": "根室本線 (滝川-富良野)",
+      "lines": [
+        "nemuro_w"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#AED581",
+        "#558B2F"
+      ],
+      "time_stretch_ratio": 0.46
+    },
+    "furano": {
+      "name": "富良野線 (旭川-富良野)",
+      "lines": [
+        "furano"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#BA68C8",
+        "#7B1FA2"
+      ],
+      "time_stretch_ratio": 0.46
+    },
+    "soya": {
+      "name": "宗谷本線 (旭川-稚内)",
+      "lines": [
+        "soya"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#9C27B0",
+        "#6A1B9A"
+      ],
+      "time_stretch_ratio": 1.0
+    },
+    "soya_ltd": {
+      "name": "特急宗谷 (札幌-旭川-稚内)",
+      "lines": [
+        {
+          "id": "hakodate",
+          "start": "札幌",
+          "end": "旭川"
+        },
+        "soya"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#7E57C2",
+        "#4527A0"
+      ],
+      "time_stretch_ratio": 1.0
+    },
+    "sekihoku": {
+      "name": "石北本線 (旭川-北見-網走)",
+      "lines": [
+        {
+          "id": "soya",
+          "start": "旭川",
+          "end": "新旭川"
+        },
+        "sekihoku"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF9800",
+        "#E65100"
+      ],
+      "time_stretch_ratio": 1.0
+    },
+    "okhotsk": {
+      "name": "特急オホーツク (札幌-旭川-網走)",
+      "lines": [
+        {
+          "id": "hakodate",
+          "start": "札幌",
+          "end": "旭川"
+        },
+        {
+          "id": "soya",
+          "start": "旭川",
+          "end": "新旭川"
+        },
+        "sekihoku"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FFC107",
+        "#FF8F00"
+      ],
+      "time_stretch_ratio": 1.0
+    },
+    "senmo": {
+      "name": "釧網本線 (釧路-網走)",
+      "lines": [
+        {
+          "id": "nemuro_e",
+          "start": "釧路",
+          "end": "東釧路"
+        },
+        "senmo"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#66BB6A",
+        "#2E7D32"
+      ],
+      "time_stretch_ratio": 1.0
+    }
+  },
+  "train_color": {
+    "普通": {
+      "普通": [
+        "#B0B0B0",
+        "#969696"
+      ]
+    },
+    "快速": {
+      "はこだてライナー": [
+        "#D1A3FF",
+        "#7B1FA2"
+      ],
+      "ホームライナー": [
+        "#E6C875",
+        "#8D6E00"
+      ],
+      "区間快速エアポート": [
+        "#8FC9FF",
+        "#1565C0"
+      ],
+      "快速きたみ": [
+        "#FFCC80",
+        "#EF6C00"
+      ],
+      "快速しれとこ摩周号": [
+        "#80CBC4",
+        "#00695C"
+      ],
+      "快速なよろ": [
+        "#80DEEA",
+        "#0097A7"
+      ],
+      "快速はこだてライナー": [
+        "#B98EFF",
+        "#6A1B9A"
+      ],
+      "快速はなさき": [
+        "#F48FB1",
+        "#AD1457"
+      ],
+      "快速エアポート": [
+        "#5BD1C4",
+        "#00796B"
+      ],
+      "快速ニセコライナー": [
+        "#A5D6A7",
+        "#2E7D32"
+      ],
+      "快速ノサップ": [
+        "#FFAB91",
+        "#BF360C"
+      ],
+      "流氷物語": [
+        "#B3E5FC",
+        "#0277BD"
+      ],
+      "特別快速エアポート": [
+        "#FFCA5F",
+        "#EF6C00"
+      ],
+      "特別快速大雪": [
+        "#FFF176",
+        "#F9A825"
+      ],
+      "赤い星": [
+        "#FF5252",
+        "#B71C1C"
+      ],
+      "ＳＬ冬の湿原号": [
+        "#D7CCC8",
+        "#3E2723"
+      ]
+    },
+    "特急": {
+      "特急おおぞら": [
+        "#4FC3F7",
+        "#01579B"
+      ],
+      "特急すずらん": [
+        "#F48FB1",
+        "#AD1457"
+      ],
+      "特急とかち": [
+        "#81C784",
+        "#1B5E20"
+      ],
+      "特急オホーツク": [
+        "#FFB74D",
+        "#E65100"
+      ],
+      "特急カムイ": [
+        "#B0BEC5",
+        "#37474F"
+      ],
+      "特急サロベツ": [
+        "#CE93D8",
+        "#7B1FA2"
+      ],
+      "特急ライラック": [
+        "#C5E1A5",
+        "#558B2F"
+      ],
+      "特急北斗": [
+        "#8C9EFF",
+        "#283593"
+      ],
+      "特急宗谷": [
+        "#B39DDB",
+        "#4527A0"
+      ]
+    }
+  }
+}

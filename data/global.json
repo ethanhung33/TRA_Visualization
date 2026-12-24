@@ -37,6 +37,17 @@
                     ]
                 },
                 {
+                    "id": "hokkaido",
+                    "chinese_name": "北海道",
+                    "systems": [
+                        {
+                            "id": "JR_Hokkaido",
+                            "chinese_name": "北海道旅客鉄道",
+                            "is_active": true
+                        }
+                    ]
+                },
+                {
                     "id": "kanto_tohoku",
                     "chinese_name": "關東・東北",
                     "systems": [
