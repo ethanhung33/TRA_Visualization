@@ -2834,7 +2834,21 @@ function setupSearch() {
             let notFoundText = keywords.length >= 2 ? "找不到符合方向的直達車" : (currentShowId ? "找不到相符的車站或車次" : "找不到相符的車站");
             searchResults.innerHTML = `<div class="search-item" style="color: #888; justify-content: center; cursor: default;">${notFoundText}</div>`;
         }
-        
+
+        // 兩個關鍵字都是車站：最下方固定一列「含轉乘的方案」（沒有直達車時取代找不到的訊息）
+        const transferPair = keywords.length >= 2 ? TransferUI.resolve(keywords[0], keywords[1]) : null;
+        if (transferPair) {
+            const row = document.createElement('div');
+            row.className = 'search-item selectable-item search-item-transfer';
+            row.textContent = searchData.length > 0 ? '🔁 查詢含轉乘的方案' : '🔁 沒有直達車，查詢轉乘方案';
+            row.addEventListener('click', () => {
+                searchResults.style.display = 'none';
+                TransferUI.open(transferPair[0].id, transferPair[1].id);
+            });
+            if (searchData.length === 0) searchResults.replaceChildren();
+            searchResults.appendChild(row);
+        }
+
         searchResults.style.display = 'block';
     });
 
@@ -3203,6 +3217,7 @@ function redrawAll() {
     
     // 2. 中間層：畫火車線
     drawTrains();
+    TransferUI.drawOverlay();   // 轉乘方案的搭乘區間與轉乘點
     
     // 3. 最上層：畫站名與時間標籤
     drawGrid(currentRouteView, 'labels');
@@ -6778,6 +6793,9 @@ const NetworkMap = (() => {
     const clearBtn = document.getElementById('network-map-clear');
 
     const modeBtns = modal.querySelectorAll('.network-map-mode button');
+    const titleEl = document.getElementById('network-map-title');
+    const hintEl = modal.querySelector('.network-map-hint');
+    const defaultHint = hintEl.textContent;
 
     let geo = null;      // stationId → [lon, lat]
     let schematic = null; // stationId → [x, y]（示意圖，tools/schematic_layout.py 產生；y 向上）
@@ -6793,6 +6811,7 @@ const NetworkMap = (() => {
     let pinchPrev = null;
     let loadToken = 0;
     let rafId = 0;
+    let pickCallback = null;   // 選站模式（轉乘查詢）：完成時收到 [起站, 迄站]，取消時收到 null
     const pointers = new Map();
     const labelWidths = new Map();
 
@@ -7244,7 +7263,7 @@ const NetworkMap = (() => {
 
     function updateSummary() {
         summaryEl.replaceChildren();
-        applyBtn.disabled = path.length < 2;
+        applyBtn.disabled = path.length < 2 || (!!pickCallback && isClosed());
         const sub = (text) => {
             const s = document.createElement('span');
             s.className = 'sub';
@@ -7436,16 +7455,41 @@ const NetworkMap = (() => {
         draw();
     }
 
-    function close() {
+    function close(picked = null) {
         modal.style.display = 'none';
         pointers.clear();
         gesture = null;
         hovered = null;
+        if (pickCallback) {
+            const done = pickCallback;
+            setPickMode(null);
+            path = [];
+            done(picked);
+        }
+    }
+
+    function setPickMode(callback) {
+        pickCallback = callback;
+        titleEl.textContent = callback ? '選擇起訖站' : '路網圖選線';
+        hintEl.textContent = callback ? '先點起站、再點迄站；路線由轉乘查詢決定，不必畫出路徑' : defaultHint;
+        applyBtn.textContent = callback ? '帶入轉乘查詢' : '顯示運行圖';
+    }
+
+    // 供轉乘查詢在地圖上選起訖站
+    function pick(callback) {
+        if (!geo || !topology) return callback(null);
+        setPickMode(callback);
+        path = [];
+        open();
     }
 
     function apply() {
         if (path.length < 2) return;
         const closed = isClosed();
+        if (pickCallback) {
+            if (!closed) close([String(path[0]), String(path[path.length - 1])]);
+            return;
+        }
         const from = nodeName(path[0]), to = nodeName(path[path.length - 1]);
         settings.view_presets[CUSTOM_VIEW_KEY] = {
             name: closed ? `🗺️ 自訂環線（${from} 起）` : `🗺️ 自訂：${from} → ${to}`,
@@ -7458,11 +7502,11 @@ const NetworkMap = (() => {
         handleRouteSwitch(CUSTOM_VIEW_KEY, true);
     }
 
-    openBtn.addEventListener('click', open);
+    openBtn.addEventListener('click', () => open());
     applyBtn.addEventListener('click', apply);
     modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
     clearBtn.addEventListener('click', () => { path = []; updateSummary(); requestDraw(); });
-    modal.querySelector('.info-modal-close').addEventListener('click', close);
+    modal.querySelector('.info-modal-close').addEventListener('click', () => close());
     modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
     window.addEventListener('keydown', (e) => {
         if (!isOpen()) return;
@@ -7480,7 +7524,847 @@ const NetworkMap = (() => {
         draw();
     }).observe(mapCanvas);
 
-    return { load };
+    return { load, pick, isAvailable: () => !!geo };
+})();
+
+// ==========================================
+// 🔁 轉乘搜尋：演算法
+//   反向 profile Connection Scan：從迄站往回掃一遍全天的「相鄰停靠站區間」，
+//   一次得到起站所有出發時刻的最佳方案（每種轉乘次數各自的最早抵達）。
+//   - 直通／拆解／併結（coupled_with）視為不必下車，不計轉乘
+//   - settings.map_transfers 相連的站視為同一個車站群，換站另加步行時間
+//   - 他社區間（is_other）略過，不能在那裡上下車（該社時刻表不完整）
+// ==========================================
+const TransferSearch = (() => {
+    const MAX_TRANSFERS = 20;     // 「不限」時的計算上限；JR 東日本全站配對實測最多需 13 次
+    const WALK_EXTRA = 5;          // 換到相連的另一個車站（map_transfers）額外的步行分鐘
+    const TRANSFER_WORTH = 5;      // 多轉乘一次至少要省下的分鐘數，否則不列出
+    const ARR = 100000;            // 成本 = 抵達時刻 × ARR + 乘車分鐘（同時抵達時選少繞路的）
+
+    let index = null;              // 依 timetable 物件快取
+    let lastProfile = null;
+
+    const noOf = (train) => String(train.no || train.train_no || train.id || '');
+
+    // 列車 → 停靠站序列（通過站略去；段與段的交會站合併成一站）
+    // in/out：到站與發車各在 train.segments 的 [第幾段, 第幾站]
+    function stopsOf(train, known) {
+        const stops = [];
+        (train.segments || []).forEach((seg, k) => {
+            if (seg.is_other || !seg.s.length) return;
+            const last = stops[stops.length - 1];
+            // 跨午夜的車換到下一段時，時刻可能又從 0 起算 → 接續前一段
+            const shift = last && seg.t[0] < last.arr - 300 ? 1440 : 0;
+            seg.s.forEach((raw, i) => {
+                const sid = String(raw);
+                const arr = seg.t[i * 2] + shift, dep = seg.t[i * 2 + 1] + shift;
+                const pass = !!seg.v && seg.v[i] === 2;
+                if (i === 0 && last && last.sid === sid) {
+                    last.dep = Math.max(last.dep, dep);
+                    last.pass = last.pass && pass;
+                    last.out = [k, i];
+                    return;
+                }
+                stops.push({ sid, arr, dep, pass, ok: known.has(sid), in: [k, i], out: [k, i] });
+            });
+        });
+        return stops.filter(s => !s.pass && !isNaN(s.arr) && !isNaN(s.dep));
+    }
+
+    function buildIndex() {
+        // 車站群：map_transfers 相連的站可互相轉乘
+        const stations = new Map();
+        topology.segments.forEach(seg => seg.stations.forEach(st => {
+            const id = String(st.id);
+            if (!stations.has(id)) stations.set(id, { id, name: st.name, lines: [], group: null });
+            const s = stations.get(id);
+            if (seg.name && !s.lines.includes(seg.name)) s.lines.push(seg.name);
+        }));
+        const parent = new Map([...stations.keys()].map(id => [id, id]));
+        const find = (x) => { while (parent.get(x) !== x) x = parent.get(x); return x; };
+        (settings.map_transfers || []).forEach(([a, b]) => {
+            if (parent.has(String(a)) && parent.has(String(b))) parent.set(find(String(a)), find(String(b)));
+        });
+        const groups = new Map();
+        stations.forEach((s, id) => {
+            const root = find(id);
+            if (!groups.has(root)) groups.set(root, []);
+            groups.get(root).push(id);
+            s.group = groups.get(root);
+        });
+
+        const trips = [], byNo = new Map(), hops = [];
+        timetable.forEach(train => {
+            const stops = stopsOf(train, stations);
+            if (stops.length < 2) return;
+            const trip = { n: trips.length, train, stops, hops: [], through: null, entry: null };
+            trips.push(trip);
+            if (!byNo.has(noOf(train))) byNo.set(noOf(train), []);
+            byNo.get(noOf(train)).push(trip);
+            for (let i = 0; i + 1 < stops.length; i++) {
+                const hop = { trip, i, from: stops[i], to: stops[i + 1], sort: stops[i].dep };
+                trip.hops.push(hop);
+                hops.push(hop);
+            }
+        });
+
+        // 同一列車換車次：前車的某個 hop 之後可直接坐到後車的某個 hop
+        const link = (a, i, b, j) => {
+            const gap = b.stops[j].dep - a.stops[i].arr;
+            if (i < 1 || j >= b.hops.length || gap < 0 || gap > 60) return;
+            a.through = a.through || new Map();
+            const list = a.through.get(i - 1) || [];
+            if (!list.some(h => h === b.hops[j])) list.push(b.hops[j]);
+            a.through.set(i - 1, list);
+            (b.entry = b.entry || new Set()).add(j);
+        };
+        trips.forEach(a => (a.train.coupled_with || []).forEach(c => {
+            for (const b of byNo.get(String(c.train_id)) || []) {
+                if (b === a || !!a.train._isYesterday !== !!b.train._isYesterday) continue;
+                const end = a.stops.length - 1;
+                if (a.stops[end].sid === b.stops[0].sid) { link(a, end, b, 0); continue; }
+                if (c.action !== 'split' && c.action !== 'merge') continue;
+                const at = String(c.station_id);
+                const i = a.stops.findIndex(s => s.sid === at), j = b.stops.findIndex(s => s.sid === at);
+                if (i < 0 || j < 0) continue;
+                if (i === end || j === 0) link(a, i, b, j);   // 併入別車，或由本車拆出
+            }
+        }));
+
+        hops.sort((x, y) => y.sort - x.sort || (x.trip === y.trip ? y.i - x.i : y.to.arr - x.to.arr));
+        return { timetable, topology, stations, trips, hops };
+    }
+
+    function getIndex() {
+        if (!index || index.timetable !== timetable || index.topology !== topology) {
+            index = buildIndex();
+            lastProfile = null;
+        }
+        return index;
+    }
+
+    // 迄站的全天 profile：每站一串 { dep, cost[k], leg[k] }，dep 由晚到早
+    function buildProfile(toId, minTransfer, excluded, maxTransfers) {
+        const idx = getIndex();
+        const key = [toId, minTransfer, maxTransfers, [...excluded].sort().join()].join('|');
+        if (lastProfile && lastProfile.key === key) return lastProfile;
+
+        const target = new Set(idx.stations.get(toId).group);
+        const K = maxTransfers + 1;
+        const profile = new Map();
+        const riding = new Array(idx.trips.length).fill(null);
+
+        const lookup = (sid, t) => {
+            const list = profile.get(sid);
+            if (!list || list[0].dep < t) return null;
+            let lo = 0, hi = list.length - 1;            // 最後一個 dep >= t
+            while (lo < hi) {
+                const mid = (lo + hi + 1) >> 1;
+                if (list[mid].dep >= t) lo = mid; else hi = mid - 1;
+            }
+            return list[lo];
+        };
+
+        for (const hop of idx.hops) {
+            const trip = hop.trip;
+            if (excluded.has(trip.train.type)) continue;
+            const dep = Math.floor(hop.from.dep), arr = Math.floor(hop.to.arr);
+            const ride = Math.max(arr - dep, 0);
+            let state = riding[trip.n];
+            const cost = new Array(K).fill(Infinity), exit = new Array(K).fill(null);
+
+            if (state) for (let k = 0; k < K; k++) {
+                if (state.cost[k] < Infinity) {
+                    cost[k] = state.cost[k] + Math.max(state.dep - dep, 0);
+                    exit[k] = state.exit[k];
+                }
+            }
+            if (hop.to.ok && target.has(hop.to.sid)) {
+                const c = arr * ARR + ride;
+                for (let k = 0; k < K; k++) if (c < cost[k]) { cost[k] = c; exit[k] = { hop, via: 'end', next: null }; }
+            }
+            const through = trip.through && trip.through.get(hop.i);
+            if (through) for (const nextHop of through) {
+                const s = riding[nextHop.trip.n];
+                const snap = s && s.at.get(nextHop.i);
+                if (!snap) continue;
+                for (let k = 0; k < K; k++) {
+                    const c = snap.cost[k] + Math.max(snap.dep - dep, 0);
+                    if (c < cost[k]) {
+                        cost[k] = c;
+                        exit[k] = { hop, via: 'through', next: { hop: nextHop, exit: snap.exit[k] } };
+                    }
+                }
+            }
+            if (hop.to.ok) for (const sid of idx.stations.get(hop.to.sid).group) {
+                const entry = lookup(sid, arr + minTransfer + (sid === hop.to.sid ? 0 : WALK_EXTRA));
+                if (!entry) continue;
+                for (let k = 1; k < K; k++) {
+                    const c = entry.cost[k - 1] + ride;
+                    if (c < cost[k]) { cost[k] = c; exit[k] = { hop, via: 'transfer', next: entry.leg[k - 1] }; }
+                }
+            }
+            if (cost[K - 1] === Infinity) continue;
+
+            if (!state) state = riding[trip.n] = { at: new Map() };
+            state.dep = dep; state.cost = cost; state.exit = exit;
+            // 別車會直通進來的 hop 才需要保留當時的狀態
+            if (trip.entry && trip.entry.has(hop.i)) state.at.set(hop.i, { dep, cost, exit });
+
+            if (!hop.from.ok) continue;
+            let list = profile.get(hop.from.sid);
+            const front = list && list[list.length - 1];
+            if (front && !cost.some((c, k) => c < front.cost[k])) continue;
+            const entry = { dep, cost: cost.slice(), leg: new Array(K).fill(null), fresh: new Array(K).fill(false) };
+            for (let k = 0; k < K; k++) {
+                if (front && front.cost[k] <= cost[k]) { entry.cost[k] = front.cost[k]; entry.leg[k] = front.leg[k]; }
+                else if (cost[k] < Infinity) { entry.leg[k] = { hop, exit: exit[k] }; entry.fresh[k] = true; }
+            }
+            if (!list) profile.set(hop.from.sid, list = []);
+            list.push(entry);
+        }
+        return (lastProfile = { key, profile });
+    }
+
+    // leg 鏈 → 方案 { dep, arr, transfers, legs: [{ train, stops, from, to, dep, arr, through }] }
+    function toJourney(leg) {
+        const legs = [];
+        let through = false, transfers = 0;
+        for (let cur = leg; cur;) {
+            const { hop, exit } = cur;
+            const stops = hop.trip.stops.slice(hop.i, exit.hop.i + 2);
+            legs.push({
+                train: hop.trip.train, stops, through,
+                from: hop.from.sid, to: exit.hop.to.sid,
+                dep: Math.floor(hop.from.dep), arr: Math.floor(exit.hop.to.arr),
+            });
+            through = exit.via === 'through';
+            if (exit.via === 'transfer') transfers++;
+            cur = exit.next;
+        }
+        return { dep: legs[0].dep, arr: legs[legs.length - 1].arr, transfers, legs };
+    }
+
+    // a 是否讓 b 沒有列出的必要：a 不比 b 差；b 若轉乘較多，省下的時間要夠才值得
+    const beats = (a, b) => {
+        if (a.transfers > b.transfers) return false;
+        const lost = Math.max(a.arr - b.arr, 0) + Math.max(b.dep - a.dep, 0);
+        return lost <= (b.transfers - a.transfers) * TRANSFER_WORTH;
+    };
+
+    // 全天的方案，依出發時刻排序
+    function search(fromId, toId, { minTransfer = 3, excluded = new Set(), maxTransfers = MAX_TRANSFERS } = {}) {
+        const idx = getIndex();
+        const from = idx.stations.get(fromId), to = idx.stations.get(toId);
+        if (!from || !to || from.group === to.group) return [];
+        const { profile } = buildProfile(toId, minTransfer, excluded, maxTransfers);
+        let found = [];
+        for (const sid of from.group) for (const entry of profile.get(sid) || []) {
+            if (entry.dep < 0) continue;                 // 昨天就出發的跨夜車
+            entry.fresh.forEach((fresh, k) => { if (fresh) found.push(toJourney(entry.leg[k])); });
+        }
+        found.sort((a, b) => a.dep - b.dep || a.arr - b.arr || a.transfers - b.transfers);
+        // 相同時刻與轉乘次數只留一個
+        const seen = new Set();
+        found = found.filter(j => {
+            const key = `${j.dep}|${j.arr}|${j.transfers}`;
+            return !seen.has(key) && seen.add(key);
+        });
+        return found.filter(b => !found.some(a => a !== b && beats(a, b)));
+    }
+
+    return { search, getIndex, MAX_TRANSFERS, WALK_EXTRA, noOf };
+})();
+
+// ==========================================
+// 🔁 轉乘查詢視窗：條件輸入、方案卡片、在運行圖上標出整段行程
+// ==========================================
+const TransferUI = (() => {
+    const $ = (id) => document.getElementById(id);
+    const modal = $('transfer-modal'), resultsEl = $('transfer-results');
+    const fromInput = $('transfer-from'), toInput = $('transfer-to');
+    const timeInput = $('transfer-time'), dateInput = $('transfer-date'), dayBtns = $('transfer-day');
+    const mctSelect = $('transfer-mct'), maxSelect = $('transfer-max'), typesEl = $('transfer-types');
+    const mapBtn = $('transfer-map'), backBtn = $('transfer-back');
+    const viewBar = $('transfer-view-bar'), othersBtn = $('transfer-others');
+    const modeBtns = modal.querySelectorAll('.transfer-mode button');
+    const sortBtns = modal.querySelectorAll('.transfer-sort button');
+    const PAGE = 6;
+    const NEAR = 240;                      // 「轉乘少／時間短」先排離所選時間這麼多分鐘內的方案
+
+    let sysTopology = null, sysTimetable = null;
+    let from = null, to = null;            // 車站 id
+    let mode = 'dep';                      // 'dep' 出發時間之後 | 'arr' 抵達時間之前
+    let excluded = new Set();
+    let sortBy = 'time';                   // 'time' 最早抵達（查抵達時為最晚出發）| 'transfers' | 'duration'
+    let journeys = [], ranked = [], count = PAGE, opened = null;
+    let shown = null;                      // 正顯示在運行圖上的方案 { journey, nos, filter, timetable, pieces }
+    let showOthers = false;                // 運行圖上是否連其他列車一起顯示（換看別的方案時沿用）
+
+    const isOpen = () => modal.style.display !== 'none';
+    const el = (tag, cls, ...children) => {
+        const e = document.createElement(tag);
+        if (cls) e.className = cls;
+        e.append(...children);
+        return e;
+    };
+    const stations = () => TransferSearch.getIndex().stations;
+    const nameOf = (sid) => stations().get(sid)?.name || sid;
+    const duration = (min) => min >= 60 ? `${Math.floor(min / 60)}時${String(min % 60).padStart(2, '0')}分` : `${min}分`;
+    const clock = (min) => (min >= 1440 ? '隔日 ' : '') + formatTimeDisplay(min);
+    const parseTime = () => {
+        const [h, m] = (timeInput.value || '00:00').split(':').map(Number);
+        return h * 60 + m;
+    };
+    function trainLabel(train) {
+        const parts = [];
+        if (settings.show_train_type !== false && train.type) parts.push(train.type);
+        if (settings.show_train_id !== false) parts.push(TransferSearch.noOf(train).split('|')[0]);
+        return parts.join(' ') || '列車';
+    }
+    const trainColor = (train) => getColor(getTrainColorValue(train.type));
+    // 底色上的文字用黑或白，看哪個清楚
+    function inkOn(hex) {
+        const h = hex.replace('#', '');
+        const full = h.length === 3 ? [...h].map(c => c + c).join('') : h;
+        const [r, g, b] = [0, 2, 4].map(i => parseInt(full.slice(i, i + 2), 16));
+        return r * 0.299 + g * 0.587 + b * 0.114 > 140 ? '#111111' : '#FFFFFF';
+    }
+
+    // ---------- 車站輸入 ----------
+    // 名稱相符的車站，完全相同 > 開頭相同 > 包含，再依停靠班次數
+    function matchStations(text) {
+        const key = normalizeText(text.trim());
+        if (!key) return [];
+        const weight = window.globalStationWeights || {};
+        const found = [];
+        stations().forEach(s => {
+            const n = normalizeText(s.name);
+            const score = n === key ? 3 : n.startsWith(key) ? 2 : n.includes(key) ? 1 : 0;
+            if (score) found.push({ s, score, w: weight[s.id] || 0 });
+        });
+        return found.sort((a, b) => b.score - a.score || b.w - a.w).map(f => f.s);
+    }
+
+    function setStation(which, id) {
+        if (which === 'from') from = id; else to = id;
+        (which === 'from' ? fromInput : toInput).value = id ? nameOf(id) : '';
+    }
+
+    function bindStationInput(input, listEl, which) {
+        let items = [], focus = -1;
+        const hide = () => { listEl.style.display = 'none'; };
+        const pick = (s) => { setStation(which, s.id); hide(); run(); };
+        const render = () => {
+            items = matchStations(input.value).slice(0, 30);
+            focus = items.length ? 0 : -1;
+            listEl.replaceChildren(...items.map((s, i) => {
+                const row = el('div', 'search-item' + (i === focus ? ' search-item-active' : ''),
+                    el('span', '', s.name), el('span', 'transfer-line-name', s.lines.slice(0, 2).join('、')));
+                // mousedown：要搶在輸入框 blur 之前
+                row.addEventListener('mousedown', (e) => { e.preventDefault(); pick(s); });
+                return row;
+            }));
+            listEl.style.display = items.length ? 'block' : 'none';
+        };
+        input.addEventListener('input', () => {
+            if (which === 'from') from = null; else to = null;
+            render();
+        });
+        input.addEventListener('focus', () => input.select());
+        input.addEventListener('blur', () => {
+            hide();
+            // 沒從清單選：名稱對得上就採用最符合的站
+            if (!(which === 'from' ? from : to) && input.value.trim()) {
+                const best = matchStations(input.value)[0];
+                if (best) { setStation(which, best.id); run(); }
+            }
+        });
+        input.addEventListener('keydown', (e) => {
+            if (e.isComposing) return;
+            if (e.key === 'Enter' && listEl.style.display !== 'none' && items[focus]) {
+                pick(items[focus]);
+                if (which === 'from' && !to) toInput.focus(); else input.blur();
+            } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && items.length) {
+                e.preventDefault();
+                focus = (focus + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+                [...listEl.children].forEach((r, i) => r.classList.toggle('search-item-active', i === focus));
+                listEl.children[focus].scrollIntoView({ block: 'nearest' });
+            }
+        });
+    }
+
+    // ---------- 日期 ----------
+    async function changeDate(value) {
+        if (value === currentDate) return;
+        resultsEl.replaceChildren(el('div', 'transfer-message', '載入時刻表中…'));
+        await loadTimetableData(value);
+        const main = $('datePicker')._flatpickr;
+        if (main && settings.calendar_type === 'WEEKDAY_BITMAP') main.setDate(currentDate, false);
+        syncDate();
+        syncTypes();
+        run();
+    }
+
+    function syncDate() {
+        const calendar = settings.calendar_type === 'WEEKDAY_BITMAP';
+        const select = settings.calendar_type === 'WEEKEND_SELECT';
+        dateInput.style.display = calendar ? '' : 'none';
+        dayBtns.style.display = select ? '' : 'none';
+        if (dateInput._flatpickr) dateInput._flatpickr.destroy();
+        if (calendar) {
+            const config = { defaultDate: currentDate, dateFormat: 'Y-m-d', disableMobile: true,
+                             onChange: (d, str) => changeDate(str) };
+            if (datesLimited()) config.enable = availableDates;
+            flatpickr(dateInput, config);
+        }
+        if (select) dayBtns.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.day === currentDate));
+    }
+    const datesLimited = () => ['DAILY_FILE', 'SINGLE_FILE'].includes(settings.data_fetch_strategy) && availableDates.length > 0;
+
+    // ---------- 車種 ----------
+    function syncTypes() {
+        const types = new Set(timetable.map(t => t.type).filter(Boolean));
+        const order = settings._rawOrder || [];
+        const rank = (t) => order.includes(t) ? order.indexOf(t) : order.length;
+        const show = settings.show_train_type !== false && types.size > 1;
+        $('transfer-types-row').style.display = show ? '' : 'none';
+        excluded = new Set(show ? [...excluded].filter(t => types.has(t)) : []);
+        typesEl.replaceChildren(...[...types].sort((a, b) => rank(a) - rank(b)).map(type => {
+            const b = el('button', 'transfer-type', type);
+            b.classList.toggle('off', excluded.has(type));
+            b.setAttribute('aria-pressed', String(!excluded.has(type)));
+            b.addEventListener('click', () => {
+                if (!excluded.delete(type)) excluded.add(type);
+                b.classList.toggle('off', excluded.has(type));
+                b.setAttribute('aria-pressed', String(!excluded.has(type)));
+                run();
+            });
+            return b;
+        }));
+    }
+
+    // ---------- 查詢與結果 ----------
+    function run() {
+        opened = null;
+        journeys = [];
+        const message = (text) => resultsEl.replaceChildren(el('div', 'transfer-message', text));
+        if (!from || !to) return message('選擇起站與迄站後，就會列出直達與轉乘方案');
+        const s = stations();
+        if (s.get(from).group === s.get(to).group) return message('起站與迄站相同');
+        const maxTransfers = maxSelect.value === '' ? TransferSearch.MAX_TRANSFERS : Number(maxSelect.value);
+        journeys = TransferSearch.search(from, to, { minTransfer: Number(mctSelect.value), excluded, maxTransfers });
+        if (!journeys.length) return message(maxSelect.value === '' ? '這一天沒有到得了的方案'
+            : maxTransfers ? `這一天找不到轉乘 ${maxTransfers} 次以內的方案` : '這一天沒有直達車');
+
+        rank();
+        resultsEl.scrollTop = 0;
+    }
+
+    // 符合時間條件的方案依偏好排序
+    function rank() {
+        const t = parseTime(), dep = mode === 'dep';
+        const byTime = (a, b) => dep ? a.arr - b.arr || b.dep - a.dep : b.dep - a.dep || a.arr - b.arr;
+        const main = {
+            time: () => 0,
+            transfers: (a, b) => a.transfers - b.transfers,
+            duration: (a, b) => (a.arr - a.dep) - (b.arr - b.dep),
+        }[sortBy];
+        const far = (j) => sortBy !== 'time' && (dep ? j.dep - t : t - j.arr) > NEAR ? 1 : 0;
+        ranked = journeys.filter(j => dep ? j.dep >= t : j.arr <= t)
+            .sort((a, b) => far(a) - far(b) || main(a, b) || byTime(a, b) || a.transfers - b.transfers);
+        count = PAGE;
+        render();
+    }
+
+    function render() {
+        const dep = mode === 'dep', t = parseTime();
+        const list = ranked.slice(0, count);
+        const out = [];
+        const more = (text, action) => {
+            const b = el('button', 'transfer-more', text);
+            b.addEventListener('click', action);
+            return b;
+        };
+        // 時間條件之外還有班次：往前（查出發）或往後（查抵達）挪一小時再查
+        if (ranked.length < journeys.length) out.push(more(dep ? '◀ 提早 1 小時出發' : '延後 1 小時抵達 ▶', () => {
+            timeInput.value = formatTimeDisplay(Math.min(Math.max(t + (dep ? -60 : 60), 0), 1439));
+            run();
+        }));
+        if (!list.length) {
+            out.push(el('div', 'transfer-message', dep
+                ? `${timeInput.value} 之後已沒有到得了的班次` : `沒有 ${timeInput.value} 前到得了的班次`));
+        } else {
+            const fastest = Math.min(...list.map(j => j.arr - j.dep));
+            const fewest = Math.min(...list.map(j => j.transfers));
+            const mixed = list.some(j => j.transfers !== fewest);
+            const slowest = Math.max(...list.map(j => j.arr - j.dep));
+            list.forEach(j => out.push(card(j, {
+                fastest: list.length > 1 && j.arr - j.dep === fastest,
+                fewest: mixed && fewest > 0 && j.transfers === fewest,
+                width: (j.arr - j.dep) / slowest,
+            })));
+        }
+        if (count < ranked.length) out.push(more('▼ 更多方案', () => { count += PAGE; render(); }));
+        resultsEl.replaceChildren(...out);
+        // 太窄放不下車次的色條不印字（點開有完整資訊）
+        const cramped = [...resultsEl.querySelectorAll('.transfer-leg')].filter(p => p.scrollWidth > p.clientWidth);
+        cramped.forEach(p => { p.textContent = ''; });
+    }
+
+    function card(j, { fastest, fewest, width }) {
+        const total = j.arr - j.dep;
+        const head = el('div', 'transfer-card-head',
+            el('b', '', `${clock(j.dep)} → ${clock(j.arr)}`),
+            el('span', '', duration(total)),
+            el('span', '', j.transfers ? `轉乘 ${j.transfers} 次` : '直達'));
+        if (fastest) head.append(el('span', 'transfer-badge', '最快'));
+        if (fewest) head.append(el('span', 'transfer-badge alt', '轉乘最少'));
+
+        // 色條：長度按時間比例，等車留空
+        const bar = el('div', 'transfer-bar');
+        bar.style.width = `${Math.max(width * 100, 25)}%`;
+        const changes = [];
+        j.legs.forEach((leg, i) => {
+            const prev = j.legs[i - 1];
+            if (prev && leg.dep > prev.arr) {
+                const gap = el('div', leg.through ? 'transfer-gap through' : 'transfer-gap');
+                gap.style.flexGrow = leg.dep - prev.arr;
+                bar.append(gap);
+            }
+            if (prev && !leg.through) changes.push(`${nameOf(prev.to)}（${leg.dep - prev.arr}分）`);
+            const color = trainColor(leg.train);
+            const part = el('div', 'transfer-leg', trainLabel(leg.train));
+            part.style.cssText = `flex-grow:${Math.max(leg.arr - leg.dep, 1)};background:${color};color:${inkOn(color)}`;
+            part.title = `${trainLabel(leg.train)}　${formatTimeDisplay(leg.dep)} ${nameOf(leg.from)} → ${formatTimeDisplay(leg.arr)} ${nameOf(leg.to)}`;
+            bar.append(part);
+        });
+
+        const toggle = el('button', 'transfer-card-toggle', head, bar);
+        if (changes.length) toggle.append(el('div', 'transfer-changes', `轉乘：${changes.join('、')}`));
+        const box = el('div', 'transfer-card', toggle);
+        const setOpen = (on) => {
+            box.classList.toggle('open', on);
+            toggle.setAttribute('aria-expanded', String(on));
+            const old = box.querySelector('.transfer-detail');
+            if (old) old.remove();
+            if (on) box.append(detail(j));
+        };
+        toggle.addEventListener('click', () => {
+            const on = opened !== j;
+            resultsEl.querySelectorAll('.transfer-card.open').forEach(c => c._setOpen(false));
+            opened = on ? j : null;
+            if (on) setOpen(true);
+        });
+        box._setOpen = setOpen;
+        setOpen(opened === j);
+        return box;
+    }
+
+    // 不必下車的換車次：拆解的列車要一開始就坐對車廂
+    function throughNote(prev, leg) {
+        const no = TransferSearch.noOf(leg.train);
+        const c = (prev.train.coupled_with || []).find(x => String(x.train_id) === no);
+        if (c && c.action === 'split') return `在 ${nameOf(leg.from)} 拆解：請一開始就搭乘 ${trainLabel(leg.train)} 的車廂，不用下車`;
+        if (c && c.action === 'merge') return `在 ${nameOf(leg.from)} 與 ${trainLabel(leg.train)} 併結，不用下車`;
+        return '同一列車直通，不用下車';
+    }
+
+    function detail(j) {
+        const box = el('div', 'transfer-detail');
+        const stop = (min, sid) => el('div', 'transfer-stop', el('span', 'transfer-time', formatTimeDisplay(min)), nameOf(sid));
+        j.legs.forEach((leg, i) => {
+            const prev = j.legs[i - 1];
+            if (prev) {
+                const wait = leg.dep - prev.arr;
+                box.append(el('div', 'transfer-wait', leg.through ? throughNote(prev, leg)
+                    : prev.to !== leg.from ? `步行到 ${nameOf(leg.from)} 站轉乘（共 ${wait} 分）` : `轉乘，等 ${wait} 分`));
+            }
+            const last = leg.train.segments.filter(s => s.s.length).slice(-1)[0];
+            const dest = nameOf(String(last.s[last.s.length - 1]));
+            const ride = el('div', 'transfer-ride', el('b', '', trainLabel(leg.train)),
+                ` 往 ${dest}　${duration(leg.arr - leg.dep)}・${leg.stops.length - 1} 站`);
+            ride.style.borderLeftColor = trainColor(leg.train);
+            box.append(stop(leg.dep, leg.from), ride, stop(leg.arr, leg.to));
+        });
+        const show = el('button', 'pill-btn transfer-show', '在運行圖顯示');
+        show.addEventListener('click', () => showOnDiagram(j));
+        box.append(show);
+        return box;
+    }
+
+    // ---------- 在運行圖顯示 ----------
+    // 一段搭乘在各實體路段上經過的點（含通過站）：[{ segId, pts: [[sid, 時刻], ...] }]
+    function legPieces(leg) {
+        const a = leg.stops[0].out, b = leg.stops[leg.stops.length - 1].in;
+        const pieces = [];
+        for (let k = a[0]; k <= b[0]; k++) {
+            const seg = leg.train.segments[k];
+            if (seg.is_other || !seg.s.length) continue;
+            const i0 = k === a[0] ? a[1] : 0, i1 = k === b[0] ? b[1] : seg.s.length - 1;
+            const pts = [];
+            for (let i = i0; i <= i1; i++) {
+                if (i > i0) pts.push([seg.s[i], seg.t[i * 2]]);
+                if (i < i1) pts.push([seg.s[i], seg.t[i * 2 + 1]]);
+            }
+            if (i1 > i0) pieces.push({ segId: seg.id, pts });
+        }
+        return pieces;
+    }
+
+    // 整段行程 → view preset 的切片 [{ id, from, to }]
+    function journeySlices(j) {
+        const slices = [];
+        j.legs.flatMap(legPieces).forEach(({ segId, pts }) => {
+            const line = topology.segments.find(s => s.id === segId)?.stations;
+            if (!line) return;
+            const ids = pts.map(p => p[0]).filter((id, i, all) => id !== all[i - 1]);
+            const at = (id) => line.flatMap((st, i) => st.id === id ? [i] : []);
+            let cur = null;
+            const fresh = [];
+            for (let n = 1; n < ids.length; n++) {
+                // 環狀路段同一站可能有兩個索引：優先接續上一步，其次取最近的一對
+                const pairs = at(ids[n - 1]).flatMap(x => at(ids[n]).map(y => [x, y]));
+                if (!pairs.length) continue;
+                const cost = ([x, y]) => Math.abs(x - y) * 2 + (cur && cur.to !== x ? 1 : 0);
+                const [x, y] = pairs.reduce((p, q) => cost(q) < cost(p) ? q : p);
+                if (cur && cur.to === x && (cur.to > cur.from) === (y > x)) cur.to = y;
+                else fresh.push(cur = { id: segId, from: x, to: y });
+            }
+            // 折返或重複經過同一段鐵軌時併入已有的切片，同一站不重複畫
+            fresh.forEach(s => {
+                const [l, h] = [Math.min(s.from, s.to), Math.max(s.from, s.to)];
+                const same = slices.find(o => o.id === s.id &&
+                    Math.min(h, Math.max(o.from, o.to)) > Math.max(l, Math.min(o.from, o.to)));
+                const prev = slices[slices.length - 1];
+                if (same) {
+                    const down = same.to > same.from;
+                    const nl = Math.min(l, same.from, same.to), nh = Math.max(h, same.from, same.to);
+                    [same.from, same.to] = down ? [nl, nh] : [nh, nl];
+                } else if (prev && prev.id === s.id && prev.to === s.from && (prev.to > prev.from) === (s.to > s.from)) {
+                    prev.to = s.to;
+                } else slices.push(s);
+            });
+        });
+        return slices;
+    }
+
+    function showOnDiagram(j) {
+        const lines = journeySlices(j);
+        if (!lines.length) return;
+        const first = nameOf(j.legs[0].from), last = nameOf(j.legs[j.legs.length - 1].to);
+        const nos = new Set(j.legs.map(l => TransferSearch.noOf(l.train)));
+        shown = { journey: j, nos, filter: null, timetable, pieces: j.legs.map(legPieces) };
+
+        selectedTrain = null;
+        selectedStation = null;
+        updateBottomPanel(null);
+        applyFilter();
+        window.updateSearchInputText(`${first} ~ ${last}`);
+        j.legs.forEach(l => activeTrainTypes.add(l.train.type));
+        document.querySelectorAll('#train-type-container .pill-btn').forEach(b => { if (b._updateStyle) b._updateStyle(); });
+
+        settings.view_presets[CUSTOM_VIEW_KEY] = {
+            name: `🔁 轉乘：${first} → ${last}`, lines, view_type: 'LINEAR', button_color: ['#FFB300', '#F57F17'],
+        };
+        modal.style.display = 'none';
+        buildRouteSelector();
+        handleRouteSwitch(CUSTOM_VIEW_KEY, true);
+
+        // 縮放到整段行程一眼看完：起訖站都在畫面內，時間約佔寬度七成
+        const wrapper = $('canvas-wrapper');
+        const room = wrapper.clientHeight - CONFIG.paddingTop - 100;
+        if (room > 0 && loopKm > 0) CONFIG.scaleY = CONFIG.scaleY_fit = Math.min(room / loopKm, CONFIG.scaleY);
+        const span = Math.max(j.arr - j.dep, 20);
+        CONFIG.scaleX = Math.min(wrapper.clientWidth * 0.7 / span, 40);
+        camera.x = timeToX((j.dep + j.arr) / 2) - wrapper.clientWidth / 2;
+        redrawAll();
+    }
+
+    // 過濾集合：只有行程的列車，或全部列車。一律用新的集合物件，isShown 才認得出是不是自己設的
+    function applyFilter() {
+        shown.filter = new Set(showOthers ? timetable.map(TransferSearch.noOf) : shown.nos);
+        activeRouteFilterTrains = shown.filter;
+        othersBtn.textContent = showOthers ? '只顯示行程列車' : '顯示其他列車';
+        othersBtn.setAttribute('aria-pressed', String(showOthers));
+    }
+
+    // 方案仍在顯示中：路線過濾沒被別的操作（搜尋、Esc、✕）換掉，日期也沒變
+    const isShown = () => !!shown && activeRouteFilterTrains === shown.filter && timetable === shown.timetable;
+
+    // 由 redrawAll 呼叫：標出實際搭乘的區間、轉乘等待與上下車站
+    function drawOverlay() {
+        const on = isShown();
+        viewBar.style.display = on ? '' : 'none';
+        if (!on || currentRouteView !== CUSTOM_VIEW_KEY) return;
+
+        const optsOf = (sid) => lookupY[sid] || [];
+        const place = (sid, segId, prev) => {
+            const opts = optsOf(sid);
+            if (prev && opts.length > 1) {
+                const near = opts.find(o => o.slices.some(s => prev.slices.includes(s)));
+                if (near) return near;
+            }
+            return opts.find(o => o.segId === segId) || opts[0] || null;
+        };
+        ctx.save();
+        ctx.translate(-camera.x, -camera.y + CONFIG.paddingTop);
+        ctx.lineCap = ctx.lineJoin = 'round';
+        const accent = isDarkMode ? '#FFB300' : '#E65100';
+
+        const ends = shown.pieces.map(pieces => {
+            let start = null, prev = null, pt = null;
+            ctx.beginPath();
+            pieces.forEach(({ segId, pts }) => pts.forEach(([sid, t]) => {
+                const opt = place(sid, segId, prev);
+                if (!opt) { prev = null; return; }
+                const next = [timeToX(t), opt.y];
+                if (prev) ctx.lineTo(...next); else ctx.moveTo(...next);
+                start = start || next;
+                prev = opt; pt = next;
+            }));
+            ctx.strokeStyle = accent;
+            ctx.globalAlpha = 0.35;
+            ctx.lineWidth = 10;
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+            return { start, end: pt };
+        });
+
+        ctx.font = "bold 14px 'GlowSans', sans-serif";
+        const halo = isDarkMode ? '#000000' : '#FFFFFF';
+        // 標籤放在圓點右側；會超出畫面右緣（右側站名欄）時改放左下方
+        const rightEdge = camera.x + $('canvas-wrapper').clientWidth - 60;
+        const text = (str, x, y) => {
+            const fits = x + ctx.measureText(str).width <= rightEdge;
+            ctx.textAlign = fits ? 'left' : 'right';
+            if (!fits) { x -= 24; y += 10; }
+            ctx.lineWidth = 4; ctx.strokeStyle = halo; ctx.strokeText(str, x, y);
+            ctx.fillStyle = accent; ctx.fillText(str, x, y);
+        };
+        const dot = ([x, y]) => {
+            ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2);
+            ctx.fillStyle = halo; ctx.fill();
+            ctx.lineWidth = 3; ctx.strokeStyle = accent; ctx.stroke();
+        };
+        const legs = shown.journey.legs;
+        ends.forEach(({ start, end }, i) => {
+            const next = ends[i + 1];
+            if (start && i === 0) { dot(start); text(`${formatTimeDisplay(legs[0].dep)} 上車`, start[0] + 12, start[1] - 4); }
+            if (end && !next) { dot(end); text(`${formatTimeDisplay(legs[i].arr)} 抵達`, end[0] + 12, end[1] + 5); }
+            if (!end || !next || !next.start || legs[i + 1].through) return;
+            ctx.beginPath(); ctx.moveTo(...end); ctx.lineTo(...next.start);
+            ctx.lineWidth = 3; ctx.strokeStyle = accent; ctx.setLineDash([4, 6]); ctx.stroke(); ctx.setLineDash([]);
+            dot(end); dot(next.start);
+            text(`${nameOf(legs[i].to)} 轉乘 ${legs[i + 1].dep - legs[i].arr} 分`, next.start[0] + 12, next.start[1] + 5);
+        });
+        ctx.restore();
+    }
+
+    // ---------- 開關 ----------
+    function sync() {
+        if (sysTopology !== topology) {          // 換了系統：條件全部重來
+            sysTopology = topology;
+            sysTimetable = null;
+            from = to = null;
+            fromInput.value = toInput.value = '';
+            excluded = new Set();
+            shown = null;
+            const now = getCurrentSystemMinutes();
+            timeInput.value = formatTimeDisplay(now);
+        }
+        mapBtn.style.display = NetworkMap.isAvailable() ? '' : 'none';
+        if (sysTimetable !== timetable) {
+            sysTimetable = timetable;
+            syncDate();
+            syncTypes();
+            run();
+        }
+    }
+
+    function open(fromId = null, toId = null) {
+        if (!topology || !timetable.length) return;
+        modal.style.display = 'flex';
+        sync();
+        if (fromId && toId) {
+            setStation('from', fromId);
+            setStation('to', toId);
+            run();
+        }
+        if (!from && matchMedia('(hover: hover)').matches) fromInput.focus();
+    }
+    const close = () => { modal.style.display = 'none'; };
+
+    // 搜尋欄的「A B」兩個關鍵字都對得上車站時，回傳 [起站, 迄站]
+    function resolve(a, b) {
+        const x = matchStations(a)[0], y = matchStations(b)[0];
+        return x && y && x.group !== y.group ? [x, y] : null;
+    }
+
+    bindStationInput(fromInput, $('transfer-from-list'), 'from');
+    bindStationInput(toInput, $('transfer-to-list'), 'to');
+    $('transfer-swap').addEventListener('click', () => {
+        const [a, b] = [from, to];
+        setStation('from', b);
+        setStation('to', a);
+        run();
+    });
+    modeBtns.forEach(b => b.addEventListener('click', () => {
+        mode = b.dataset.mode;
+        modeBtns.forEach(x => x.classList.toggle('active', x === b));
+        sortBtns[0].textContent = mode === 'dep' ? '最早抵達' : '最晚出發';
+        run();
+    }));
+    sortBtns.forEach(b => b.addEventListener('click', () => {
+        sortBy = b.dataset.sort;
+        sortBtns.forEach(x => x.classList.toggle('active', x === b));
+        run();
+    }));
+    timeInput.addEventListener('change', run);
+    mctSelect.addEventListener('change', run);
+    maxSelect.addEventListener('change', run);
+    dayBtns.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+        // 沿用側邊欄的平日/土休日按鈕，兩邊狀態才會一致
+        const i = b.dataset.day === 'weekday' ? 0 : 1;
+        document.querySelectorAll('#weekendSelectContainer .weekend-btn')[i]?.classList.add('active');
+        document.querySelectorAll('#weekendSelectContainer .weekend-btn')[1 - i]?.classList.remove('active');
+        changeDate(b.dataset.day);
+    }));
+    $('transfer-now').addEventListener('click', () => {
+        timeInput.value = formatTimeDisplay(getCurrentSystemMinutes());
+        const d = new Date();
+        const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const canGo = settings.calendar_type === 'WEEKDAY_BITMAP' && today !== currentDate &&
+            (!datesLimited() || availableDates.includes(today));
+        if (canGo) changeDate(today); else run();
+    });
+    mapBtn.addEventListener('click', () => {
+        close();
+        NetworkMap.pick((ids) => {
+            modal.style.display = 'flex';
+            if (!ids) return;
+            setStation('from', ids[0]);
+            setStation('to', ids[1]);
+            run();
+        });
+    });
+    $('btn-transfer').addEventListener('click', () => open());
+    backBtn.addEventListener('click', () => open());
+    othersBtn.addEventListener('click', () => {
+        if (!isShown()) return;
+        showOthers = !showOthers;
+        applyFilter();
+        redrawAll();
+    });
+    modal.querySelector('.info-modal-close').addEventListener('click', close);
+    modal.addEventListener('mousedown', (e) => { if (e.target === modal) close(); });
+    window.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || !isOpen()) return;
+        close();
+        e.stopImmediatePropagation();
+    }, true);
+
+    return { open, resolve, drawOverlay };
 })();
 
 // ==========================================
