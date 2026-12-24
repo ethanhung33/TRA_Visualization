@@ -365,7 +365,7 @@ function drawGrid(viewKey, layer = 'all') {
         let segMaxKm = 0;
         let startKm = stationsToDraw[0].km; 
 
-        stationsToDraw.forEach(st => {
+        stationsToDraw.forEach((st, stIdx) => {
             let relativeKm = Math.abs(st.km - startKm); 
             let absoluteKm = currentAccumulatedKm + relativeKm;
             let yPos = absoluteKm * CONFIG.scaleY;
@@ -375,11 +375,13 @@ function drawGrid(viewKey, layer = 'all') {
             let lastOpt = lookupY[st.id][lookupY[st.id].length - 1];
             if (!lastOpt || Math.abs(lastOpt.y - yPos) > 1.0) {
                 // slices：這個位置屬於哪幾段（交會站同時屬於前後兩段），列車相鄰兩站要同屬一段（或相接的兩段）才連線
-                lookupY[st.id].push({ y: yPos, segId: segId, slices: [sliceIdx] }); 
+                lookupY[st.id].push({ y: yPos, segId: segId, slices: [sliceIdx], at: [] }); 
                 uniqueStations.push({ id: st.id, name: st.name, baseY: yPos, weight: st.weight || 0 });
             } else if (!lastOpt.slices.includes(sliceIdx)) {
                 lastOpt.slices.push(sliceIdx);
             }
+            // at：[段, 在段內的順位, 里程]，供 canBridge 判斷兩站在圖上是否相鄰
+            lookupY[st.id][lookupY[st.id].length - 1].at.push([sliceIdx, stIdx, st.km]);
             if (relativeKm > segMaxKm) segMaxKm = relativeKm;
         });
         currentAccumulatedKm += segMaxKm; 
@@ -398,6 +400,7 @@ function drawGrid(viewKey, layer = 'all') {
                 let merged = [...new Set([...head.slices, ...tail.slices])];
                 head.slices = merged;
                 tail.slices = merged;
+                head.at = tail.at = [...head.at, ...tail.at];
             }
         }
     }
@@ -686,6 +689,43 @@ function findTrainByNo(id) {
     return _trainIndex.get(String(id));
 }
 
+// 列車在 seg 上從第 i 站到第 j 站實際走的里程；查不到里程（他社區間等）回傳 Infinity
+const segKmCache = new WeakMap();   // 拓樸 segment → Map(站 id → [里程, ...])
+function runKm(topoSeg, seg, i, j) {
+    if (!topoSeg || seg.is_other) return Infinity;
+    let kms = segKmCache.get(topoSeg);
+    if (!kms) {
+        kms = new Map();
+        topoSeg.stations.forEach(st => {
+            const id = String(st.id);
+            if (!kms.has(id)) kms.set(id, []);
+            kms.get(id).push(st.km);
+        });
+        segKmCache.set(topoSeg, kms);
+    }
+    let total = 0;
+    for (let k = i; k < j; k++) {
+        const a = kms.get(String(seg.s[k])), b = kms.get(String(seg.s[k + 1]));
+        if (!a || !b) return Infinity;
+        let best = Infinity;
+        for (const x of a) for (const y of b) best = Math.min(best, Math.abs(x - y));
+        total += best;
+    }
+    return total;
+}
+
+// 列車從圖上的 a 站開出、經過一些圖上沒有的站後到 b 站：能不能直接連線？
+// 兩站在圖上要相鄰（中間沒有被跳過的站），且實際里程與圖上相近（並行的路線，不是繞遠路回來）。
+// 如 赤羽→川口→…→南浦和→浦和 的宇都宮線列車，在只有 赤羽–浦和 的高崎線視圖上。
+function canBridge(a, b, km) {
+    for (const [s1, i1, k1] of a.at) {
+        for (const [s2, i2, k2] of b.at) {
+            if (s1 === s2 && Math.abs(i1 - i2) === 1 && km <= Math.abs(k1 - k2) * 1.5 + 1) return true;
+        }
+    }
+    return false;
+}
+
 function drawTrains() {
     const wrapper = document.getElementById('canvas-wrapper');
     const viewTop = camera.y - 200;
@@ -709,6 +749,7 @@ function drawTrains() {
         ? new Set((presetObj.lines || []).map(l => typeof l === 'string' ? l : l.id))
         : null;
 
+    const topoSegById = topology ? buildTopoSegIndex(topology) : new Map();   // 首頁階段還沒載入路線
     const drawnCoupledSegments = new Set();
 
     ctx.save();
@@ -784,13 +825,20 @@ function drawTrains() {
 
         let trainLastBaseY = null;
         let wrapOffset = 0;
+        // 最近一個在圖上的站：{ opt, y, t 發車時刻, km 之後在圖外走的里程 }，跨路段保留
+        let lastOn = null;
         
         // ... (下面接續你原本的座標計算跟撒麵包屑邏輯) ...
 
         // 👉 下面這整段是你原本超厲害的座標運算，完全沒變！
         train.segments.forEach((seg, segIdx) => {
-            if (strictSegIds && !strictSegIds.has(seg.id)) return;
+            if (strictSegIds && !strictSegIds.has(seg.id)) { lastOn = null; return; }
+            const topoSeg = topoSegById.get(String(seg.id));
             let unwrappedCoords = [];
+            // offView[i]：第 i 站不在圖上，但前後可以直接連線 → 不提筆
+            let offView = [];
+            let lastOnIdx = -1;     // 本路段內最近一個在圖上的站
+            let leadIn = null;      // 由前一路段跨進來的起點（交會站不在圖上）
             // breakBefore[i]：第 i-1 站與第 i 站不在同一段、也不在相接的兩段上（如自訂路線首尾的東京、神田），不能直接連線
             let breakBefore = [];
             let prevOpt = null;
@@ -811,6 +859,12 @@ function drawTrains() {
                     });
                 }
                 let baseY = chosen.y;
+                const gapStart = lastOnIdx >= 0 ? lastOnIdx : 0;
+                const gap = lastOnIdx >= 0 ? i - lastOnIdx > 1 : lastOn !== null && (i > 0 || lastOn.off);
+                if (gap && lastOn && canBridge(lastOn.opt, chosen, lastOn.km + runKm(topoSeg, seg, gapStart, i))) {
+                    if (lastOnIdx >= 0) for (let k = lastOnIdx + 1; k < i; k++) offView[k] = true;
+                    else leadIn = { y: lastOn.y, t: lastOn.t };
+                }
                 breakBefore.push(!!prevOpt && !prevOpt.slices.some(a => chosen.slices.some(b => a === b || sliceLinks.has(a + '|' + b))));
                 prevOpt = chosen;
 
@@ -822,6 +876,13 @@ function drawTrains() {
                 
                 unwrappedCoords.push(baseY + wrapOffset);
                 trainLastBaseY = baseY;
+                lastOnIdx = i;
+                lastOn = { opt: chosen, y: baseY + wrapOffset, t: seg.t[i * 2 + 1], km: 0, off: false };
+            }
+            // 路段結尾在圖外：累計里程，留給下一路段判斷
+            if (lastOn && lastOnIdx < seg.s.length - 1) {
+                lastOn.km += runKm(topoSeg, seg, Math.max(lastOnIdx, 0), seg.s.length - 1);
+                lastOn.off = true;
             }
 
             let minX = timeToX(seg.t[0]);
@@ -846,6 +907,7 @@ function drawTrains() {
 
                 ctx.beginPath();
                 let isDrawing = false;
+                let leadDrawn = false;
 
                 // ==========================================
                 // 🌟🌟🌟 新增這行：只要畫布起了一個新的頭，麵包屑就強制斷開！避免產生隱形連線！
@@ -858,9 +920,15 @@ function drawTrains() {
                 for (let i = 0; i < seg.s.length; i++) {
                     let y_raw = unwrappedCoords[i];
                     if (y_raw === null) { 
+                        if (offView[i]) continue;
                         isDrawing = false; 
                         train._hitPoints.push(null); 
                         continue; 
+                    }
+                    if (leadIn && !leadDrawn) {
+                        ctx.moveTo(timeToX(leadIn.t), leadIn.y + offsetY);
+                        train._hitPoints.push({ x: timeToX(leadIn.t), y: leadIn.y + offsetY });
+                        isDrawing = leadDrawn = true;
                     }
                     if (breakBefore[i] && isDrawing) {
                         ctx.stroke();
@@ -957,6 +1025,7 @@ function drawTrains() {
                                     let y_raw = unwrappedCoords[i];
                                     
                                     if (y_raw === null) { 
+                                        if (offView[i]) continue;
                                         isDrawingDash = false; 
                                         continue; 
                                     }
