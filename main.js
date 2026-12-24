@@ -1224,6 +1224,22 @@ function drawTrains() {
                         let familyDrawX = x_dep;
                         let familyFallbackX = x_arr;
 
+                        // 同一家族（併結/直通）的另一班車在本站「到、發時刻都不同」＝當時還沒連在一起，各走各的
+                        // （如併結前各自停靠同一站）→ 時刻不可合併。在本站併結/分割/直通銜接的不算。
+                        const _hereId = String(seg.s[i]);
+                        const _linkedHere = (t) => t.coupled_with && t.coupled_with.some(c => String(c.station_id) === _hereId);
+                        const separateArrHere = (other) => {
+                            if (!other || other === train || !other.segments || _linkedHere(train) || _linkedHere(other)) return null;
+                            for (let os of other.segments) {
+                                let oi = os.s.findIndex(id => String(id) === _hereId);
+                                if (oi === -1) continue;
+                                let oArr = os.t[oi * 2], oDep = os.t[oi * 2 + 1];
+                                return (typeof oArr === 'number' && typeof oDep === 'number' &&
+                                    oArr !== seg.t[i * 2] && oDep !== seg.t[i * 2 + 1] && os.v[oi] !== 2) ? oArr : null;
+                            }
+                            return null;
+                        };
+
                         // ==========================================
                         // 🌟 2. 終極發言權判定機制
                         // ==========================================
@@ -1258,7 +1274,9 @@ function drawTrains() {
                                     let idx = vs.s.findIndex(id => String(id) === stIdStr);
                                     if (idx !== -1) { vipTimeAtStation = vs.t[idx * 2]; break; }
                                 }
-                                if (typeof myTime === 'number' && typeof vipTimeAtStation === 'number'
+                                if (separateArrHere(selectedTrain) !== null) {
+                                    isDesignatedSpeaker = true;
+                                } else if (typeof myTime === 'number' && typeof vipTimeAtStation === 'number'
                                     && Math.abs(myTime - vipTimeAtStation) > 10) {
                                     // 若這是伴侶車的直通終站，VIP 會以 isDirectIn 模式畫合併標籤，此處讓出發言權
                                     let isPartnerDirectOutHere = (
@@ -1481,6 +1499,16 @@ function drawTrains() {
                                 const _trainId = String(train.no || train.train_no || train.id);
                                 for (let ft of myFamily) {
                                     if (ft === train || !ft.segments) continue;
+                                    const _sepArr = separateArrHere(ft);
+                                    if (_sepArr !== null) {
+                                        // 前後腳到站：先到的標在線的左側，避免與後到的標籤重疊
+                                        if (_sepArr > arrT && _sepArr - arrT <= 10) {
+                                            familyAlign = 'right';
+                                            familyDrawX = x_arr;
+                                            familyFallbackX = x_dep;
+                                        }
+                                        continue;
+                                    }
                                     const _ftId = String(ft.no || ft.train_no || ft.id);
                                     // 直通串聯的成員不受 10 分鐘門檻限制（如 4631H→395M 在和歌山銜接）
                                     let isDirectChainHere = (
