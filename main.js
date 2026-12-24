@@ -8825,3 +8825,209 @@ loadSystemMenu();
         }
     }, true);
 })();
+
+// ==========================================
+// 🚉 停站圖：各車種在目前路線上停哪些站（由當天時刻表統計，不需另外維護）
+//   符號分四級（全停／幾乎停／部分停／幾乎不停）；沒有圓＝通過；細線＝只有少數班次行駛
+// ==========================================
+const StopPattern = (() => {
+    const $ = (id) => document.getElementById(id);
+    const modal = $('stop-pattern-modal'), body = $('stop-pattern-body');
+    const viewSelect = $('stop-pattern-view'), infoEl = $('stop-pattern-info');
+    const MOSTLY = 0.8;        // 停靠比例：100% 全停、達到這個值是幾乎停
+    const SELDOM = 0.2;        //           低於這個值是幾乎不停，介於兩者之間是部分停
+    const MAJOR = 0.95;        // 行經車種的停靠比例都達到這個值 → 主要車站，站名粗體
+    const RARE = 0.1;          // 行駛班次低於該車種各區間中位數的這個比例 → 細線
+    const ROW_H = 46;
+
+    const isOpen = () => modal.style.display !== 'none';
+    const el = (tag, cls, ...children) => {
+        const e = document.createElement(tag);
+        if (cls) e.className = cls;
+        e.append(...children);
+        return e;
+    };
+    const svg = (tag, attrs) => {
+        const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+        return e;
+    };
+    const LEVEL_NAMES = { full: '全停', mostly: '幾乎停', part: '部分停', seldom: '幾乎不停' };
+    const levelOf = (stop, run) => !stop ? 'pass' : stop === run ? 'full'
+        : stop / run >= MOSTLY ? 'mostly' : stop / run >= SELDOM ? 'part' : 'seldom';
+    // 停靠符號（圖與圖例共用）：空心圓／圓內一點／圓內一橫／小圓
+    function stopMark(level, cx, cy, color) {
+        const g = svg('g', { class: `stop-pattern-mark ${level}` });
+        const small = level === 'seldom';
+        g.append(svg('circle', { cx, cy, r: small ? 4.5 : 10, class: 'stop-pattern-dot', stroke: color, 'stroke-width': small ? 2 : 3.5 }));
+        if (level === 'mostly') g.append(svg('circle', { cx, cy, r: 3.5, fill: color }));
+        if (level === 'part') g.append(svg('line', { x1: cx - 10, x2: cx + 10, y1: cy, y2: cy, stroke: color, 'stroke-width': 4 }));
+        return g;
+    }
+    function inkOn(hex) {
+        const h = hex.replace('#', '');
+        const full = h.length === 3 ? [...h].map(c => c + c).join('') : h;
+        const [r, g, b] = [0, 2, 4].map(i => parseInt(full.slice(i, i + 2), 16));
+        return r * 0.299 + g * 0.587 + b * 0.114 > 140 ? '#111111' : '#FFFFFF';
+    }
+
+    // 某個視圖的統計：{ stations: [{id, name}], rows: [{ type, trains, stop[], run[], link[] }] }
+    //   run/stop[i]：行經／停靠第 i 站的班次數；link[i]：行駛第 i～i+1 站之間的班次數
+    function collect(viewKey) {
+        const preset = settings.view_presets[viewKey];
+        const stations = [];
+        getProcessedSegments(preset.lines || [], topology).forEach(d => d.stations.forEach(st => {
+            const last = stations[stations.length - 1];
+            if (!last || last.id !== String(st.id)) stations.push({ id: String(st.id), name: st.name });
+        }));
+        const places = new Map();      // 站 id → 在圖上的位置（環狀線頭尾同站會有兩個）
+        stations.forEach((st, i) => {
+            if (!places.has(st.id)) places.set(st.id, []);
+            places.get(st.id).push(i);
+        });
+        const strict = preset.strict_segments
+            ? new Set(preset.lines.map(l => typeof l === 'string' ? l : l.id)) : null;
+
+        const rows = new Map();
+        timetable.forEach(train => {
+            if (train._isYesterday) return;
+            const visits = [];         // 依序行經的圖上車站
+            (train.segments || []).forEach(seg => {
+                if (seg.is_other || (strict && !strict.has(seg.id))) return;
+                seg.s.forEach((raw, i) => {
+                    const id = String(raw);
+                    if (!places.has(id)) return;
+                    const stops = seg.v[i] !== 2, last = visits[visits.length - 1];
+                    if (last && last.id === id) last.stops = last.stops || stops;   // 段與段的交會站
+                    else visits.push({ id, stops });
+                });
+            });
+            // 只算真的沿著這條路線跑的區間（相鄰兩站都經過）；只是在某站交會的他線列車不列入
+            const links = new Set(), passed = new Map();
+            for (let k = 1; k < visits.length; k++) {
+                const a = visits[k - 1], b = visits[k];
+                for (const i of places.get(a.id)) for (const j of places.get(b.id)) {
+                    if (Math.abs(i - j) !== 1) continue;
+                    links.add(Math.min(i, j));
+                    passed.set(i, passed.get(i) || a.stops);
+                    passed.set(j, passed.get(j) || b.stops);
+                }
+            }
+            if (!links.size) return;
+            const type = train.type || '列車';
+            if (!rows.has(type)) {
+                const zero = () => new Array(stations.length).fill(0);
+                rows.set(type, { type, trains: 0, stop: zero(), run: zero(), link: zero() });
+            }
+            const row = rows.get(type);
+            row.trains++;
+            links.forEach(i => row.link[i]++);
+            passed.forEach((stops, i) => { row.run[i]++; if (stops) row.stop[i]++; });
+        });
+
+        // 停靠站數多的排上面，只跑一小段的自然落到下面；部分停的站依停靠比例折算
+        const list = [...rows.values()];
+        list.forEach(r => { r.stops = r.run.reduce((sum, n, i) => sum + (n ? r.stop[i] / n : 0), 0); });
+        list.sort((a, b) => b.stops - a.stops || b.trains - a.trains);
+        return { stations, rows: list };
+    }
+
+    function render() {
+        const { stations, rows } = collect(viewSelect.value);
+        infoEl.textContent = '點或指向圓點可看停靠班次';
+        if (!rows.length) {
+            body.replaceChildren(el('div', 'stop-pattern-empty', '這一天沒有列車行駛這條路線'));
+            return;
+        }
+        const labelW = window.innerWidth <= 768 ? 84 : 120;
+        const col = Math.floor(Math.max(34, Math.min(64, (body.clientWidth - labelW - 16) / stations.length)));
+        const width = col * stations.length;
+        const x = (i) => col * (i + 0.5), y = ROW_H / 2;
+        const grid = el('div', 'stop-pattern-grid');
+        grid.style.width = `${labelW + width}px`;
+
+        rows.forEach(row => {
+            const color = getColor(getTrainColorValue(row.type));
+            const label = el('div', 'stop-pattern-label', el('b', '', row.type), el('span', '', `${row.trains} 班`));
+            label.style.cssText = `width:${labelW}px;background:${color};color:${inkOn(color)}`;
+            const chart = svg('svg', { width, height: ROW_H, role: 'img', 'aria-label': `${row.type}停靠站` });
+            // 用中位數比較：共線區間會混入別條線的同名車種，最大值不具代表性
+            const counts = row.link.filter(Boolean).sort((a, b) => a - b);
+            const usual = counts[counts.length >> 1];
+            const thick = (i) => row.link[i] ? (row.link[i] < usual * RARE ? 2 : 8) : 0;
+            for (let i = 0; i < stations.length - 1;) {
+                let j = i + 1;
+                while (j < stations.length - 1 && thick(j) === thick(i)) j++;   // 同粗細的連成一條，避免接縫
+                if (thick(i)) chart.append(svg('line', { x1: x(i), x2: x(j), y1: y, y2: y, stroke: color, 'stroke-width': thick(i) }));
+                i = j;
+            }
+            stations.forEach((st, i) => {
+                if (!row.run[i]) return;
+                const level = levelOf(row.stop[i], row.run[i]);
+                if (level !== 'pass') chart.append(stopMark(level, x(i), y, color));
+                // 透明的感應區：整格都能指到
+                const hit = svg('rect', { x: x(i) - col / 2, y: 0, width: col, height: ROW_H, fill: 'transparent' });
+                const text = `${row.type}・${st.name}：` + (!row.stop[i] ? `${row.run[i]} 班全部通過`
+                    : row.stop[i] === row.run[i] ? `${row.run[i]} 班全部停靠` : `${row.run[i]} 班中停 ${row.stop[i]} 班（${LEVEL_NAMES[level]}）`);
+                const show = () => { infoEl.textContent = text; };
+                hit.addEventListener('pointerenter', show);
+                hit.addEventListener('click', show);
+                chart.append(hit);
+            });
+            grid.append(el('div', 'stop-pattern-row', label, chart));
+        });
+
+        const corner = el('div', 'stop-pattern-corner');
+        corner.style.width = `${labelW}px`;
+        const names = el('div', 'stop-pattern-row stop-pattern-names', corner);
+        stations.forEach((st, i) => {
+            const passing = rows.filter(r => r.run[i]);
+            const major = passing.length > 1 && passing.every(r => r.stop[i] / r.run[i] >= MAJOR);
+            const name = el('div', major ? 'stop-pattern-name major' : 'stop-pattern-name', st.name);
+            name.style.width = `${col}px`;
+            names.append(name);
+        });
+        grid.append(names);
+        body.replaceChildren(grid);
+        body.scrollLeft = body.scrollTop = 0;
+    }
+
+    function open() {
+        if (!topology || !timetable.length) return;
+        viewSelect.replaceChildren(...Object.entries(settings.view_presets).map(([key, p]) => {
+            const o = el('option', '', p.name);
+            o.value = key;
+            return o;
+        }));
+        viewSelect.value = currentRouteView;
+        const day = { weekday: '平日', holiday: '土休日' }[currentDate] || currentDate;
+        $('stop-pattern-date').textContent = `依 ${day} 時刻表統計`;
+        modal.style.display = 'flex';
+        render();
+    }
+    const close = () => { modal.style.display = 'none'; };
+
+    modal.querySelector('.stop-pattern-legend').prepend(...Object.entries(LEVEL_NAMES).map(([level, name]) => {
+        const icon = svg('svg', { width: 24, height: 24, 'aria-hidden': 'true' });
+        icon.append(stopMark(level, 12, 12, 'currentColor'));
+        return el('span', '', icon, name);
+    }));
+    $('btn-stop-pattern').addEventListener('click', open);
+    viewSelect.addEventListener('change', render);
+    modal.querySelector('.info-modal-close').addEventListener('click', close);
+    modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+    window.addEventListener('resize', () => { if (isOpen()) render(); });
+    // 只有左右可捲時，滑鼠滾輪直接左右捲
+    body.addEventListener('wheel', (e) => {
+        if (e.deltaX || e.shiftKey || body.scrollHeight > body.clientHeight) return;
+        body.scrollLeft += e.deltaY;
+        e.preventDefault();
+    }, { passive: false });
+    window.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || !isOpen()) return;
+        close();
+        e.stopImmediatePropagation();   // 不要連運行圖的選取一起清掉
+    }, true);
+
+    return { open, collect };
+})();

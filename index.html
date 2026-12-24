@@ -88,6 +88,7 @@
                     </div>
                     <div class="btn-group" id="train-type-container">
                         </div>
+                    <button class="pill-btn stop-pattern-btn" id="btn-stop-pattern">🚉 停站圖</button>
                 </div>
             </div> </div> </div>
 
@@ -129,11 +130,30 @@
                     <li><b>日期</b>：切換要查看的日期（只能選有資料的日期）</li>
                     <li><b>路線</b>：切換不同路段或視角</li>
                     <li><b>車種</b>：點按鈕顯示或隱藏該車種，也可以全選或全部不選</li>
+                    <li><b>🚉 停站圖</b>：比較各車種在這條路線停哪些站，由當天時刻表統計；符號分全停、幾乎停（八成以上）、部分停、幾乎不停（不到兩成），沒有圓是通過</li>
                     <li><b>🗺️ 從路網圖選線</b>：在路網圖上從車站按住拖曳畫出路徑（拖回頭可收回），或先點起點再點終點，按「顯示運行圖」就會畫出沿線的運行圖；拖曳空白處平移、滾輪或雙指縮放</li>
                     <li><b>🔁 轉乘查詢</b>：選起訖站與時間，列出直達與轉乘方案（可在「更多條件」限制轉乘次數），可選擇優先顯示最早抵達（查抵達時間時為最晚出發）、轉乘少或時間短；點方案看各段車次，按「在運行圖顯示」會標出整段行程與轉乘等待，也可以再按「顯示其他列車」一起看。只查目前這個系統，不含隔天的班次</li>
                     <li>🏠 回系統選單、🌞 切換深淺色主題</li>
                     <li><b>手機</b>：點一下側欄按鈕或下方面板標題可開關；上下拖曳則可自由調整伸出的高度</li>
                 </ul>
+            </div>
+        </div>
+    </div>
+
+    <div id="stop-pattern-modal" class="info-modal stop-pattern-modal" style="display: none;">
+        <div class="stop-pattern-box" role="dialog" aria-modal="true" aria-labelledby="stop-pattern-title">
+            <div class="stop-pattern-header">
+                <h2 id="stop-pattern-title">停站圖</h2>
+                <select id="stop-pattern-view" aria-label="路線"></select>
+                <span id="stop-pattern-date"></span>
+                <button class="info-modal-close" title="關閉">✕</button>
+            </div>
+            <div id="stop-pattern-body"></div>
+            <div class="stop-pattern-footer">
+                <div id="stop-pattern-info" aria-live="polite"></div>
+                <div class="stop-pattern-legend">
+                    <span><i class="pass"></i>通過</span><span><i class="rare"></i>少數班次行駛</span>
+                </div>
             </div>
         </div>
     </div>

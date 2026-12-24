@@ -93,6 +93,7 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 | `NetworkMap` | 路網圖選線：拖出的車站路徑 → `{id, from, to}` 索引切片 → 動態 preset `__custom_path` → `handleRouteSwitch` |
 | `TransferSearch` | 轉乘搜尋演算法：從迄站反向 profile Connection Scan，得到全天各轉乘次數（不限時最多算到 20 次）的最佳方案；`coupled_with` 視為不必下車，`map_transfers` 相連的站可步行轉乘，略過 `is_other` 段 |
 | `TransferUI` | 轉乘查詢視窗；「在運行圖顯示」共用 `__custom_path` preset，並由 `redrawAll` 呼叫 `drawOverlay()` 標出搭乘區間與轉乘點 |
+| `StopPattern` | 停站圖：由當天時刻表統計目前視圖各車種的停靠比例，畫成車種×車站的對照圖 |
 
 ### 時刻表 JSON 格式
 
