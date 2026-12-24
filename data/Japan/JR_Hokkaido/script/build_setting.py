@@ -99,6 +99,7 @@ NAMED = {
     "特急サロベツ": ["#CE93D8", "#7B1FA2"],
     "特急オホーツク": ["#FFB74D", "#E65100"],
 }
+SIGHTSEEING = {"赤い星", "流氷物語", "ＳＬ冬の湿原号"}      # 自成一組，不歸快速或特急
 FALLBACK = [["#F5B7B1", "#943126"], ["#A9DFBF", "#196F3D"], ["#F9E79F", "#9A7D0A"],
             ["#D7BDE2", "#5B2C6F"], ["#F5CBA7", "#A04000"], ["#A3E4D7", "#0E6251"],
             ["#AED6F1", "#1A5276"], ["#FADBD8", "#922B21"]]
@@ -132,14 +133,14 @@ def main():
         presets[key] = {"name": name, "lines": lines, "view_type": vt, "button_color": btn,
                         "time_stretch_ratio": round(min(1.0, max(0.35, km / 120)), 2)}
 
-    color = {"普通": {}, "快速": {}, "特急": {}}
+    color = {"普通": {}, "快速": {}, "特急": {}, "観光列車": {}}
     fb = 0
     for t in sorted(types):
         if t in GENERIC:
             grp = "普通" if t == "普通" else ("快速")
             color[grp][t] = GENERIC[t]
         elif t in NAMED:
-            color["特急" if t.startswith("特急") else "快速"][t] = NAMED[t]
+            color["観光列車" if t in SIGHTSEEING else "特急" if t.startswith("特急") else "快速"][t] = NAMED[t]
         else:
             grp = "特急" if t.startswith("特急") else "快速"
             color[grp][t] = FALLBACK[fb % len(FALLBACK)]
