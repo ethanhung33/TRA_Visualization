@@ -8838,6 +8838,7 @@ const StopPattern = (() => {
     const SELDOM = 0.2;        //           低於這個值是幾乎不停，介於兩者之間是部分停
     const MAJOR = 0.95;        // 行經車種的停靠比例都達到這個值 → 主要車站，站名粗體
     const RARE = 0.1;          // 行駛班次低於該車種各區間中位數的這個比例 → 細線
+    const HALF_TRAINS = 10;    // 排序用：一個站間一天有這麼多班時算涵蓋一半（越大越重視班次）
     const ROW_H = 46;
 
     const isOpen = () => modal.style.display !== 'none';
@@ -8925,10 +8926,11 @@ const StopPattern = (() => {
             passed.forEach((stops, i) => { row.run[i]++; if (stops) row.stop[i]++; });
         });
 
-        // 停靠站數多的排上面，只跑一小段的自然落到下面；部分停的站依停靠比例折算
+        // 涵蓋這條路線越多的排上面（不看停站數，快車才不吃虧）。每個站間依班次給 n/(n+10) 分再加總：
+        // 班次少的分數低；班次再多，一個站間最多也只有 1 分，所以只共線一兩站的密集班次不會衝到上面
         const list = [...rows.values()];
-        list.forEach(r => { r.stops = r.run.reduce((sum, n, i) => sum + (n ? r.stop[i] / n : 0), 0); });
-        list.sort((a, b) => b.stops - a.stops || b.trains - a.trains);
+        list.forEach(r => { r.cover = r.link.reduce((sum, n) => sum + n / (n + HALF_TRAINS), 0) / (stations.length - 1); });
+        list.sort((a, b) => b.cover - a.cover || b.trains - a.trains);
         return { stations, rows: list };
     }
 
