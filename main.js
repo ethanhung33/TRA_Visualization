@@ -928,13 +928,25 @@ function drawTrains() {
                             
                             if (splitIdx !== -1) {
                                 // 共用區間方向不能只看 action（伴侶車可能只列出獨走段，或資料的 split/merge 標註有誤）
-                                // 1. 伴侶車有停靠本車交會站前/後的站 → 重疊那一側就是共用區間
+                                // 1. 兩車在交會站前/後的同一站「同時刻」停靠 → 那一側就是共用區間
+                                //    （只看站名會誤判：併結前可能各自先後停靠同一站）
                                 // 2. 否則看誰在交會站始發/終到：在此始發 → 共用區間在前；在此終到 → 共用區間在後
                                 // 3. 仍無法判定才依 action 推定
                                 let partnerStations = _stationOrder(partner);
-                                let partnerSet = new Set(partnerStations);
-                                let sharesBefore = myStations.slice(0, splitIdx).some(id => partnerSet.has(id));
-                                let sharesAfter = myStations.slice(splitIdx + 1).some(id => partnerSet.has(id));
+                                const _stopTimes = (t) => {
+                                    let m = new Map();
+                                    t.segments.forEach(s => s.s.forEach((id, k) => {
+                                        if (s.v[k] !== 2) m.set(String(id), [s.t[k * 2], s.t[k * 2 + 1]]);
+                                    }));
+                                    return m;
+                                };
+                                let myTimes = _stopTimes(train), partnerTimes = _stopTimes(partner);
+                                const _together = (id) => {
+                                    let a = myTimes.get(id), b = partnerTimes.get(id);
+                                    return !!a && !!b && Math.abs(a[0] - b[0]) < 1 && Math.abs(a[1] - b[1]) < 1;
+                                };
+                                let sharesBefore = myStations.slice(0, splitIdx).some(_together);
+                                let sharesAfter = myStations.slice(splitIdx + 1).some(_together);
                                 let pIdxAtSplit = partnerStations.indexOf(splitStation);
                                 let startsHere = (pIdxAtSplit === 0);
                                 let endsHere = (pIdxAtSplit !== -1 && pIdxAtSplit === partnerStations.length - 1);
