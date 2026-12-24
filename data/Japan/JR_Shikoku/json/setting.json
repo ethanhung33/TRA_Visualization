@@ -1,0 +1,276 @@
+{
+  "system_id": "JR_Shikoku",
+  "system_name": "四国旅客鉄道",
+  "data_fetch_strategy": "WEEKEND_FILE",
+  "calendar_type": "WEEKDAY_BITMAP",
+  "time_stretch_ratio": 0.6,
+  "show_train_id": true,
+  "timezone_offset": 9,
+  "holiday_calendar": "data/Japan/holidays.json",
+  "view_presets": {
+    "yosan": {
+      "name": "予讃線 (高松-松山-宇和島)",
+      "lines": [
+        "yosan"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#29B6F6",
+        "#01579B"
+      ],
+      "time_stretch_ratio": 1.0
+    },
+    "yosan_sea": {
+      "name": "予讃線 海線 (松山-伊予長浜-伊予大洲)",
+      "lines": [
+        {
+          "id": "yosan",
+          "start": "松山",
+          "end": "向井原"
+        },
+        "yosan_sea"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4DD0E1",
+        "#00838F"
+      ],
+      "time_stretch_ratio": 0.46
+    },
+    "dosan": {
+      "name": "土讃線 (多度津-高知-窪川)",
+      "lines": [
+        "dosan"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#F44336",
+        "#B71C1C"
+      ],
+      "time_stretch_ratio": 1.0
+    },
+    "nanpu": {
+      "name": "瀬戶大橋・土讃 (児島-宇多津-高知)",
+      "lines": [
+        "seto_ohashi",
+        {
+          "id": "yosan",
+          "start": "宇多津",
+          "end": "多度津"
+        },
+        {
+          "id": "dosan",
+          "start": "多度津",
+          "end": "高知"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#EF5350",
+        "#C62828"
+      ],
+      "time_stretch_ratio": 1.0
+    },
+    "seto": {
+      "name": "瀬戶大橋線 (児島-坂出-高松)",
+      "lines": [
+        "seto_sakaide",
+        {
+          "id": "yosan",
+          "start": "坂出",
+          "end": "高松"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#42A5F5",
+        "#0D47A1"
+      ],
+      "time_stretch_ratio": 0.37
+    },
+    "kotoku": {
+      "name": "高徳線 (高松-徳島)",
+      "lines": [
+        "kotoku"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4CAF50",
+        "#1B5E20"
+      ],
+      "time_stretch_ratio": 0.62
+    },
+    "naruto": {
+      "name": "鳴門線 (徳島-池谷-鳴門)",
+      "lines": [
+        {
+          "id": "kotoku",
+          "start": "徳島",
+          "end": "池谷"
+        },
+        "naruto"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#AED581",
+        "#558B2F"
+      ],
+      "time_stretch_ratio": 0.35
+    },
+    "tokushima": {
+      "name": "徳島線 (阿波池田-徳島)",
+      "lines": [
+        {
+          "id": "dosan",
+          "start": "阿波池田",
+          "end": "佃"
+        },
+        "tokushima",
+        {
+          "id": "kotoku",
+          "start": "佐古",
+          "end": "徳島"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#7E57C2",
+        "#4527A0"
+      ],
+      "time_stretch_ratio": 0.62
+    },
+    "mugi": {
+      "name": "牟岐線 (徳島-阿波海南)",
+      "lines": [
+        "mugi"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FFB74D",
+        "#E65100"
+      ],
+      "time_stretch_ratio": 0.65
+    },
+    "yodo": {
+      "name": "予土線 (窪川-宇和島)",
+      "lines": [
+        "yodo",
+        {
+          "id": "yosan",
+          "start": "北宇和島",
+          "end": "宇和島"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#81C784",
+        "#2E7D32"
+      ],
+      "time_stretch_ratio": 0.69
+    }
+  },
+  "train_color": {
+    "普通": {
+      "普通": [
+        "#B0B0B0",
+        "#969696"
+      ]
+    },
+    "快速": {
+      "徳島バス": [
+        "#99E699",
+        "#339933"
+      ],
+      "快速": [
+        "#5BD1C4",
+        "#00796B"
+      ],
+      "快速しんたろう": [
+        "#80DEEA",
+        "#0097A7"
+      ],
+      "快速サンポート": [
+        "#80CBC4",
+        "#00695C"
+      ],
+      "快速サンポート南風リレー号": [
+        "#A5D6A7",
+        "#2E7D32"
+      ],
+      "快速マリンライナー": [
+        "#4DD0E1",
+        "#00838F"
+      ],
+      "快速ラ・マルことひら": [
+        "#F48FB1",
+        "#880E4F"
+      ],
+      "快速南風リレー号": [
+        "#C5E1A5",
+        "#558B2F"
+      ]
+    },
+    "特急": {
+      "寝台特急サンライズ瀬戸": [
+        "#FFCCBC",
+        "#8E2430"
+      ],
+      "特急あしずり": [
+        "#CE93D8",
+        "#6A1B9A"
+      ],
+      "特急いしづち": [
+        "#FFB74D",
+        "#E65100"
+      ],
+      "特急うずしお": [
+        "#4FC3F7",
+        "#0277BD"
+      ],
+      "特急しおかぜ": [
+        "#64B5F6",
+        "#0D47A1"
+      ],
+      "特急しまんと": [
+        "#F48FB1",
+        "#AD1457"
+      ],
+      "特急やくおうじ": [
+        "#FFCC80",
+        "#EF6C00"
+      ],
+      "特急モーニングＥＸＰ松山": [
+        "#FFD54F",
+        "#FF8F00"
+      ],
+      "特急モーニングＥＸＰ高松": [
+        "#FFF176",
+        "#F9A825"
+      ],
+      "特急伊予灘ものがたり": [
+        "#FFAB91",
+        "#BF360C"
+      ],
+      "特急剣山": [
+        "#DCE775",
+        "#827717"
+      ],
+      "特急南風": [
+        "#FF7B7B",
+        "#C62828"
+      ],
+      "特急四国まんなか千年ものがたり": [
+        "#E6C875",
+        "#8D6E00"
+      ],
+      "特急宇和海": [
+        "#7986CB",
+        "#283593"
+      ],
+      "特急志国土佐時代の夜明けのものがたり": [
+        "#D7CCC8",
+        "#4E342E"
+      ]
+    }
+  }
+}

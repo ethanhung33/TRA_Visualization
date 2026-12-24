@@ -181,6 +181,17 @@
                     ]
                 },
                 {
+                    "id": "shikoku",
+                    "chinese_name": "四國",
+                    "systems": [
+                        {
+                            "id": "JR_Shikoku",
+                            "chinese_name": "四国旅客鉄道",
+                            "is_active": true
+                        }
+                    ]
+                },
+                {
                     "id": "kyushu",
                     "chinese_name": "九州",
                     "systems": [
