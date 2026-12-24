@@ -1,0 +1,516 @@
+{
+  "system_id": "JR_Kyushu",
+  "system_name": "九州旅客鉄道",
+  "data_fetch_strategy": "WEEKEND_FILE",
+  "calendar_type": "WEEKDAY_BITMAP",
+  "time_stretch_ratio": 0.6,
+  "show_train_id": true,
+  "timezone_offset": 9,
+  "holiday_calendar": "data/Japan/holidays.json",
+  "view_presets": {
+    "kagoshima": {
+      "name": "鹿児島本線 (門司港-博多-八代)",
+      "lines": [
+        "kagoshima_main_n"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#F44336",
+        "#B71C1C"
+      ],
+      "time_stretch_ratio": 1.0
+    },
+    "kanmon": {
+      "name": "關門・福北 (下關-小倉-博多)",
+      "lines": [
+        "kanmon",
+        {
+          "id": "kagoshima_main_n",
+          "start": "門司",
+          "end": "博多"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF7043",
+        "#BF360C"
+      ],
+      "time_stretch_ratio": 0.66
+    },
+    "kagoshima_s": {
+      "name": "鹿児島本線 (川内-鹿児島中央-鹿児島)",
+      "lines": [
+        "kagoshima_main_s"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#EF5350",
+        "#C62828"
+      ],
+      "time_stretch_ratio": 0.41
+    },
+    "nippo": {
+      "name": "日豊本線 (小倉-大分-宮崎-鹿児島中央)",
+      "lines": [
+        "nippo_main",
+        {
+          "id": "kagoshima_main_s",
+          "start": "鹿児島",
+          "end": "鹿児島中央"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#2196F3",
+        "#0D47A1"
+      ],
+      "time_stretch_ratio": 1.0
+    },
+    "nagasaki": {
+      "name": "長崎本線 (鳥栖-長崎)",
+      "lines": [
+        "nagasaki_main"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#9C27B0",
+        "#6A1B9A"
+      ],
+      "time_stretch_ratio": 1.0
+    },
+    "nagasaki_old": {
+      "name": "長崎本線 (喜々津-長与-浦上)",
+      "lines": [
+        "nagasaki_old"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#BA68C8",
+        "#7B1FA2"
+      ],
+      "time_stretch_ratio": 0.35
+    },
+    "sasebo": {
+      "name": "佐世保方面 (博多-鳥栖-佐世保)",
+      "lines": [
+        {
+          "id": "kagoshima_main_n",
+          "start": "博多",
+          "end": "鳥栖"
+        },
+        {
+          "id": "nagasaki_main",
+          "start": "鳥栖",
+          "end": "江北"
+        },
+        "sasebo"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4CAF50",
+        "#1B5E20"
+      ],
+      "time_stretch_ratio": 0.97
+    },
+    "omura": {
+      "name": "大村線 (早岐-諫早-長崎)",
+      "lines": [
+        "omura",
+        {
+          "id": "nagasaki_main",
+          "start": "諫早",
+          "end": "長崎"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#26C6DA",
+        "#00838F"
+      ],
+      "time_stretch_ratio": 0.6
+    },
+    "kyudai": {
+      "name": "久大本線 (久留米-由布院-大分)",
+      "lines": [
+        "kyudai"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#8BC34A",
+        "#33691E"
+      ],
+      "time_stretch_ratio": 1.0
+    },
+    "hohi": {
+      "name": "豊肥本線 (大分-阿蘇-熊本)",
+      "lines": [
+        "hohi"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF9800",
+        "#E65100"
+      ],
+      "time_stretch_ratio": 1.0
+    },
+    "hisatsu": {
+      "name": "肥薩線 (八代-人吉-隼人)",
+      "lines": [
+        "hisatsu"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#A1887F",
+        "#4E342E"
+      ],
+      "time_stretch_ratio": 1.0
+    },
+    "misumi": {
+      "name": "三角線 (熊本-三角)",
+      "lines": [
+        {
+          "id": "kagoshima_main_n",
+          "start": "熊本",
+          "end": "宇土"
+        },
+        "misumi"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FFC107",
+        "#FF8F00"
+      ],
+      "time_stretch_ratio": 0.35
+    },
+    "ibusuki": {
+      "name": "指宿枕崎線 (鹿児島中央-枕崎)",
+      "lines": [
+        "ibusuki"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FFD54F",
+        "#F9A825"
+      ],
+      "time_stretch_ratio": 0.73
+    },
+    "kitto": {
+      "name": "吉都線 (吉松-都城)",
+      "lines": [
+        "kitto"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#AED581",
+        "#558B2F"
+      ],
+      "time_stretch_ratio": 0.51
+    },
+    "nichinan": {
+      "name": "日南線 (宮崎-志布志)",
+      "lines": [
+        {
+          "id": "nippo_main",
+          "start": "宮崎",
+          "end": "南宮崎"
+        },
+        "nichinan"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#29B6F6",
+        "#0277BD"
+      ],
+      "time_stretch_ratio": 0.76
+    },
+    "miyazaki_airport": {
+      "name": "宮崎空港線 (宮崎-宮崎空港)",
+      "lines": [
+        {
+          "id": "nippo_main",
+          "start": "宮崎",
+          "end": "南宮崎"
+        },
+        {
+          "id": "nichinan",
+          "start": "南宮崎",
+          "end": "田吉"
+        },
+        "miyazaki_airport"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4FC3F7",
+        "#01579B"
+      ],
+      "time_stretch_ratio": 0.35
+    },
+    "fukuhoku": {
+      "name": "福北豐線 (若松-折尾-直方-博多)",
+      "lines": [
+        {
+          "id": "chikuho",
+          "start": "若松",
+          "end": "桂川"
+        },
+        "sasaguri",
+        {
+          "id": "kagoshima_main_n",
+          "start": "吉塚",
+          "end": "博多"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FFEB3B",
+        "#F57F17"
+      ],
+      "time_stretch_ratio": 0.6
+    },
+    "haruda": {
+      "name": "筑豊本線 原田線 (桂川-原田)",
+      "lines": [
+        {
+          "id": "chikuho",
+          "start": "桂川",
+          "end": "原田"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#DCE775",
+        "#9E9D24"
+      ],
+      "time_stretch_ratio": 0.35
+    },
+    "gotoji": {
+      "name": "後藤寺線 (新飯塚-田川後藤寺)",
+      "lines": [
+        "gotoji"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FFAB91",
+        "#D84315"
+      ],
+      "time_stretch_ratio": 0.35
+    },
+    "hitahikosan": {
+      "name": "日田彦山線・BRT (小倉-添田-日田)",
+      "lines": [
+        {
+          "id": "nippo_main",
+          "start": "小倉",
+          "end": "城野"
+        },
+        "hitahikosan",
+        "hitahikosan_brt"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#66BB6A",
+        "#2E7D32"
+      ],
+      "time_stretch_ratio": 0.69
+    },
+    "kashii": {
+      "name": "香椎線 (西戸崎-宇美)",
+      "lines": [
+        "kashii"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#90A4AE",
+        "#455A64"
+      ],
+      "time_stretch_ratio": 0.35
+    },
+    "chikuhi_e": {
+      "name": "筑肥線 (姪浜-唐津-西唐津)",
+      "lines": [
+        "chikuhi_e",
+        {
+          "id": "karatsu",
+          "start": "唐津",
+          "end": "西唐津"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#5C6BC0",
+        "#283593"
+      ],
+      "time_stretch_ratio": 0.37
+    },
+    "chikuhi_w": {
+      "name": "筑肥線 (唐津-山本-伊万里)",
+      "lines": [
+        {
+          "id": "karatsu",
+          "start": "唐津",
+          "end": "山本"
+        },
+        "chikuhi_w"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#7986CB",
+        "#303F9F"
+      ],
+      "time_stretch_ratio": 0.35
+    },
+    "karatsu": {
+      "name": "唐津線 (佐賀-西唐津)",
+      "lines": [
+        {
+          "id": "nagasaki_main",
+          "start": "佐賀",
+          "end": "久保田"
+        },
+        "karatsu"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4DB6AC",
+        "#00695C"
+      ],
+      "time_stretch_ratio": 0.41
+    }
+  },
+  "train_color": {
+    "普通": {
+      "普通": [
+        "#B0B0B0",
+        "#969696"
+      ]
+    },
+    "快速": {
+      "区間快速": [
+        "#8FC9FF",
+        "#1565C0"
+      ],
+      "快速": [
+        "#5BD1C4",
+        "#00796B"
+      ],
+      "快速なのはな": [
+        "#FFF176",
+        "#F9A825"
+      ],
+      "快速シーサイドライナー": [
+        "#4DD0E1",
+        "#00838F"
+      ],
+      "快速日南マリーン号": [
+        "#80DEEA",
+        "#0097A7"
+      ]
+    },
+    "特急": {
+      "BRTひこぼし": [
+        "#99E699",
+        "#339933"
+      ],
+      "タクシー代行": [
+        "#D7CCC8",
+        "#8D6E63"
+      ],
+      "特急あそぼーい！": [
+        "#FFE082",
+        "#5D4037"
+      ],
+      "特急かいおう": [
+        "#FFD54F",
+        "#FF8F00"
+      ],
+      "特急かささぎ": [
+        "#B0BEC5",
+        "#37474F"
+      ],
+      "特急かわせみ": [
+        "#4DB6AC",
+        "#004D40"
+      ],
+      "特急かわせみやませみ": [
+        "#80CBC4",
+        "#00695C"
+      ],
+      "特急きらめき": [
+        "#B3E5FC",
+        "#0277BD"
+      ],
+      "特急きりしま": [
+        "#CE93D8",
+        "#6A1B9A"
+      ],
+      "特急にちりん": [
+        "#FF8A80",
+        "#C62828"
+      ],
+      "特急にちりんシーガイア": [
+        "#FFAB91",
+        "#BF360C"
+      ],
+      "特急ひゅうが": [
+        "#F48FB1",
+        "#AD1457"
+      ],
+      "特急ふたつ星４０４７": [
+        "#FFF3D6",
+        "#A1887F"
+      ],
+      "特急みどり": [
+        "#81C784",
+        "#1B5E20"
+      ],
+      "特急みどり(リレーかもめ)": [
+        "#A5D6A7",
+        "#2E7D32"
+      ],
+      "特急ゆふ": [
+        "#E57373",
+        "#B71C1C"
+      ],
+      "特急ゆふいんの森": [
+        "#4CAF50",
+        "#33691E"
+      ],
+      "特急サガントス号": [
+        "#F06292",
+        "#C2185B"
+      ],
+      "特急ソニック": [
+        "#4D7CFF",
+        "#1A237E"
+      ],
+      "特急ハウステンボス": [
+        "#FFB74D",
+        "#E65100"
+      ],
+      "特急ハウステンボス(リレーかもめ)": [
+        "#FFCC80",
+        "#EF6C00"
+      ],
+      "特急リレーかもめ": [
+        "#E0E0E0",
+        "#616161"
+      ],
+      "特急九州横断特急": [
+        "#EF9A9A",
+        "#D32F2F"
+      ],
+      "特急指宿のたまて箱": [
+        "#CFD8DC",
+        "#263238"
+      ],
+      "特急３６ぷらす３": [
+        "#D4AF6A",
+        "#3E2723"
+      ],
+      "特急Ａ列車で行こう": [
+        "#E6C875",
+        "#8D6E00"
+      ]
+    }
+  }
+}

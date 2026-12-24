@@ -37,7 +37,7 @@ def _fetch_tdx(url):
 
 
 WIKIDATA = "https://query.wikidata.org/sparql"
-WD_HEADERS = {"User-Agent": "TRA_Visualization station-geo (https://github.com/ethanhung33/TRA_Visualization)"}
+WD_HEADERS = {"User-Agent": "Mozilla/5.0 (station coordinate lookup)"}
 
 
 _WD_CACHE = {}
@@ -52,7 +52,7 @@ def _wikidata(query):
 
 
 def _wikidata_fetch(query):
-    r = requests.get(WIKIDATA, params={"query": query, "format": "json"}, headers=WD_HEADERS, timeout=300)
+    r = requests.post(WIKIDATA, data={"query": query, "format": "json"}, headers=WD_HEADERS, timeout=300)
     r.raise_for_status()
     out = []
     for row in r.json()["results"]["bindings"]:
@@ -75,11 +75,14 @@ def _fetch_wikidata_japan(topology):
     同名車站很多（大久保、追分……），先定下唯一的，再讓同名的挑最靠近已定鄰站的那個，反覆到穩定。
     """
     cands = defaultdict(set)
-    for label, lon, lat in _wikidata("""
+    # 一次查全部類別會超過 Wikidata 的 60 秒上限（回應中途被截斷），故逐類別查
+    rows = []
+    for cls in ("Q55488", "Q55678", "Q1793804", "Q4663385", "Q928830", "Q2175765", "Q1339195"):
+        rows += _wikidata("""
         SELECT ?label ?coord WHERE {
-          VALUES ?cls { wd:Q55488 wd:Q55678 wd:Q1793804 wd:Q4663385 wd:Q928830 wd:Q2175765 wd:Q1339195 }
-          ?s wdt:P31 ?cls; wdt:P17 wd:Q17; wdt:P625 ?coord; rdfs:label ?label FILTER(lang(?label) = "ja")
-        }"""):
+          ?s wdt:P31 wd:%s; wdt:P17 wd:Q17; wdt:P625 ?coord; rdfs:label ?label FILTER(lang(?label) = "ja")
+        }""" % cls)
+    for label, lon, lat in rows:
         cands[_norm_ja(label)].add((lon, lat))
 
     names = {st["id"]: st["name"] for seg in topology["segments"] for st in seg["stations"]}

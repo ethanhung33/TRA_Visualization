@@ -41,7 +41,8 @@ from interpolate_passes import PassInterpolator   # noqa: E402
 BASE = "https://ekitan.com"
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
                          "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"}
-INTERVAL = 0.25          # 全線程共用的請求最小間隔（秒）
+INTERVAL = 0.6           # 全線程共用的請求最小間隔（秒）；0.25 連抓約三千頁後會被回 403
+COOLDOWNS = (60, 180, 600)   # 被 403/429 擋下時全體停等的秒數；用完仍被擋就中止（進度已存檔）
 DAYS = {"weekday": "0", "holiday": "2"}
 PUBLISHED_UNTIL = date(2027, 2, 28)     # JR 目前公布臨時列車的最後一天；公布下一季後更新
 HOLIDAYS_JSON = Path(__file__).resolve().parents[1] / "data/Japan/holidays.json"
@@ -78,29 +79,91 @@ _next = [0.0]
 FAILS = []
 
 
+class Blocked(RuntimeError):
+    """站方拒絕存取：不再送出請求，等一段時間後重跑（會接續）。"""
+
+
+_blocks = [0, 0.0]       # [連續被擋次數, 本次停等的結束時間]
+
+
+def _on_block():
+    """全線程一起停等；同一波被擋的其他線程不重複計次。"""
+    with _lock:
+        now = time.monotonic()
+        if now < _blocks[1]:
+            return
+        if _blocks[0] >= len(COOLDOWNS):
+            raise Blocked("駅探持續回 403/429，已中止；稍後重跑會接續進度")
+        wait = COOLDOWNS[_blocks[0]]
+        _blocks[0] += 1
+        _blocks[1] = _next[0] = now + wait
+        print(f"  ⏸️ 被站方限制，停等 {wait} 秒", flush=True)
+
+
 def get(url):
-    for attempt in range(4):
+    errors = 0
+    while errors < 4:
         with _lock:
             now = time.monotonic()
             slot = max(now, _next[0])
             _next[0] = slot + INTERVAL
         if slot > now:
             time.sleep(slot - now)
+        if time.monotonic() < _blocks[1]:      # 排隊期間別的線程被擋 → 重新排隊
+            continue
         try:
             r = SESSION.get(url, timeout=30)
-            if r.status_code == 200:
-                return r.text
-            if r.status_code in (403, 429, 503):
-                time.sleep(30 * (attempt + 1))
-                continue
-            if r.status_code >= 500:
-                time.sleep(3)
-                continue
-            break
-        except Exception:
+        except requests.RequestException:
+            errors += 1
             time.sleep(3)
+            continue
+        if r.status_code == 200:
+            _blocks[0] = 0
+            return r.text
+        if r.status_code in (403, 429):
+            _on_block()
+            continue
+        if r.status_code < 500:
+            break
+        errors += 1
+        time.sleep(3)
     FAILS.append(url)
     return None
+
+
+class PageCache:
+    """邊抓邊存的進度檔（*.partial.jsonl，不進 git）：中斷後三天內重跑直接沿用，完成後 done() 刪除。"""
+
+    def __init__(self, path):
+        self.path, self.data, self.lock = path, {}, threading.Lock()
+        if path.exists() and time.time() - path.stat().st_mtime > 3 * 86400:
+            path.unlink()
+        if path.exists():
+            for line in open(path, encoding="utf-8"):
+                try:
+                    key, value = json.loads(line)
+                except ValueError:                 # 空行，或中斷時寫到一半的最後一行
+                    continue
+                self.data[key] = value
+            print(f"↩️ 接續上次進度：已有 {len(self.data)} 頁", flush=True)
+        self.log = open(path, "a", encoding="utf-8")
+        self.log.write("\n")
+
+    def fetch(self, key, fn):
+        if key in self.data:
+            return self.data[key]
+        value = fn()
+        if value:
+            value = json.loads(json.dumps(value))   # 與接續時讀回的型別一致
+            with self.lock:
+                self.data[key] = value
+                self.log.write(json.dumps([key, value], ensure_ascii=False) + "\n")
+                self.log.flush()
+        return value
+
+    def done(self):
+        self.log.close()
+        self.path.unlink()
 
 
 def topo_names(json_dir):
@@ -188,6 +251,22 @@ def same_timeline(trains):
     for t in trains:
         groups[json.dumps(t["stops"], ensure_ascii=False)].append(t)
     return groups.values()
+
+
+def prune_labels(trains, names):
+    """labels 只留給途中變更種別、變更番号，或只列在部分車站（併結的一方）的車，其餘刪掉以免檔案過大。"""
+    by_no = defaultdict(set)
+    for t in trains:
+        by_no[(t["no"], json.dumps(t["stops"]))].update(t["labels"])
+    for group in same_timeline(trains):
+        kinds = {lab for t in group for lab in (t["type"], *t["labels"].values())}
+        if len(kinds) > 1 or len({t["no"] for t in group}) > 1:
+            continue
+        for t in group:
+            listed = by_no[(t["no"], json.dumps(t["stops"]))]
+            if all(str(d % 1440) in listed for n, _, d in t["stops"][:-1]
+                   if d is not None and clean_station_name(n) in names):
+                del t["labels"]
 
 
 def scan_dates(json_dir, LINES, names=None, workers=4, until=None,
@@ -331,8 +410,10 @@ def dated_days(raw, dated):
             same = next((m for m in merged if m[0]["stops"] == t["stops"]), None)
             if same:
                 same[1].update(run)
+                if t.get("labels"):
+                    same[0]["labels"] = {**same[0].get("labels", {}), **t["labels"]}
             else:
-                merged.append((t, set(run)))
+                merged.append((dict(t), set(run)))
         taken = set()
         for t, run in merged:
             run -= taken
@@ -341,8 +422,109 @@ def dated_days(raw, dated):
                 days = [d for d in dates if is_hol[d] == (day == "holiday")]
                 on, off = [d for d in days if d in run], [d for d in days if d not in run]
                 if on:
-                    op = ("daily", []) if not off else ("except", off) if len(off) < len(on) else ("irregular", on)
-                    out[day].append({**t, "key": t["tx"], "op": op, "run_dates": sorted(run)})
+                    out[day].append({**t, "key": t["tx"], "op": _op(on, days), "run_dates": sorted(run),
+                                     "on": on, "pool": days})
+    return out
+
+
+def _op(on, pool):
+    off = [d for d in pool if d not in set(on)]
+    return ("daily", []) if not off else ("except", off) if len(off) < len(on) else ("irregular", list(on))
+
+
+MIN_SHARED = 3           # 連續幾個站間時刻相同才算同一列車（複線並走偶爾會同分）
+
+
+def link_trains(trains, sub_types=()):
+    """途中變更番号／種別的車切段接成直通；併結的兩班只留主車全程，另一班留獨走段。
+
+    切點取自各站方向頁實際列出的番号與種別（labels）。sub_types：併結時當作附屬的種別標籤。
+    回傳給 convert() 的列車（ready＝處理好的停靠、links＝對方 key 與動作）。
+    """
+    rep, out = Counter(), []
+    for group in same_timeline(sorted(trains, key=lambda t: t["tx"])):
+        # 某些日子才換號的車：依「當天有哪幾個番号」把行駛日分開處理
+        sets = defaultdict(list)
+        for d in sorted({d for t in group for d in t.get("on", ())}):
+            sets[tuple(i for i, t in enumerate(group) if d in t["on"])].append(d)
+        variants = [[{**group[i], "on": ds, "op": _op(ds, group[i]["pool"])} for i in ids]
+                    for ids, ds in sets.items()] or [group]
+        for nv, g in enumerate(variants):
+            stops = to_stops(g[0]["stops"])
+            if len(stops) < 2:
+                continue
+            marks = []
+            for x in stops[:-1]:
+                k = str(x["dep"] % 1440)
+                hit = [(t["no"], label_of({**t, "type": t["labels"][k]})) for t in g if k in t.get("labels", {})]
+                marks.append(hit[0] if hit else None)
+            cuts, cur = [], None
+            for i, m in enumerate(marks):
+                if m and m != cur:
+                    cuts.append((m, i if cuts else 0))
+                    cur = m
+            if len({t["no"] for t in g}) > max(1, len({m[0] for m, _ in cuts})):
+                rep["有番号沒列在任何站（用單一番号）"] += 1
+            cuts = cuts or [((g[0]["no"], label_of(g[0])), 0)]
+            prev = None
+            for ((no, typ), a), z in zip(cuts, [c[1] for c in cuts[1:]] + [len(stops) - 1]):
+                t = {**g[0], "no": no, "label": typ, "key": f"{g[0]['tx']}#{nv}.{a}", "links": [],
+                     "ready": [dict(x) for x in stops[a:z + 1]]}
+                if prev:
+                    prev["links"].append((t["key"], stops[a]["sta"], "direct"))
+                    rep["途中變更番号/種別"] += 1
+                prev = t
+                out.append(t)
+
+    # 併結：連續多站時刻相同、只有一端分開的兩班
+    def shared_runs():
+        idx, pairs = defaultdict(list), defaultdict(list)
+        for t in out:
+            for i, (a, b) in enumerate(zip(t["ready"], t["ready"][1:])):
+                idx[(a["sta"], a["dep"], b["sta"], b["arr"])].append((t, i))
+        for v in idx.values():
+            for k, (a, i) in enumerate(v):
+                for b, j in v[k + 1:]:
+                    pairs[(a["key"], b["key"])].append((i, j, a, b))
+        for v in pairs.values():
+            v.sort(key=lambda x: x[0])
+            i, j, a, b = v[0]
+            na, nb = v[-1][0] - i + 1, v[-1][1] - j + 1
+            if len(v) >= MIN_SHARED and len(v) >= 0.8 * max(na, nb):   # 兩筆資料偶爾差一站，容許小缺口
+                yield a, b, i, j, na, nb
+
+    for a, b, i, j, na, nb in sorted(shared_runs(), key=lambda x: (-x[4], x[0]["key"], x[1]["key"])):
+        # 共用區間沒列在方向頁上的一方是附屬；其次看 sub_types；再來是停靠站少的
+        def weight(t, k, n):
+            lab = t.get("labels")
+            own = [str(x["dep"] % 1440) for x in t["ready"][k:k + n]]
+            return (not lab or any(d in lab for d in own), t["label"] not in sub_types, len(t["ready"]))
+        main, sub, k, n = (a, b, j, nb) if weight(a, i, na) >= weight(b, j, nb) else (b, a, i, na)
+        if sub.get("trimmed") or main.get("trimmed"):
+            continue
+        both = [d for d in sub.get("on", ()) if d in set(main.get("on", ()))]
+        if "on" in sub and not both:
+            continue
+        head, tail = k == 0, k + n == len(sub["ready"]) - 1
+        if head == tail:
+            rep[f"併結全程（不裁切）：{main['label']}＋{sub['label']}"] += 1
+            continue
+        rest = [d for d in sub.get("on", ()) if d not in set(both)]
+        if rest:                                   # 主車沒開的日子，附屬車自己跑全程
+            out.append({**sub, "key": sub["key"] + "+", "links": list(sub["links"]), "on": rest,
+                        "op": _op(rest, sub["pool"]), "ready": [dict(x) for x in sub["ready"]]})
+            sub["on"], sub["op"] = both, _op(both, sub["pool"])
+        if head:
+            sta, sub["ready"], act = sub["ready"][n]["sta"], sub["ready"][n:], "split"
+        else:
+            sta, sub["ready"], act = sub["ready"][k]["sta"], sub["ready"][:k + 1], "merge"
+            sub["links"] = []
+        sub["trimmed"] = True
+        main["links"].append((sub["key"], sta, act))
+        sub["links"].append((main["key"], sta, act))
+        rep[f"併結：{main['label']}＋{sub['label']}"] += 1
+    for k, n in rep.most_common():
+        print(f"  🔗 {k}：{n}")
     return out
 
 
@@ -369,6 +551,7 @@ def scrape(json_dir, LINES, argv=None, names=None, out_name="raw_timetable.json"
     if args.dates_only:
         return scan_dates(JSON_DIR, LINES, names, args.workers, raw_name=out_name, out_name=dates_name)
 
+    pages = PageCache(JSON_DIR / f"{out_name}.partial.jsonl")
     ls = []
     for lid in lines:
         d = direction_links(lid, names)
@@ -381,7 +564,7 @@ def scrape(json_dir, LINES, argv=None, names=None, out_name="raw_timetable.json"
     labels = {k: defaultdict(dict) for k in DAYS}      # day → tx → {發車分鐘: 種別}
     jobs = [(day, dw, p) for day, dw in DAYS.items() for p in ls]
     with ThreadPoolExecutor(args.workers) as ex:
-        futs = {ex.submit(train_labels, p, dw): day for day, dw, p in jobs}
+        futs = {ex.submit(pages.fetch, f"{p}?dw={dw}", lambda p=p, dw=dw: train_labels(p, dw)): day for day, dw, p in jobs}
         for i, f in enumerate(as_completed(futs), 1):
             day = futs[f]
             for u, dep, label in f.result():
@@ -398,10 +581,13 @@ def scrape(json_dir, LINES, argv=None, names=None, out_name="raw_timetable.json"
     tjobs = [(day, tx, u) for day in DAYS for tx, u in trains[day].items()]
 
     def work(day, tx, u):
-        html = get(BASE + u)
-        if not html:
+        def load():
+            html = get(BASE + u)
+            return parse_train(html) if html else None
+        t = pages.fetch(f"{day}|{tx}", load)
+        if not t:
             return day, None
-        t = parse_train(html)
+        t = dict(t)
         t["no"] = tx.split("-")[-1]
         t["tx"] = tx
         t["labels"] = {str(k): v for k, v in sorted(labels[day][tx].items())}
@@ -426,12 +612,8 @@ def scrape(json_dir, LINES, argv=None, names=None, out_name="raw_timetable.json"
                 if t and len(t["stops"]) >= 2:
                     out[day].append(t)
 
-    # labels 只對途中變更種別的車有用（同一時刻表的各 tx 合起來不只一種）→ 其餘刪掉以免檔案過大
     for trains_ in out.values():
-        for group in same_timeline(trains_):
-            if len({lab for t in group for lab in (t["type"], *t["labels"].values())}) == 1:
-                for t in group:
-                    del t["labels"]
+        prune_labels(trains_, names)
 
     total = sum(len(v) for v in out.values())
     print(f"✅ 取得 平日 {len(out['weekday'])} / 休日 {len(out['holiday'])}｜失敗 {len(FAILS)}")
@@ -442,6 +624,7 @@ def scrape(json_dir, LINES, argv=None, names=None, out_name="raw_timetable.json"
         print("⚠️ 失敗率 >3%，請檢查", FAILS[:5])
     with open(JSON_DIR / out_name, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False)
+    pages.done()
     print(f"📄 {JSON_DIR / out_name}")
     if dates_name:
         scan_dates(JSON_DIR, LINES, names, args.workers, raw_name=out_name, out_name=dates_name)
@@ -620,7 +803,7 @@ def other_segments(stops, name2id):
         for k, x in enumerate(block):
             s_list.append(x.get("_sid") or name2id.get(x["sta"]) or x["sta"])
             t_list.extend([x["arr"], x["dep"]])
-            v_list.append(0 if k == 0 else (3 if k == len(block) - 1 else 1))
+            v_list.append(2 if x.get("pass") else 0 if k == 0 else (3 if k == len(block) - 1 else 1))
         seg = {"id": f"other_{op}", "s": s_list, "t": t_list, "v": v_list,
                "is_other": True, "system_name": op}
         if op in CFG["other_paths"]:
@@ -672,7 +855,7 @@ def convert(raw, topo, name2id, seg_name2id, name2segs, seg_order, ip, report):
     for t in raw:
         if t["type"] in CFG["skip_types"]:
             continue
-        stops = to_stops(t["stops"])
+        stops = t["ready"] if "ready" in t else to_stops(t["stops"])
         if len(stops) < 2:
             continue
         key = t.get("key") or (t["no"], stops[0]["sta"], stops[0]["dep"])
@@ -690,7 +873,7 @@ def convert(raw, topo, name2id, seg_name2id, name2segs, seg_order, ip, report):
             for x, sid in zip(sub, s_list):
                 x["_sid"] = sid
             t_list = [v for x in sub for v in (x["arr"], x["dep"])]
-            v_list = [0 if k == 0 else (3 if k == len(sub) - 1 else 1) for k in range(len(sub))]
+            v_list = [2 if x.get("pass") else 0 if k == 0 else (3 if k == len(sub) - 1 else 1) for k, x in enumerate(sub)]
             segments.append({"id": seg_id, "s": s_list, "t": t_list, "v": v_list})
         covered = {id(x) for _, sub in runs for x in sub}
         for x in stops:
@@ -702,7 +885,11 @@ def convert(raw, topo, name2id, seg_name2id, name2segs, seg_order, ip, report):
         for x in stops:
             if x["sta"] not in name2id:
                 report["drop:" + x["sta"]] += 1
-        item = {"no": t["no"], "type": label_of(t), "segments": segments}
+        item = {"no": t["no"], "type": t.get("label") or label_of(t), "segments": segments}
+        if t.get("links"):
+            item["_links"] = t["links"]
+        if "ready" in t:
+            item["_key"] = key
         # 逐日掃描的系統（新幹線）直接給 (kind, dates)，其餘由「運転日」文字推得
         op, dates = t.get("op") or classify_operation(t.get("opday"))
         if op == "irregular" and dates:
@@ -793,8 +980,11 @@ def load_days(json_dir):
     return days
 
 
-def convert_system(json_dir):
-    """raw_timetable.json → timetable_weekday/holiday.json（先呼叫 configure()）。"""
+def convert_system(json_dir, link=False, sub_types=()):
+    """raw_timetable.json → timetable_weekday/holiday.json（先呼叫 configure()）。
+
+    link=True：處理途中變更番号與併結（link_trains），寫成 coupled_with。
+    """
     JSON_DIR = Path(json_dir)
     OUT_DIR = JSON_DIR / "timetable"
     topo = json.load(open(JSON_DIR / "topology.json", encoding="utf-8"))
@@ -803,6 +993,9 @@ def convert_system(json_dir):
     dated = json.load(open(dates_file, encoding="utf-8")) if dates_file.exists() else None
     if dated:
         raw = dated_days(raw, dated)
+    if link:
+        raw = {day: link_trains([t for t in ts if t["type"] not in CFG["skip_types"]], sub_types)
+               for day, ts in raw.items()}
     seg_name2id = {seg["id"]: {st["name"]: st["id"] for st in seg["stations"]}
                    for seg in topo["segments"]}
     name2id = {}
@@ -829,6 +1022,12 @@ def convert_system(json_dir):
         report["copied_" + b] += len(extra)
     for day, out in outs.items():
         uniquify(out)
+        no_of = {it.pop("_key"): it["no"] for it in out if "_key" in it}
+        for it in out:
+            links = [{"train_id": no_of[k], "station_id": name2id[sta], "action": act}
+                     for k, sta, act in it.pop("_links", ()) if k in no_of and sta in name2id]
+            if links:
+                it["coupled_with"] = links
         with open(OUT_DIR / fname[day], "w", encoding="utf-8") as f:
             json.dump(out, f, ensure_ascii=False)
         print(f"📄 {fname[day]}: {len(out)} 班（raw {len(raw[day])}，含另一檔補入的特定日車 "
