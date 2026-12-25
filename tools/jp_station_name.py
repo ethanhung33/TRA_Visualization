@@ -30,6 +30,8 @@ def clean_station_name(text):
     JR 東日本無任何站名內含「駅」字，故以「駅」切斷最安全。
     """
     t = unicodedata.normalize("NFKC", str(text)).strip()
+    if "(空港第2ビル)" in t:               # 駅探「成田空港(空港第２ビル)」≠ 終點的「成田空港」
+        return "空港第2ビル"
     t = re.sub(r"[(（〔【\[].*?[)）〕】\]]", "", t)
     t = re.sub(r"[†*※‡#]", "", t)
     t = t[:1] + t[1:].split("駅")[0]      # 福塩線「駅家」以「駅」開頭，首字不切

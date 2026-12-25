@@ -13,12 +13,9 @@ timetable.py — 東急電鉄 時刻表爬蟲（駅探 ekitan.com → json/raw_t
 """
 import argparse
 import json
-import re
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
-
-from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -34,42 +31,6 @@ LINES = {"13600": "東横線", "13200": "目黒線", "61000": "新横浜線", "1
 DETAIL = {"東横線", "目黒線", "新横浜線", "田園都市線", "大井町線"}
 METRO_NAMES = {"溝の口〔東急線〕": "溝の口"}       # 東京メトロ官網的寫法 → 拓樸站名
 SAMPLES = 3                  # 小線：每種（線、最後一個發車站、行先）抽查幾班
-
-
-def station_page(path, dw):
-    """站頁 → [[tx, 發車分鐘, 種別, 行先, 網址]]"""
-    html = ekitan.get(f"{ekitan.BASE}{path}?dw={dw}")
-    if not html:
-        return []
-    out = []
-    for a in BeautifulSoup(html, "html.parser").select("a[href*='/railway/train?']"):
-        li = a.find_parent("li")
-        h, m = re.search(r"departure=(\d{2})(\d{2})", a["href"]).groups()
-        out.append([re.search(r"tx=([^&]+)", a["href"])[1], int(h) * 60 + int(m),
-                    (li.get("data-tr-type") or "").strip(), (li.get("data-dest") or "").strip(), a["href"]])
-    return out
-
-
-def collect(pages, names):
-    """→ {day: {tx: {line, dest, url, deps: [(分, 站, 種別)]}}}"""
-    trains = {day: {} for day in ekitan.DAYS}
-    for lid, line in LINES.items():
-        paths = pages.fetch(f"line|{lid}", lambda: ekitan.named_direction_links(lid, names))
-        first = {}
-        for name, p in paths:
-            first.setdefault(name, p)
-        n = Counter()
-        for day, dw in ekitan.DAYS.items():
-            for name, p in first.items():
-                for tx, dep, typ, dest, url in pages.fetch(f"{p}|{dw}", lambda: station_page(p, dw)):
-                    t = trains[day].setdefault(f"{line}|{tx}", {"line": line, "dest": dest, "url": url, "deps": []})
-                    t["deps"].append((dep + 1440 if dep < 180 else dep, name, typ))
-                    n[day] += 1
-        print(f"  {line}：{len(first)} 站，發車 平日 {n['weekday']}／休日 {n['holiday']}", flush=True)
-    for ts in trains.values():
-        for t in ts.values():
-            t["deps"].sort()
-    return trains
 
 
 def match_through(day, trains):
@@ -98,7 +59,7 @@ def main():
     ap.add_argument("--stations-only", action="store_true")
     args = ap.parse_args()
     pages = ekitan.PageCache(JSON_DIR / "raw_timetable.json.partial.jsonl")
-    trains = collect(pages, ekitan.topo_names(JSON_DIR))
+    trains = ekitan.collect_lines(pages, LINES, ekitan.topo_names(JSON_DIR))
     known = {day: match_through(day, ts) for day, ts in trains.items()}
 
     # 要抓的列車頁

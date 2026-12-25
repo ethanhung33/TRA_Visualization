@@ -80,6 +80,11 @@
                             "id": "Tokyu",
                             "chinese_name": "東急電鐵",
                             "is_active": true
+                        },
+                        {
+                            "id": "Keisei",
+                            "chinese_name": "京成電鐵",
+                            "is_active": true
                         }
                     ]
                 },

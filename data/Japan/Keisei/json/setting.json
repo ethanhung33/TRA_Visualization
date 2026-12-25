@@ -1,0 +1,43 @@
+{
+  "system_id": "Keisei",
+  "system_name": "京成電鉄",
+
+  "data_fetch_strategy": "WEEKEND_FILE",
+
+  "calendar_type": "WEEKDAY_BITMAP",
+
+  "holiday_calendar": "data/Japan/holidays_yearend.json",
+
+  "time_stretch_ratio": 0.2,
+
+  "show_train_id": true,
+
+  "timezone_offset": 9,
+
+  "search_example": "京成上野~成田空港",
+
+  "view_presets": {
+    "main": {"name": "本線 (京成上野-成田空港)", "lines": ["main"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#4F8FE8", "#1359A8"]},
+    "skyaccess": {"name": "成田スカイアクセス線 (京成上野-成田空港)", "lines": [{"id": "main", "start": "京成上野", "end": "京成高砂"}, "skyaccess"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#FF9E40", "#E65100"]},
+    "oshiage_main": {"name": "押上線・本線 (押上-成田空港)", "lines": ["oshiage", {"id": "main", "start": "青砥", "end": "成田空港"}], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#5EC4F0", "#0A87BE"]},
+    "oshiage_skyaccess": {"name": "押上線・成田スカイアクセス線 (押上-成田空港)", "lines": ["oshiage", {"id": "main", "start": "青砥", "end": "京成高砂"}, "skyaccess"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#5EC4F0", "#0A87BE"]},
+    "higashi_narita": {"name": "東成田線 (京成佐倉-東成田)", "lines": [{"id": "main", "start": "京成佐倉", "end": "京成成田"}, "higashi_narita"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#B0BEC5", "#607D8B"]},
+    "chiba": {"name": "千葉線・千原線 (京成津田沼-ちはら台)", "lines": ["chiba", "chihara"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#FFB74D", "#EF6C00"]},
+    "matsudo": {"name": "松戸線 (松戸-京成津田沼)", "lines": ["matsudo"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#CE93D8", "#8E24AA"]},
+    "matsudo_chiba": {"name": "松戸線・千葉線 (松戸-千葉中央)", "lines": ["matsudo", "chiba"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#CE93D8", "#8E24AA"]},
+    "kanamachi": {"name": "金町線 (京成高砂-京成金町)", "lines": ["kanamachi"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#9CCC65", "#558B2F"]}
+  },
+
+  "train_color": {
+    "普通": ["#B0B0B0", "#969696"],
+    "快速": ["#5BD1C4", "#00796B"],
+    "通勤特急": ["#FFCA5F", "#EF6C00"],
+    "特急": ["#FF7B7B", "#C62828"],
+    "快速特急": ["#FF6E9C", "#AD1457"],
+    "アクセス特急": ["#FFA45C", "#E65100"],
+    "スカイライナー": ["#6FA8FF", "#1A4FB5"],
+    "モーニングライナー": ["#B98EFF", "#6A1B9A"],
+    "イブニングライナー": ["#D3A5FF", "#8E24AA"],
+    "臨時ライナー": ["#FFB3E6", "#B0268C"]
+  }
+}

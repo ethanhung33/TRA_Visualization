@@ -219,6 +219,49 @@ def train_labels(ls_path, dw):
     return out
 
 
+def station_page(path, dw):
+    """方向頁 → [[tx, 發車分鐘, 種別, 行先, 列車頁網址]]。一頁就含兩個方向，每站抓一頁即可。"""
+    html = get(f"{BASE}{path}?dw={dw}")
+    if not html:
+        return []
+    out = []
+    for a in BeautifulSoup(html, "html.parser").select("a[href*='/railway/train?']"):
+        li = a.find_parent("li")
+        h, m = re.search(r"departure=(\d{2})(\d{2})", a["href"]).groups()
+        out.append([re.search(r"tx=([^&]+)", a["href"])[1], int(h) * 60 + int(m),
+                    (li.get("data-tr-type") or "").strip(), (li.get("data-dest") or "").strip(), a["href"]])
+    return out
+
+
+def collect_lines(pages, lines, names):
+    """每條線每站一頁 × 平日/休日，以 tx 串出整班車的發車時刻（不必逐班抓列車頁）。
+
+    lines = {lineId: 線名}，只掃 names 內的站。
+    → {day: {"線名|tx": {line, dest, url, deps: [(分, 站, 種別)]}}}；3:00 以前算前一天深夜。
+    共用軌道的站頁會混入別家公司的車（成田スカイアクセス線的北総車），tx 開頭不是該線 lineId（去掉最後一碼）的不收。
+    """
+    trains = {day: {} for day in DAYS}
+    for lid, line in lines.items():
+        first = {}
+        for name, p in pages.fetch(f"line|{lid}", lambda: named_direction_links(lid, names)) or []:
+            first.setdefault(name, p)
+        n = Counter()
+        for day, dw in DAYS.items():
+            for name, p in first.items():
+                for tx, dep, typ, dest, url in pages.fetch(f"{p}|{dw}", lambda: station_page(p, dw)) or []:
+                    if not tx.startswith(lid[:-1]):
+                        n["別家"] += 1
+                        continue
+                    t = trains[day].setdefault(f"{line}|{tx}", {"line": line, "dest": dest, "url": url, "deps": []})
+                    t["deps"].append((dep + 1440 if dep < 180 else dep, name, typ))
+                    n[day] += 1
+        print(f"  {line}：{len(first)} 站，發車 平日 {n['weekday']}／休日 {n['holiday']}｜別家公司 {n['別家']}", flush=True)
+    for ts in trains.values():
+        for t in ts.values():
+            t["deps"].sort()
+    return trains
+
+
 TIME_RE = re.compile(r"(\d{1,2}):(\d{2})(着|発)")
 
 
