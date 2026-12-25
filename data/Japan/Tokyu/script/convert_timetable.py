@@ -27,6 +27,7 @@ except Exception:
     pass
 
 JSON_DIR = Path(__file__).parent.parent / "json"
+DAY_START = 180        # 3:00 前始發的車算前一天的深夜
 METRO_DIR = ROOT / "data/Japan/Tokyo_Metro/json"
 LINE_SEG = {"東横線": "toyoko", "目黒線": "meguro", "新横浜線": "shin_yokohama", "田園都市線": "denentoshi",
             "大井町線": "oimachi", "池上線": "ikegami", "多摩川線": "tamagawa", "世田谷線": "setagaya",
@@ -112,7 +113,7 @@ def with_terminal(trains, topo, problems):
     runs = defaultdict(list)
     for t in trains:
         if "stops" in t:
-            s = ekitan.to_stops(t["stops"])
+            s = ekitan.to_stops(t["stops"], DAY_START)
             for x, y in zip(s, s[1:]):
                 runs[x["sta"], y["sta"]].append(y["arr"] - x["dep"])
     for t in trains:
@@ -141,7 +142,7 @@ def main():
         # 同一班車的多筆紀錄 → 合併
         merged = {}
         for r in records:
-            stops = ekitan.to_stops(r["stops"])
+            stops = ekitan.to_stops(r["stops"], DAY_START)
             for s in stops:
                 s["sta"] = topo.own.get(s["sta"], s["sta"])
             key = tuple((s["sta"], s["dep"] % 1440) for s in stops[:-1] if s["sta"] in topo.id)

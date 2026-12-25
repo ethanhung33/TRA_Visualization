@@ -771,9 +771,14 @@ def classify_operation(opday):
     return "irregular", parse_dates(t)
 
 
-def to_stops(raw_stops):
-    """[[name, arr, dep]] → [{sta, arr, dep}]，補缺時刻並處理跨夜（+1440）。"""
-    out, prev, off = [], None, 0
+def to_stops(raw_stops, day_start=0):
+    """[[name, arr, dep]] → [{sta, arr, dep}]，補缺時刻並處理跨夜（+1440）。
+
+    day_start：始發時刻早於這一分鐘的車算前一天的深夜（終電後的車，如 180＝3:00）。
+    有真的在凌晨始發的車（JR 夜行臨時列車）的系統不要設。
+    """
+    first = next((d if d is not None else a for _, a, d in raw_stops if a is not None or d is not None), day_start)
+    out, prev, off = [], None, 1440 if first < day_start else 0
     for name, arr, dep in raw_stops:
         arr = dep if arr is None else arr
         dep = arr if dep is None else dep

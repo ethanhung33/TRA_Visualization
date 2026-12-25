@@ -33,4 +33,5 @@ py script/convert_timetable.py   # → timetable_weekday.json / timetable_holida
 - **スカイライナー通過高砂的時刻是推算的**（`add_takasago`）：不補這站的話，日暮里→空港第2ビル 會被當成走本線。
   不停青砥的車用停青砥的車的行駛分鐘推算。其他通過站依里程內插。
 - **直通他社**（`outward`）：押上→都営浅草線→（泉岳寺）→京急有連結；北総、芝山還沒收錄，收錄後在 `PATHS` 補路徑。
+- **0 點後始發的車**算前一天的深夜（`ekitan.to_stops(…, DAY_START)`），才能與都営對上（2418T）。
 - 年末年始（12/30〜1/3）行駛土休日班表 → `holidays_yearend.json`；大晦日的終夜運転沒有收錄。

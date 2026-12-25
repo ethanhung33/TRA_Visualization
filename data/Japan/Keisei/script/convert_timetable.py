@@ -28,6 +28,7 @@ except Exception:
     pass
 
 JSON_DIR = Path(__file__).parent.parent / "json"
+DAY_START = 180        # 3:00 前始發的車算前一天的深夜
 AIRPORT = {"空港第2ビル", "成田空港"}
 TAKASAGO, AOTO, NIPPORI = "京成高砂", "青砥", "日暮里"
 TOEI, KEIKYU, HOKUSO, SHIBAYAMA = "都営交通", "京急電鉄", "北総鉄道", "芝山鉄道"
@@ -56,7 +57,7 @@ def borrow_page(trains):
     at = defaultdict(list)
     for t in trains:
         if "stops" in t:
-            t["_have"] = {(s["sta"], s["dep"] % 1440) for s in ekitan.to_stops(t["stops"])}
+            t["_have"] = {(s["sta"], s["dep"] % 1440) for s in ekitan.to_stops(t["stops"], DAY_START)}
             for x in t["_have"]:
                 at[x].append(t)
     for t in trains:
@@ -85,7 +86,7 @@ def with_terminal(trains, topo, problems):
     runs = defaultdict(list)
     for t in trains:
         if "stops" in t:
-            s = ekitan.to_stops(t["stops"])
+            s = ekitan.to_stops(t["stops"], DAY_START)
             for x, y in zip(s, s[1:]):
                 runs[x["sta"], y["sta"]].append(y["arr"] - x["dep"])
     for t in trains:
@@ -211,7 +212,7 @@ def main():
     for day, records in raw.items():
         merged = {}
         for r in records:
-            stops = ekitan.to_stops(r["stops"])
+            stops = ekitan.to_stops(r["stops"], DAY_START)
             for s in stops:
                 s["sta"] = topo.own.get(s["sta"], s["sta"])
             key = tuple((s["sta"], s["dep"] % 1440) for s in stops)
