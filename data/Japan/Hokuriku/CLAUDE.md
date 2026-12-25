@@ -24,7 +24,7 @@ JR西日本（只取 七尾線・城端線・氷見線）、
 - `view_presets` 的 segment id 為 `成員目錄名/原 id`（如 `IR_Ishikawa/ir_ishikawa_line`）。
 - 日曆用組合系統自己的 `data_fetch_strategy`/`calendar_type`；各成員仍依**自己的** setting 決定讀哪個檔。
 
-## 合併規則（main.js）
+## 合併規則（core.js）
 
 1. 成員班表各自依日期過濾，segment id 加成員前綴、站 id 套 `station_links`。
 2. 成員的 is_other 段若整段都在組合拓樸的同一 segment 上 → 轉成一般段（JR 七尾線車的 IR 金沢–津幡）。

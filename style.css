@@ -1333,7 +1333,8 @@ body.light-mode .search-item.search-item-active {
 .network-entry-btn { border-color: #F9A825; }
 .network-map-modal:not(.network) .network-only,
 .network-map-modal.browse .draw-only,
-.network-map-modal.browse .network-map-actions { display: none; }
+.network-map-modal.browse .network-map-actions,
+.network-map-modal.picking .network-only { display: none; }
 .network-map-title-row { flex-wrap: wrap; }
 .network-map-modal.browse #network-map-summary { max-height: 30dvh; overflow-y: auto; }
 .network-lines { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
@@ -1386,7 +1387,8 @@ body.light-mode .search-item-transfer:hover { background-color: #F9A825; color: 
     font-family: 'GlowSans', 'Segoe UI', sans-serif;
     overflow: hidden;
 }
-.transfer-box h2 { margin: 0; padding: 14px 48px 10px 20px; font-size: 20px; letter-spacing: 1px; }
+.transfer-title-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 48px 10px 20px; }
+.transfer-box h2 { margin: 0; font-size: 20px; letter-spacing: 1px; }
 .transfer-form {
     display: flex;
     flex-direction: column;
@@ -1491,6 +1493,7 @@ body.light-mode .transfer-box input, body.light-mode .transfer-box select { colo
 .transfer-detail { padding: 4px 14px 14px; font-size: 14px; line-height: 1.7; }
 .transfer-stop { font-size: 16px; }
 .transfer-time { display: inline-block; width: 58px; }
+.transfer-day-label { margin: 6px 0 2px; color: #F9A825; font-size: 13px; font-weight: bold; }
 .transfer-ride { margin: 2px 0 2px 22px; padding: 4px 0 4px 32px; border-left: 4px solid; }
 .transfer-wait { margin: 4px 0 4px 58px; color: var(--panel-text-sub); font-size: 13px; }
 .transfer-box .transfer-show { display: block; margin: 12px 0 0 auto; background-color: #F9A825; border-color: #F9A825; color: #111111; font-weight: bold; }

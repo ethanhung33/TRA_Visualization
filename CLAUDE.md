@@ -75,7 +75,7 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 **`map_style: "rail"`**（topology segment 或組合成員，選用）：路網圖上畫成黑白相間的鐵路符號。
 **國定假日**：`setting.json` 的 `holiday_calendar`（如 `data/Japan/holidays.json`）列出的日期讀休日檔。年末年始跑土休日班表的公司用 `holidays_yearend.json`。
 **行駛日**：`dates`／`exclude_dates` 只在 `calendar_type: WEEKDAY_BITMAP` 生效，`WEEKEND_SELECT` 會忽略。
-**快取**：`index.html` 以 `main.js?v=…`、`style.css?v=…` 引用；改了 `main.js`/`style.css` 要一併換版本號，
+**快取**：`index.html` 以 `core.js?v=…`、`main.js?v=…`、`style.css?v=…` 引用；改了哪個就換哪個的版本號（改 `transfer_worker.js` 則換 `core.js` 的，worker 沿用它），
 否則瀏覽器（GitHub Pages `max-age=600`、手機更久）會用舊檔配新資料（曾造成組合系統新幹線全變白色）。
 **組合系統路網圖**：`py tools/compose_topology.py Japan/Hokuriku` 產生合併拓樸（只給離線工具用，前端不讀），
 再跑 `build_station_geo.py`；示意圖版面手寫在該目錄 `schematic_spec.json`。
@@ -87,12 +87,18 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 不存檔。與北陸那種固定組合的差別是 `prefix_ids: true`（站 id 加系統前綴，`station_links` 只連路徑上換公司的同名站）。
 **跨公司直通車合併**（`mergeComposedTrains`）：先比車次＋同站同時刻；車次不同的（近鉄↔阪神↔山陽）由 `joinByForeignStops` 以他社區間的停靠時刻配對，
 所以轉換腳本的 is_other 段要有 `system_path` 與正確的站名、時刻。
+**全國轉乘查詢**（`TransferUI.openNation` → `transfer_worker.js`）：站 id 與全國路網圖相同（「系統目錄名/原 id」）。`systemsBetween` 以里程挑出沿途可能用到的公司，
+worker 只載入那些、用 `prefix_ids` 組合成一份班表再查；符合時間條件的方案不到 3 個就接上隔天（查抵達則前一天）的班表，最多 3 天，時刻以查詢當天 0:00 起算、可為負或超過 1440。
+方案在運行圖上一天一張，由 `NetworkMap.composeAlong` 組出沿途公司的臨時系統（`start_date` 指定日期、`network_country` 讓側欄的轉乘查詢改查全國）。
+`network_spec.json` 的 `transfer_filters` 定義可排除的車種大類，新系統若有需要特急券的車種要補進去。
 **`gap`**（view preset 的 lines 元素，km，選用）：與前一段之間留白，換到不同名的車站時兩個站名才都印得出來。
 **共用工具**：`tools/ekitan.py`（駅探爬蟲＋轉換，日本線）、`tools/wiki_topology.py`（單線系統的維基拓樸）、`tools/opday.py`（「運転日」文字 → 實際行駛日）。
 
-### 前端層（`main.js`，單檔 ~5400 行）
+### 前端層（`core.js`＋`main.js`＋`transfer_worker.js`）
 
-整個前端為單一 `main.js`，主要區塊：
+- `core.js`：不碰畫面的共用邏輯（讀班表 `fetchSystemDay`、組合系統合併、時刻整理、`TransferSearch`）。用到的 `topology`、`settings`、`timetable`、`holidaySet` 由載入它的一方宣告；不可使用 `document`/`window`，因為 worker 也載入同一份。
+- `transfer_worker.js`：全國轉乘查詢的背景程式，見下方「全國轉乘查詢」。
+- `main.js`：其餘全部，主要區塊：
 
 | 區塊 | 功能 |
 |------|------|
@@ -106,8 +112,8 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 | 搜尋系統 | 關鍵字搜尋列車與車站、SearchHistoryManager |
 | 底部面板 | 選取列車/車站後的詳細資訊面板 |
 | `NetworkMap` | 路網圖選線：拖出的車站路徑 → `{id, from, to}` 索引切片 → 動態 preset `__custom_path` → `handleRouteSwitch`。`openNetwork()` 是全國路網圖（瀏覽：點站列出路線、點路線開啟該系統；選線：可跨公司） |
-| `TransferSearch` | 轉乘搜尋演算法：從迄站反向 profile Connection Scan，得到全天各轉乘次數（不限時最多算到 20 次）的最佳方案；`coupled_with` 視為不必下車，`map_transfers` 相連的站可步行轉乘，略過 `is_other` 段 |
-| `TransferUI` | 轉乘查詢視窗；「在運行圖顯示」共用 `__custom_path` preset，並由 `redrawAll` 呼叫 `drawOverlay()` 標出搭乘區間與轉乘點 |
+| `TransferSearch`（core.js） | 轉乘搜尋演算法（狀態存在數值陣列，全日本約 60 萬個區間也只要約 0.5 秒）：從迄站反向 profile Connection Scan，得到全天各轉乘次數（不限時最多算到 20 次）的最佳方案；`coupled_with` 視為不必下車，`map_transfers` 相連的站可步行轉乘，略過 `is_other` 段 |
+| `TransferUI` | 轉乘查詢視窗，單一系統與全國（`nation`）共用；「在運行圖顯示」共用 `__custom_path` preset，並由 `redrawAll` 呼叫 `drawOverlay()` 標出搭乘區間與轉乘點 |
 | `StopPattern` | 停站圖：由當天時刻表統計目前視圖各車種的停靠比例，畫成車種×車站的對照圖 |
 
 ### 時刻表 JSON 格式

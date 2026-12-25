@@ -21,7 +21,8 @@
             "chinese_name": "日本",
             "network": {
                 "name": "全日本路網圖",
-                "path": "data/Japan/network.json"
+                "path": "data/Japan/network.json",
+                "scope": "全日本"
             },
             "groups": [
                 {

@@ -49,7 +49,9 @@ def start_server(root, port=0):
             pass
 
     handler = functools.partial(QuietHandler, directory=str(root))
-    httpd = socketserver.TCPServer(("127.0.0.1", port), handler)
+    # 多執行緒：瀏覽器會預先開空連線，單執行緒會被它卡住
+    httpd = socketserver.ThreadingTCPServer(("127.0.0.1", port), handler)
+    httpd.daemon_threads = True
     actual_port = httpd.server_address[1]
     th = threading.Thread(target=httpd.serve_forever, daemon=True)
     th.start()

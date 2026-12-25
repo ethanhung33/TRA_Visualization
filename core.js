@@ -1,0 +1,999 @@
+// ==========================================
+// 不碰畫面的共用邏輯：讀班表、組合系統合併、轉乘搜尋
+//   index.html 在 main.js 之前載入；transfer_worker.js 以 importScripts 載入同一份。
+//   這裡用到的 topology / settings / timetable / holidaySet 由載入它的一方宣告，不可碰 document。
+// ==========================================
+
+// 抓單一系統某天的原始班表（已依日期過濾 irregular / exclude_dates / 有效期間，未做縫合）。
+// 回傳 { today, yest }：yest 為前一天的檔（抓不到為 null），供跨夜殘影使用。
+// withYest = false：不需要前一天的跨夜車時省下一次讀取與解析
+async function fetchSystemDay(sysPath, sset, dateOrType, holidays = holidaySet, withYest = true) {
+        let dirc_path = sysPath + "json/"; 
+        let todayFileUrl = '';
+        let yestFileUrl = '';
+
+        let targetDateStr = ""; 
+        let targetYestStr = "";
+
+        // ------------------------------------------
+        // 0. 根據策略，決定「今天」與「昨天」的檔案路徑
+        // ------------------------------------------
+        if (sset.data_fetch_strategy === "SINGLE_FILE") {
+            // 🚃 情境 4 (觀光單一班表，如嵐山小火車)：全年共用一份 timetable_all.json
+            // 由 available_dates.json 限定可選營運日（公休日於月曆中反灰）。
+            targetDateStr = dateOrType;
+            todayFileUrl = `${dirc_path}timetable/timetable_all.json`;
+            yestFileUrl = todayFileUrl; // 同一份；無跨夜車故殘影自然為空
+        } else if (sset.data_fetch_strategy === "DAILY_FILE") {
+            // 🚄 情境 2 (台鐵/高鐵)：每日獨立檔案
+            targetDateStr = dateOrType;
+            let formattedDate = dateOrType.replace(/-/g, '');
+            todayFileUrl = `${dirc_path}timetable/timetable_${formattedDate}.json`;
+
+            let yestObj = new Date(dateOrType);
+            yestObj.setDate(yestObj.getDate() - 1); 
+            targetYestStr = `${yestObj.getFullYear()}-${String(yestObj.getMonth() + 1).padStart(2, '0')}-${String(yestObj.getDate()).padStart(2, '0')}`;
+            yestFileUrl = `${dirc_path}timetable/timetable_${targetYestStr.replace(/-/g, '')}.json`;
+            
+        } else if (sset.data_fetch_strategy === "WEEKEND_FILE") {
+            // 情境 1 & 3 都是讀取平假日檔案，但來源參數不同
+            
+            let todayType = "";
+            let yestType = "";
+
+            if (sset.calendar_type === "WEEKDAY_BITMAP") {
+                // 🚅 情境 3 (新幹線)：用日期推算平假日
+                targetDateStr = dateOrType;
+                let todayObj = new Date(dateOrType);
+                // 國定假日（sset.holiday_calendar 指定的清單）也讀休日檔
+                const isHoliday = (d, s) => d.getDay() === 0 || d.getDay() === 6 || holidays.has(s);
+                let isTodayWeekend = isHoliday(todayObj, targetDateStr);
+                todayType = isTodayWeekend ? 'holiday' : 'weekday';
+
+                let yestObj = new Date(todayObj);
+                yestObj.setDate(yestObj.getDate() - 1);
+                targetYestStr = `${yestObj.getFullYear()}-${String(yestObj.getMonth() + 1).padStart(2, '0')}-${String(yestObj.getDate()).padStart(2, '0')}`;
+                let isYestWeekend = isHoliday(yestObj, targetYestStr);
+                yestType = isYestWeekend ? 'holiday' : 'weekday';
+
+            } else {
+                // 🚃 情境 1 (私鐵)：直接傳入 weekday 或 holiday
+                todayType = dateOrType;
+                yestType = dateOrType; // 私鐵殘影借用同一份推算
+            }
+
+            todayFileUrl = `${dirc_path}timetable/timetable_${todayType}.json`;
+            yestFileUrl = `${dirc_path}timetable/timetable_${yestType}.json`;
+        }
+
+    const sameFile = yestFileUrl === todayFileUrl;
+    const yestResPromise = sameFile || !withYest ? null : fetch(yestFileUrl, { cache: 'no-cache' }).catch(() => null);
+    const timeRes = await fetch(todayFileUrl, { cache: 'no-cache' });
+    if (!timeRes.ok) throw new Error(`找不到檔案: ${todayFileUrl}`);
+    const todayText = await timeRes.text();
+
+    // WEEKEND_FILE / SINGLE_FILE + WEEKDAY_BITMAP：依實際日期過濾不開的車
+    const dayFilter = (dateStr) => (train) => {
+        if (train.operation === "irregular") {
+            return Array.isArray(train.dates) && train.dates.includes(dateStr);
+        }
+        if (Array.isArray(train.exclude_dates) && train.exclude_dates.includes(dateStr)) return false;
+        if (train.valid_from && dateStr < train.valid_from) return false;
+        if (train.valid_until && dateStr > train.valid_until) return false;
+        return true;
+    };
+    const useFilter = sset.calendar_type === "WEEKDAY_BITMAP" &&
+        (sset.data_fetch_strategy === "WEEKEND_FILE" || sset.data_fetch_strategy === "SINGLE_FILE");
+
+    let today = JSON.parse(todayText);
+    if (useFilter) today = today.filter(dayFilter(targetDateStr));
+
+    let yest = null;
+    if (withYest) try {
+        if (sameFile) {
+            yest = JSON.parse(todayText);   // 重新解析一份乾淨的
+        } else {
+            const yestRes = await yestResPromise;
+            if (yestRes && yestRes.ok) yest = await yestRes.json();
+        }
+        if (yest && useFilter) yest = yest.filter(dayFilter(targetYestStr));
+    } catch (e) {
+        yest = null;
+    }
+    return { today, yest };
+}
+
+// ==========================================
+// 🧩 組合系統（settings.compose）：把多個營運商系統拼成一張運行圖
+//   setting.json：
+//     "compose": [{"path": "data/Japan/IR_Ishikawa/"},
+//                 {"path": "data/Japan/JR_West/", "segments": ["nanao_line"]}],
+//     "station_links": {"JRW_Nanao_1": "IR_016", ...}   // 成員站 id → 合併後的站 id
+//   - segment id 加上成員前綴「成員目錄名/原 id」（view_presets 以此引用）
+//   - 不在 segments 白名單內的段改成 is_other（只列在底部面板）
+//   - 同一班直通車在兩邊各有一份（各自把對方區間當 is_other）→ 以「車次＋同站同時刻」合併；
+//     兩邊車次不同的（近鉄↔阪神）則看他社區間裡有沒有兩站以上的時刻對得上
+//   - prefix_ids：站 id 加前綴「成員目錄名/原 id」（不同公司的站碼會重複），station_links 也用加了前綴的 id。
+//     全國路網圖選線臨時產生的組合用這個模式（NetworkMap.applyNetworkPath）
+// ==========================================
+let composeMembers = [];
+
+async function setupComposite(cset) {
+    composeMembers = [];
+    const links = cset.station_links || {};
+    const segments = [];
+    const holidayFiles = new Map();
+    const getHolidays = (url) => {
+        if (!holidayFiles.has(url)) holidayFiles.set(url, fetch(url, { cache: 'no-cache' })
+            .then(async r => new Set(r.ok ? await r.json() : [])).catch(() => new Set()));
+        return holidayFiles.get(url);
+    };
+    const loaded = await Promise.all(cset.compose.map(async c => {
+        const path = c.path.endsWith('/') ? c.path : c.path + '/';
+        const [mset, mtopo] = await Promise.all(['setting', 'topology'].map(async f =>
+            (await fetch(`${path}json/${f}.json`, { cache: 'no-cache' })).json()));
+        // 成員要用自己的假日清單：近鉄、南海年末年始跑土休日班表，新幹線則不分假日檔
+        const holidays = mset.calendar_type !== 'WEEKDAY_BITMAP' ? holidaySet
+            : mset.holiday_calendar ? await getHolidays(mset.holiday_calendar) : new Set();
+        return { c, path, mset, mtopo, holidays };
+    }));
+    // compose_main（選用）：組合自己沒寫的顯示設定，沿用這個成員的
+    const main = loaded.find(x => x.c.path === cset.compose_main);
+    if (main) for (const k of ['time_stretch_ratio', 'timezone_offset']) {
+        if (cset[k] === undefined && main.mset[k] !== undefined) cset[k] = main.mset[k];
+    }
+    const taken = new Set(Object.values(cset.train_color || {}).flatMap(g => Object.keys(g)));
+    for (const { c, path, mset, mtopo, holidays } of loaded) {
+        const key = path.split('/').filter(Boolean).pop();
+        const names = new Map(mtopo.segments.flatMap(seg => seg.stations.map(st => [st.id, st.name])));
+        // 成員的站 id → 組合後的站 id（不在成員拓樸的他社站名維持原樣）
+        const prefixed = new Map();     // 先組好，同一站的字串全部班次共用
+        if (cset.prefix_ids) names.forEach((_, id) => prefixed.set(id, links[`${key}/${id}`] || `${key}/${id}`));
+        const sid = cset.prefix_ids ? (id) => prefixed.get(id) || id : (id) => links[id] || id;
+        // segments 白名單：字串＝整段；{id, start, end}＝只取該區間（站名），區間外當 is_other
+        const keep = c.segments ? new Map(c.segments.map(x => typeof x === 'string' ? [x, null] : [x.id, x])) : null;
+        const trim = {};    // 原 segment id → 區間內的原站 id 集合
+        for (const seg of mtopo.segments) {
+            if (keep && !keep.has(seg.id)) continue;
+            let stations = seg.stations;
+            const tr = keep && keep.get(seg.id);
+            if (tr) {
+                const names = stations.map(st => st.name);
+                const i = names.indexOf(tr.start), j = names.indexOf(tr.end);
+                if (i >= 0 && j >= 0) {
+                    stations = stations.slice(Math.min(i, j), Math.max(i, j) + 1);
+                    trim[seg.id] = new Set(stations.map(st => st.id));
+                }
+            }
+            segments.push({
+                ...seg,
+                id: `${key}/${seg.id}`,
+                stations: stations.map(st => ({ ...st, id: sid(st.id) })),
+                ...(c.map_style ? { map_style: c.map_style } : {}),
+                ...(c.map_color ? { map_color: c.map_color } : {}),
+            });
+        }
+        composeMembers.push({ key, path, settings: mset, keep, trim, holidays, names, sid, prefixed: !!cset.prefix_ids, name: mset.system_name || key });
+
+        // 車種顏色：組合系統沒寫的種別沿用成員的設定
+        //   組合一律用分組格式；扁平格式的成員（如新幹線系統）整組放在以成員名稱命名的分組下
+        if (mset.train_color) {
+            cset.train_color = cset.train_color || {};
+            const flat = Object.values(mset.train_color).some(Array.isArray);
+            const groups = flat ? { [mset.system_name || key]: mset.train_color } : mset.train_color;
+            // compose 成員的 line_width：該成員所有車種加粗（顏色陣列第三個值＝線寬，見 drawTrains）
+            const widen = (arr) => c.line_width ? [arr[0], arr[1], c.line_width] : arr;
+            for (const [g, v] of Object.entries(groups)) {
+                // 別的成員已經有的種別（各家私鐵都有「普通」）不重複列，否則同一車種會有兩個按鈕
+                const w = Object.fromEntries(Object.entries(v).filter(([k]) => !taken.has(k)).map(([k, arr]) => [k, widen(arr)]));
+                if (!Object.keys(w).length) continue;
+                Object.keys(w).forEach(k => taken.add(k));
+                cset.train_color[g] = { ...w, ...(cset.train_color[g] || {}) };
+            }
+        }
+    }
+    return { operator_id: cset.system_id, segments };
+}
+
+// 組合拓樸的「站名 → 所在段」索引：用來把成員的 is_other 段（他社區間）轉回可畫的段
+function buildComposeIndex() {
+    const idx = [];
+    topology.segments.forEach(seg => {
+        const byName = new Map(seg.stations.map(st => [st.name, st.id]));
+        const ids = new Set(seg.stations.map(st => st.id));
+        idx.push({ id: seg.id, byName, ids });
+    });
+    return idx;
+}
+
+function adaptMemberTrains(trains, m, links, cidx, stationName) {
+    const out = [];
+    const nameOf = (sid) => stationName.get(sid) || m.names.get(m.prefixed ? sid.slice(m.key.length + 1) : sid) || sid;
+    // 不在組合拓樸裡的站改用站名，面板才不會印出站碼
+    const readable = (sid) => (stationName.has(sid) ? sid : nameOf(sid));
+    for (const train of trains) {
+        let own = 0;
+        // 截取區間的段：切成區間內（可畫）與區間外（is_other）幾塊，交界站兩邊都保留
+        if (Object.keys(m.trim || {}).length) {
+            train.segments = (train.segments || []).flatMap(seg => {
+                const set = !seg.is_other && m.trim[seg.id];
+                if (!set) return [seg];
+                const pieces = [];
+                let i = 0;
+                while (i < seg.s.length) {
+                    const inside = set.has(seg.s[i]);
+                    let j = i;
+                    while (j + 1 < seg.s.length && set.has(seg.s[j + 1]) === inside) j++;
+                    const lo = inside ? i : Math.max(0, i - 1);
+                    const hi = inside ? j : Math.min(seg.s.length - 1, j + 1);
+                    if (hi > lo) {
+                        const piece = { ...seg, s: seg.s.slice(lo, hi + 1), t: seg.t.slice(2 * lo, 2 * hi + 2),
+                                        v: (seg.v || []).slice(lo, hi + 1) };
+                        if (!inside) Object.assign(piece, { is_other: true, system_name: m.name, system_path: m.path });
+                        pieces.push(piece);
+                    }
+                    i = j + 1;
+                }
+                return pieces;
+            });
+        }
+        for (const seg of train.segments || []) {
+            seg.s = seg.s.map(m.sid);
+            if (seg.is_other) {
+                seg._foreign = seg.system_path || true;   // 真正的他社區間（直通車配對用），有別於下面白名單外的自家路段
+                // 他社區間若整段都在組合拓樸的同一個 segment 上（如 JR 七尾線車的 IR 金沢–津幡），
+                // 在組合視圖裡就能畫 → 轉成一般段
+                const names = seg.s.map(nameOf);
+                const hit = cidx.find(c => names.every(n => c.byName.has(n)));
+                if (hit && names.length >= 2) {
+                    seg.id = hit.id;
+                    seg.s = names.map(n => hit.byName.get(n));
+                    delete seg.is_other; delete seg.system_name; delete seg.system_path;
+                    seg._converted = true;
+                    own++;
+                } else seg.s = seg.s.map(readable);
+                continue;
+            }
+            if (m.keep && !m.keep.has(seg.id)) {
+                seg.is_other = true;            // 白名單外的本系統段：只在面板列出
+                seg.system_name = m.name;
+                seg.system_path = m.path;
+                seg.s = seg.s.map(readable);
+                continue;
+            }
+            if (!seg._converted) seg.id = `${m.key}/${seg.id}`;
+            own++;
+        }
+        if (!own) continue;
+        if (m.prefixed) {
+            // 主鍵加成員名才不會跨公司重複；不顯示車次的公司（車次是自編的）讓「|」之前留空
+            const no = (x) => `${m.settings.show_train_id === false ? '|' : ''}${x}|${m.key}`;
+            train.no = no(train.no);
+            (train.coupled_with || []).forEach(c => {
+                c.train_id = no(c.train_id);
+                if (c.station_id !== undefined) c.station_id = m.sid(c.station_id);
+            });
+        } else if (Array.isArray(train.coupled_with)) delete train.coupled_with;   // 跨成員主鍵已變，配對失效
+        train._member = m.key;
+        out.push(train);
+    }
+    return out;
+}
+
+function mergeComposedTrains(lists, stationName) {
+    const nameOf = (sid) => stationName.get(sid) || sid;
+    // 每班車的 (站名 → 時刻) 指紋，含 is_other 段
+    const stamps = (train) => {
+        const m = new Map();
+        for (const seg of train.segments) {
+            seg.s.forEach((sid, i) => {
+                const tt = seg.t[2 * i + 1] ?? seg.t[2 * i];
+                if (typeof tt === 'number') m.set(nameOf(sid), tt);
+            });
+        }
+        return m;
+    };
+    const groups = new Map();
+    const items = [];
+    for (const list of lists) {
+        for (const train of list) {
+            const base = String(train.no).split('|')[0] || train.no;
+            if (!groups.has(base)) groups.set(base, []);
+            const it = { train, st: stamps(train) };
+            items.push(it);
+            groups.get(base).push(it);
+        }
+    }
+    const clusters = [];
+    for (const items of groups.values()) {
+        const start = clusters.length;
+        for (const it of items) {
+            const hit = clusters.slice(start).find(cl => cl.some(o => o.train._member !== it.train._member &&
+                [...it.st].some(([n, tt]) => o.st.has(n) && Math.abs(o.st.get(n) - tt) <= 1)));
+            if (hit) hit.push(it); else clusters.push([it]);
+        }
+    }
+    joinByForeignStops(items, clusters, nameOf);
+
+    const out = [];
+    const alias = new Map();   // 被併掉的主鍵 → 留下的主鍵
+    {
+        for (const cl of clusters) {
+            if (cl.length === 1) { out.push(cl[0].train); continue; }
+            const base = cl[0].train;
+            cl.slice(1).forEach(o => alias.set(String(o.train.no), String(base.no)));
+            const couples = cl.flatMap(o => o.train.coupled_with || []);
+            if (couples.length) base.coupled_with = couples;
+            // 同一區間兩個成員各有一份（一份是自己的段、一份是對方 is_other 轉來的）→ 只留站較完整者
+            const ownSegs = [];
+            cl.flatMap(o => o.train.segments.filter(s => !s.is_other))
+                .sort((a, b) => b.s.length - a.s.length)
+                .forEach(s => {
+                    // 不比 segment id：同一段鐵軌可能在兩個成員各有一份拓樸（七尾–和倉温泉 在
+                    // JR 七尾線與のと鉄道都有），站已被涵蓋就是重複
+                    const dup = ownSegs.some(k => s.s.every(x => k.s.includes(x)));
+                    if (!dup) ownSegs.push(s);
+                });
+            const covered = new Set(ownSegs.flatMap(s => s.s.map(nameOf)));
+            const others = [];
+            // 他社區間只留還沒有任何成員畫出的部分（兩端各保留一站當交界）；
+            // 自家被略過的路段比對方記的他社區間詳細，優先採用
+            // 他社區間的那家若有自己的一筆，以它為準（站名寫法可能不同，如 瓢箪山／瓢簞山）
+            const inCluster = (path) => typeof path === 'string' && cl.some(o => path.endsWith(`/${o.train._member}/`));
+            cl.flatMap(o => o.train.segments.filter(s => s.is_other && !inCluster(s._foreign)))
+                .sort((a, b) => !!a._foreign - !!b._foreign || b.s.length - a.s.length)
+                .forEach(s => {
+                    const todo = s.s.map(sid => !covered.has(nameOf(sid)));
+                    for (let i = 0; i < todo.length; i++) {
+                        if (!todo[i]) continue;
+                        let j = i;
+                        while (todo[j + 1]) j++;
+                        const lo = Math.max(i - 1, 0), hi = Math.min(j + 1, todo.length - 1);
+                        others.push(hi - lo + 1 === todo.length ? s : { ...s, s: s.s.slice(lo, hi + 1),
+                            t: s.t.slice(2 * lo, 2 * hi + 2), v: (s.v || []).slice(lo, hi + 1) });
+                        i = j;
+                    }
+                    s.s.forEach(sid => covered.add(nameOf(sid)));
+                });
+            // 依首站時刻排序，讓 stitchTrainSegments 能把相鄰段接起來
+            const first = (s) => s.t.find(x => typeof x === 'number') ?? 0;
+            base.segments = [...ownSegs, ...others].sort((a, b) => first(a) - first(b));
+            out.push(base);
+        }
+    }
+    // 直通／併結的對象可能已併入別班，或不在這張圖裡
+    const alive = new Set(out.map(t => String(t.no)));
+    for (const train of out) {
+        if (!train.coupled_with) continue;
+        train.coupled_with.forEach(c => { c.train_id = alias.get(String(c.train_id)) || c.train_id; });
+        train.coupled_with = train.coupled_with.filter(c => String(c.train_id) !== String(train.no) && alive.has(String(c.train_id)));
+        if (!train.coupled_with.length) delete train.coupled_with;
+    }
+    // 不同成員的不同車可能同號 → 主鍵加成員名區分（顯示端只取 | 之前）
+    const seen = new Set();
+    for (const train of out) {
+        if (seen.has(String(train.no))) train.no = `${train.no}|${train._member}`;
+        seen.add(String(train.no));
+    }
+    return out;
+}
+
+// 直通車在兩家公司車次不同時（近鉄 1-10002 ＝ 阪神 KY…），以他社區間的停靠時刻配對：
+// 該區間在對方班表裡有兩站以上、且過半的站時刻相同（±1 分）的車就是同一班，取對得上最多站的那班
+function joinByForeignStops(items, clusters, nameOf) {
+    const clusterOf = new Map();
+    clusters.forEach(cl => cl.forEach(it => clusterOf.set(it, cl)));
+    const eachStop = (it, foreign, fn) => it.train.segments.forEach(seg => {
+        if (foreign !== !!seg._foreign) return;
+        seg.s.forEach((sid, i) => {
+            if (seg.v && seg.v[i] === 2) return;
+            const tt = seg.t[2 * i + 1] ?? seg.t[2 * i];
+            if (typeof tt === 'number') fn(nameOf(sid), Math.round(tt), seg._foreign);
+        });
+    });
+    const wanted = new Set();  // 他社區間提到的站名；其他站不必建索引
+    items.forEach(it => eachStop(it, true, (n) => wanted.add(n)));
+    const at = new Map();      // 「站名|分」→ 停靠的車（只收自己公司的區間）
+    items.forEach(it => eachStop(it, false, (n, tt) => {
+        if (!wanted.has(n)) return;
+        const key = `${n}|${tt}`;
+        if (at.has(key)) at.get(key).push(it); else at.set(key, [it]);
+    }));
+    const known = new Map();   // 站名 → 有這個站的成員
+    composeMembers.forEach(m => new Set(m.names.values()).forEach(n => {
+        if (wanted.has(n)) known.set(n, [...(known.get(n) || []), m.key]);
+    }));
+    for (const it of items) {
+        const hits = new Map(), stops = new Map();     // stops：成員 → 他社區間裡屬於該成員的站數
+        eachStop(it, true, (n, tt, path) => {
+            const seen = new Set();
+            (known.get(n) || []).forEach(key => stops.set(key, (stops.get(key) || 0) + 1));
+            for (const d of [0, -1, 1]) for (const o of at.get(`${n}|${tt + d}`) || []) {
+                if (o.train._member === it.train._member || seen.has(o)) continue;
+                if (path !== true && !path.endsWith(`/${o.train._member}/`)) continue;   // 他社區間有註明是哪家
+                seen.add(o);
+                hits.set(o, (hits.get(o) || 0) + (d ? 1 : 1.01));   // 同分數時選時刻完全相同的
+            }
+        });
+        const mine = clusterOf.get(it);
+        let best = null, score = 1.5;
+        hits.forEach((n, o) => {
+            // 已有同公司的車在那一組裡，就是另一班
+            if (n > score && n * 2 >= stops.get(o.train._member) && clusterOf.get(o) !== mine && !clusterOf.get(o).some(x => mine.some(y => x.train._member === y.train._member))) {
+                best = o; score = n;
+            }
+        });
+        if (!best) continue;
+        const other = clusterOf.get(best);
+        other.forEach(o => { mine.push(o); clusterOf.set(o, mine); });
+        clusters.splice(clusters.indexOf(other), 1);
+    }
+}
+
+// yest：'all' 前一天整份 | 'crossing' 只留可能跨夜的車（合併前先篩，快很多）| 'none' 不讀
+async function fetchComposedDay(dateOrType, yestMode = 'all') {
+    const links = settings.station_links || {};
+    const stationName = new Map();
+    topology.segments.forEach(seg => seg.stations.forEach(st => stationName.set(st.id, st.name)));
+    const parts = await Promise.all(composeMembers.map(async m => {
+        // 成員若用平假日按鈕（WEEKEND_SELECT），把日期換成 weekday/holiday
+        let arg = dateOrType;
+        if (m.settings.calendar_type === "WEEKEND_SELECT" && /\d{4}-\d{2}-\d{2}/.test(dateOrType)) {
+            const d = new Date(dateOrType);
+            arg = (d.getDay() === 0 || d.getDay() === 6 || holidaySet.has(dateOrType)) ? 'holiday' : 'weekday';
+        }
+        try {
+            if (m.settings.data_fetch_strategy === 'SINGLE_FILE') {
+                // 全年一份班表的觀光線：公休日不能照樣畫出來
+                const res = await fetch(`${m.path}json/available_dates.json`, { cache: 'no-cache' });
+                if (res.ok && !(await res.json()).includes(dateOrType)) return { m, d: { today: [], yest: null } };
+            }
+            const d = await fetchSystemDay(m.path, m.settings, arg, m.holidays, yestMode !== 'none');
+            if (d.yest && yestMode === 'crossing') d.yest = d.yest.filter(mayCrossMidnight);
+            return { m, d };
+        } catch (e) {
+            console.warn(`組合成員 ${m.key} 載入失敗`, e);
+            return { m, d: { today: [], yest: null } };
+        }
+    }));
+    const cidx = buildComposeIndex();
+    const adapt = (list, m) => adaptMemberTrains(list, m, links, cidx, stationName);
+    const today = mergeComposedTrains(parts.map(p => adapt(p.d.today, p.m)), stationName);
+    const ys = parts.filter(p => p.d.yest);
+    const yest = ys.length ? mergeComposedTrains(ys.map(p => adapt(p.d.yest, p.m)), stationName) : null;
+    return { today, yest };
+}
+
+
+// ==========================================
+// 🌟 載入時刻表 (完美融合雙軌策略 + 跨夜殘影合成技術)
+// ==========================================
+// 原始班表中「可能」跨夜的車：有 23:00 之後或 4:00 之前的時間，或時間倒流（跨夜折回、
+// 區段順序顛倒）。寧可多收，真正是否跨夜仍由處理後的 >= 1440 判定。
+function mayCrossMidnight(train) {
+    let prev = -Infinity;
+    for (const seg of (train.segments || [])) {
+        for (const t of seg.t) {
+            if (typeof t !== 'number') continue;
+            if (t >= 1380 || t < 240 || t < prev) return true;
+            prev = t;
+        }
+    }
+    return false;
+}
+
+// 路段依時刻排序。凌晨（4:00 前）的路段算前一天的深夜，避免被丟到最前面
+function sortTrainSegments(train) {
+    const at = (seg) => {
+        const t = (seg.t && seg.t[0] !== null && seg.t[0] !== undefined) ? seg.t[0] : 0;
+        return t < 240 ? t + 1440 : t;
+    };
+    if (train.segments) train.segments.sort((a, b) => at(a) - at(b));
+}
+
+// ==========================================
+// 🎨 視覺優化濾鏡與時間校正
+// ==========================================
+function optimizeTrainTimesForDisplay(trainsData) {
+    trainsData.forEach(train => {
+        if (!train.segments) return;
+        
+        train.segments.forEach(seg => {
+            // 🌟 1. 跨夜防呆：確保時間絕對不會「倒流」
+            let lastT = seg.t[0];
+            for (let i = 1; i < seg.t.length; i++) {
+                if (seg.t[i] < lastT && (lastT - seg.t[i]) > 300) { 
+                    seg.t[i] += 1440; 
+                }
+                lastT = Math.max(lastT, seg.t[i]); 
+            }
+
+            // 通過站 (v=2) 不參與步驟 2/3 的調整，最後依原始時間比例重新對應（步驟 4）。
+            // 否則停靠站被撐開 0.5 分後，緊接其後的通過站會落在它發車之前 → 線條折返
+            // （如 横須賀線 1314S 新川崎 891 停 → 川崎 891.25 通過）。
+            const isPass = (k) => seg.v && seg.v[k] === 2;
+            const origT = seg.t.slice();
+
+            // ==========================================
+            // 🌟 2. 新增：防止 0 分鐘瞬移 (垂直線掉落)
+            // ==========================================
+            let prevStopDepIdx = isPass(0) ? -1 : 1;
+            for (let i = 2; i < seg.t.length; i += 2) {
+                if (isPass(i / 2)) continue;
+                if (prevStopDepIdx < 0) { prevStopDepIdx = i + 1; continue; }
+                let prevDep = seg.t[prevStopDepIdx]; // 上一個停靠站的發車時間
+                let currArr = seg.t[i];     // 這站到達時間
+                prevStopDepIdx = i + 1;
+
+                // 如果這站的到達時間 <= 上一站的發車時間 (行車時間為 0)
+                if (currArr <= prevDep) {
+                    // 強制給予 0.5 分鐘的物理行駛時間，產生合理的斜率
+                    seg.t[i] = prevDep + 0.5; 
+                    
+                    // 如果到達時間被往後推，擠到了這站原本的發車時間，發車時間也要順延
+                    if (seg.t[i + 1] < seg.t[i]) {
+                        seg.t[i + 1] = seg.t[i];
+                    }
+                }
+            }
+
+            // 🌟 3. 撐開停靠站的水平線
+            for (let i = 0; i < seg.t.length; i += 2) {
+                if (seg.t[i] === seg.t[i + 1] && seg.v[i / 2] !== 2) {
+                    
+                    // 🌟 玩家神級發現：併結站特判！
+                    // 如果這台車在這個站發生拆解/併結，絕對不加 0.5 offset！
+                    // 否則會導致它跟伴侶車的出發時間錯開 0.5 分鐘，造成黃線無法完美重疊。
+                    let isCouplingStation = false;
+                    if (train.coupled_with) {
+                        let stId = seg.s[i / 2];
+                        isCouplingStation = train.coupled_with.some(c => (c.action === "split" || c.action === "merge") && String(c.station_id) === String(stId));
+                    }
+                    
+                    if (!isCouplingStation) {
+                        seg.t[i + 1] += 0.5;
+                    }
+                }
+            }
+
+            // 🌟 4. 通過站依原始時間比例，重新對應到前後停靠站調整後的區間
+            const n = seg.s.length;
+            let k = 0;
+            while (k < n) {
+                if (!isPass(k)) { k++; continue; }
+                let startK = k;
+                while (k < n && isPass(k)) k++;
+                let a = startK - 1, b = k;          // 前後停靠站（可能不存在）
+                if (a >= 0 && b < n) {
+                    let o0 = origT[a * 2 + 1], o1 = origT[b * 2];
+                    let n0 = seg.t[a * 2 + 1], n1 = seg.t[b * 2];
+                    for (let j = startK; j < b; j++) {
+                        let r = (o1 > o0) ? (origT[j * 2] - o0) / (o1 - o0) : (j - a) / (b - a);
+                        r = Math.min(Math.max(r, 0), 1);
+                        seg.t[j * 2] = seg.t[j * 2 + 1] = n0 + (n1 - n0) * r;
+                    }
+                }
+            }
+            // 最後保險：時間單調不減（段頭/段尾沒有前後停靠站可對應的通過站）
+            for (let i = 1; i < seg.t.length; i++) {
+                if (seg.t[i] < seg.t[i - 1]) seg.t[i] = seg.t[i - 1];
+            }
+        });
+    });
+}
+
+// ==========================================
+// 🌟 資料水合引擎：自動建立雙向併結/直通指標 (修復跨夜車覆蓋 Bug)
+// ==========================================
+function buildBidirectionalCoupling(timetableData) {
+    if (!timetableData) return;
+
+    // 車號索引：[今天, 昨天殘影] 各一張表。逐筆 filter 整份班表在上萬班車的系統
+    // （如 JR 東日本）會是 O(n²)，載入時卡上好幾秒。
+    const idOf = t => String(t.no || t.train_no || t.id);
+    const byId = [new Map(), new Map()];
+    timetableData.forEach(t => {
+        const index = byId[t._isYesterday ? 1 : 0];
+        const id = idOf(t);
+        if (!index.has(id)) index.set(id, []);
+        index.get(id).push(t);
+    });
+
+    timetableData.forEach(train => {
+        if (!train.coupled_with) return;
+
+        let myId = idOf(train);
+        let currentCouples = [...train.coupled_with];
+
+        currentCouples.forEach(c => {
+            if (c.action === "direct_from" || c._is_backward) return;
+
+            let partnerId = String(c.train_id);
+
+            // 今天的車只配對今天的車，昨天的殘影只配對昨天的殘影
+            let partners = byId[train._isYesterday ? 1 : 0].get(partnerId) || [];
+
+            let reverseAction = c.action === "direct" ? "direct_from" : c.action;
+
+            partners.forEach(partner => {
+                if (!partner.coupled_with) partner.coupled_with = [];
+
+                let exists = partner.coupled_with.some(pc =>
+                    String(pc.train_id) === myId && pc.action === reverseAction
+                );
+
+                if (!exists) {
+                    partner.coupled_with.push({
+                        train_id: myId,
+                        action: reverseAction,
+                        station_id: c.station_id,
+                        _is_backward: true
+                    });
+                }
+            });
+        });
+    });
+}
+
+// ==========================================
+// 🔁 轉乘搜尋：演算法
+//   反向 profile Connection Scan：從迄站往回掃一遍全天的「相鄰停靠站區間」，
+//   一次得到起站所有出發時刻的最佳方案（每種轉乘次數各自的最早抵達）。
+//   - 直通／拆解／併結（coupled_with）視為不必下車，不計轉乘
+//   - map_transfers 相連的站視為同一個車站群，換站另加步行時間
+//   - 他社區間（is_other）略過，不能在那裡上下車（該社時刻表不完整）
+//   狀態都放在數值陣列裡（全國查詢有上百萬個區間，用物件會吃掉 1 GB 以上的記憶體）
+//   單一系統由 main.js 直接呼叫；全國由 transfer_worker.js 在背景執行
+// ==========================================
+const TransferSearch = (() => {
+    const MAX_TRANSFERS = 20;     // 「不限」時的計算上限；JR 東日本全站配對實測最多需 13 次
+    const WALK_EXTRA = 5;          // 換到相連的另一個車站（map_transfers）額外的步行分鐘
+    const TRANSFER_WORTH = 5;      // 多轉乘一次至少要省下的分鐘數，否則不列出
+    const ARR = 100000;            // 成本 = 抵達時刻 × ARR + 乘車分鐘（同時抵達時選少繞路的）
+    const INF = 0x7FFFFFFF;        // 抵達時刻在 14 天內都不會溢位
+    const END = 0, THROUGH = 1, TRANSFER = 2;
+
+    const noOf = (train) => String(train.no || train.train_no || train.id || '');
+    // 班次屬於哪個營運日（0＝查詢當天）；同號車每天都有一班，直通只能配同一天的
+    const dayOf = (train) => train._isYesterday ? -1 : train._day || 0;
+
+    // 列車 → 停靠站序列（通過站略去；段與段的交會站合併成一站）
+    // in/out：到站與發車各在 train.segments 的 [第幾段, 第幾站]
+    function stopsOf(train, known) {
+        const stops = [];
+        (train.segments || []).forEach((seg, k) => {
+            if (seg.is_other || !seg.s.length) return;
+            const last = stops[stops.length - 1];
+            // 跨午夜的車換到下一段時，時刻可能又從 0 起算 → 接續前一段
+            const shift = last && seg.t[0] < last.arr - 300 ? 1440 : 0;
+            for (let i = 0; i < seg.s.length; i++) {
+                const sid = String(seg.s[i]);
+                const pass = !!seg.v && seg.v[i] === 2;
+                const joint = i === 0 && last && last.sid === sid;
+                // 段中間的通過站最後都會略去，不必建物件
+                if (pass && !joint && i > 0 && i < seg.s.length - 1) continue;
+                const arr = seg.t[i * 2] + shift, dep = seg.t[i * 2 + 1] + shift;
+                if (joint) {
+                    last.dep = Math.max(last.dep, dep);
+                    last.pass = last.pass && pass;
+                    last.out = [k, i];
+                    continue;
+                }
+                stops.push({ sid, arr, dep, pass, ok: known.has(sid), in: [k, i], out: [k, i] });
+            }
+        });
+        const out = stops.filter(s => !s.pass && !isNaN(s.arr) && !isNaN(s.dep));
+        // 時刻不能倒退，否則掃描順序會亂掉
+        for (let i = 1; i < out.length; i++) {
+            const a = out[i - 1], b = out[i];
+            if (b.arr >= a.dep) continue;
+            if (a.ok && b.ok && known.get(a.sid).group === known.get(b.sid).group) {
+                // 兩家公司的交界站：各記各的到發時刻，差個幾分 → 兩邊都取最早到、最晚開
+                a.arr = b.arr = Math.min(a.arr, b.arr);
+                a.dep = b.dep = Math.max(a.dep, b.dep);
+            } else {
+                b.arr = a.dep;
+                b.dep = Math.max(b.dep, b.arr);
+            }
+        }
+        return out;
+    }
+
+    // { topology, map_transfers, timetable } → 可重複查詢的索引
+    function createIndex({ topology, map_transfers, timetable }) {
+        // 車站群：map_transfers 相連的站可互相轉乘
+        const stations = new Map();
+        topology.segments.forEach(seg => seg.stations.forEach(st => {
+            const id = String(st.id);
+            if (!stations.has(id)) stations.set(id, { id, n: stations.size, name: st.name, lines: [], group: null });
+            const s = stations.get(id);
+            if (seg.name && !s.lines.includes(seg.name)) s.lines.push(seg.name);
+        }));
+        const parent = new Map([...stations.keys()].map(id => [id, id]));
+        const find = (x) => { while (parent.get(x) !== x) x = parent.get(x); return x; };
+        (map_transfers || []).forEach(([a, b]) => {
+            if (parent.has(String(a)) && parent.has(String(b))) parent.set(find(String(a)), find(String(b)));
+        });
+        const groups = new Map();
+        stations.forEach((s, id) => {
+            const root = find(id);
+            if (!groups.has(root)) groups.set(root, []);
+            groups.get(root).push(id);
+            s.group = groups.get(root);
+        });
+        const list = [...stations.values()];
+        const groupOf = list.map(s => Int32Array.from(s.group, id => stations.get(id).n));
+
+        // 停靠站攤平：第 t 班車的停靠站是 start[t] .. start[t + 1] - 1；
+        // 區間（hop）以前一個停靠站的編號代表，每班車最後一個停靠站沒有區間
+        const trips = [], byNo = new Map(), start = [0];
+        const sSt = [], sOk = [], sArr = [], sDep = [], sPos = [];
+        timetable.forEach(train => {
+            const stops = stopsOf(train, stations);
+            if (stops.length < 2) return;
+            const trip = { n: trips.length, train, through: null, entry: null };
+            trips.push(trip);
+            const no = noOf(train);
+            if (byNo.has(no)) byNo.get(no).push(trip); else byNo.set(no, [trip]);
+            for (const s of stops) {
+                sSt.push(s.ok ? stations.get(s.sid).n : -1);
+                sArr.push(s.arr); sDep.push(s.dep);
+                sPos.push(s.in[0], s.in[1], s.out[0], s.out[1]);
+            }
+            start.push(sSt.length);
+        });
+        const N = sSt.length;
+        const S = {
+            st: Int32Array.from(sSt), arr: Float32Array.from(sArr), dep: Float32Array.from(sDep),
+            pos: Uint16Array.from(sPos), trip: new Int32Array(N), start: Int32Array.from(start),
+        };
+        for (let t = 0; t < trips.length; t++) S.trip.fill(t, start[t], start[t + 1]);
+
+        // 同一列車換車次：前車的某個 hop 之後可直接坐到後車的某個 hop
+        const sidAt = (trip, i) => S.st[start[trip.n] + i];
+        const count = (trip) => start[trip.n + 1] - start[trip.n];
+        const at = (trip, id) => {
+            const n = stations.has(id) ? stations.get(id).n : -2;
+            for (let i = 0; i < count(trip); i++) if (sidAt(trip, i) === n) return i;
+            return -1;
+        };
+        const link = (a, i, b, j) => {
+            const gap = S.dep[start[b.n] + j] - S.arr[start[a.n] + i];
+            if (i < 1 || j >= count(b) - 1 || gap < 0 || gap > 60) return;
+            a.through = a.through || new Map();
+            const from = start[a.n] + i - 1, to = start[b.n] + j;
+            const next = a.through.get(from) || [];
+            if (!next.includes(to)) next.push(to);
+            a.through.set(from, next);
+            (b.entry = b.entry || new Set()).add(to);
+        };
+        trips.forEach(a => (a.train.coupled_with || []).forEach(c => {
+            for (const b of byNo.get(String(c.train_id)) || []) {
+                if (b === a || dayOf(a.train) !== dayOf(b.train)) continue;
+                const end = count(a) - 1;
+                if (sidAt(a, end) >= 0 && sidAt(a, end) === sidAt(b, 0)) { link(a, end, b, 0); continue; }
+                if (c.action !== 'split' && c.action !== 'merge') continue;
+                const id = String(c.station_id);
+                const i = at(a, id), j = at(b, id);
+                if (i < 0 || j < 0) continue;
+                if (i === end || j === 0) link(a, i, b, j);   // 併入別車，或由本車拆出
+            }
+        }));
+
+        // 掃描順序：發車由晚到早；同一班車後面的區間先掃
+        const order = new Int32Array(N - trips.length);
+        let m = 0;
+        for (let t = 0; t < trips.length; t++) for (let h = start[t]; h < start[t + 1] - 1; h++) order[m++] = h;
+        order.sort((x, y) => S.dep[y] - S.dep[x] ||
+            (S.trip[x] === S.trip[y] ? y - x : S.arr[y + 1] - S.arr[x + 1]));
+        return { stations, list, groupOf, trips, S, order, last: null };
+    }
+
+    // 只增不減的數值陣列
+    function pool(Type, size) {
+        const p = { a: new Type(size), n: 0 };
+        p.reserve = (k) => {
+            if (p.n + k <= p.a.length) return;
+            const bigger = new Type(Math.max(p.a.length * 2, p.n + k));
+            bigger.set(p.a);
+            p.a = bigger;
+        };
+        p.push = (x) => { if (p.n === p.a.length) p.reserve(1); p.a[p.n] = x; return p.n++; };
+        return p;
+    }
+
+    // 迄站的全天 profile：每站一串出發時刻（由晚到早），各記下每種轉乘次數的成本與接下來怎麼走
+    //   leg  = 在哪個區間上車（legHop）、怎麼下車（legExit）
+    //   exit = 在哪個區間結束後下車（exHop）、之後是抵達／直通／轉乘（exVia）、接哪個 leg（exNext）
+    function buildProfile(idx, toId, minTransfer, excluded, maxTransfers) {
+        const key = [toId, minTransfer, maxTransfers, [...excluded].sort().join()].join('|');
+        if (idx.last && idx.last.key === key) return idx.last;
+
+        const { S, order, trips, groupOf } = idx;
+        const K = maxTransfers + 1;
+        const target = new Uint8Array(groupOf.length);
+        idx.stations.get(toId).group.forEach(id => { target[idx.stations.get(id).n] = 1; });
+        const skip = Uint8Array.from(trips, t => (excluded.has(t.train.type) || (t.train._tags || []).some(x => excluded.has(x)) ? 1 : 0));
+
+        const legHop = pool(Int32Array, 4096), legExit = pool(Int32Array, 4096);
+        const exHop = pool(Int32Array, 4096), exVia = pool(Uint8Array, 4096), exNext = pool(Int32Array, 4096);
+        const eDep = pool(Int32Array, 4096), eCost = pool(Int32Array, 4096 * K), eLeg = pool(Int32Array, 4096 * K), eFresh = pool(Int32Array, 4096);
+        const at = groupOf.map(() => null);                // 站 → 該站 entry 編號，出發由晚到早
+
+        // 各班車目前的狀態：從現在這個區間坐下去的成本與下車方式
+        const slot = new Int32Array(trips.length).fill(-1);
+        const rDep = pool(Int32Array, 1024), rCost = pool(Int32Array, 1024 * K), rExit = pool(Int32Array, 1024 * K);
+        const snaps = new Map();                           // 別車會直通進來的區間，留下當時的狀態
+
+        const cost = new Int32Array(K), exit = new Int32Array(K), via = new Int8Array(K), next = new Int32Array(K);
+
+        const lookup = (st, t) => {
+            const list = at[st];
+            if (!list || eDep.a[list[0]] < t) return -1;
+            let lo = 0, hi = list.length - 1;              // 最後一個 dep >= t
+            while (lo < hi) {
+                const mid = (lo + hi + 1) >> 1;
+                if (eDep.a[list[mid]] >= t) lo = mid; else hi = mid - 1;
+            }
+            return list[lo];
+        };
+
+        for (let o = 0; o < order.length; o++) {
+            const hop = order[o], n = S.trip[hop];
+            if (skip[n]) continue;
+            const trip = trips[n];
+            const from = S.st[hop], to = S.st[hop + 1];
+            const dep = Math.floor(S.dep[hop]), arr = Math.floor(S.arr[hop + 1]);
+            const ride = Math.max(arr - dep, 0);
+            let r = slot[n];
+            via.fill(-1);
+            let changed = false;
+
+            if (r >= 0) {
+                const base = r * K, more = Math.max(rDep.a[r] - dep, 0);
+                for (let k = 0; k < K; k++) {
+                    const c = rCost.a[base + k];
+                    cost[k] = c === INF ? INF : c + more;
+                    exit[k] = rExit.a[base + k];
+                }
+            } else cost.fill(INF);
+
+            if (to >= 0 && target[to]) {
+                const c = arr * ARR + ride;
+                for (let k = 0; k < K; k++) if (c < cost[k]) { cost[k] = c; via[k] = END; next[k] = -1; changed = true; }
+            }
+            const through = trip.through && trip.through.get(hop);
+            if (through) for (const nextHop of through) {
+                const snap = snaps.get(nextHop);
+                if (!snap) continue;
+                const more = Math.max(snap.dep - dep, 0);
+                for (let k = 0; k < K; k++) {
+                    if (snap.cost[k] === INF) continue;
+                    const c = snap.cost[k] + more;
+                    if (c < cost[k]) {
+                        cost[k] = c; via[k] = THROUGH; changed = true;
+                        next[k] = legHop.push(nextHop); legExit.push(snap.exit[k]);
+                    }
+                }
+            }
+            if (to >= 0) {
+                const group = groupOf[to];
+                for (let g = 0; g < group.length; g++) {
+                    const e = lookup(group[g], arr + minTransfer + (group[g] === to ? 0 : WALK_EXTRA));
+                    if (e < 0) continue;
+                    const base = e * K - 1;
+                    for (let k = 1; k < K; k++) {
+                        const c0 = eCost.a[base + k];
+                        if (c0 !== INF && c0 + ride < cost[k]) {
+                            cost[k] = c0 + ride; via[k] = TRANSFER; next[k] = eLeg.a[base + k]; changed = true;
+                        }
+                    }
+                }
+            }
+            if (cost[K - 1] === INF) continue;
+
+            if (changed) for (let k = 0; k < K; k++) if (via[k] >= 0) {
+                exit[k] = exHop.push(hop); exVia.push(via[k]); exNext.push(next[k]);
+            }
+            if (r < 0) {
+                r = slot[n] = rDep.push(dep);
+                rCost.reserve(K); rCost.n += K;
+                rExit.reserve(K); rExit.n += K;
+            }
+            rDep.a[r] = dep;
+            rCost.a.set(cost, r * K);
+            rExit.a.set(exit, r * K);
+            if (trip.entry && trip.entry.has(hop)) snaps.set(hop, { dep, cost: cost.slice(), exit: exit.slice() });
+
+            if (from < 0) continue;
+            const list = at[from];
+            const front = list ? list[list.length - 1] * K : -1;
+            let fresh = 0;
+            for (let k = 0; k < K; k++) if (cost[k] < (front < 0 ? INF : eCost.a[front + k])) fresh |= 1 << k;
+            if (!fresh) continue;
+            const e = eDep.push(dep);
+            eFresh.push(fresh);
+            eCost.reserve(K); eLeg.reserve(K);
+            for (let k = 0; k < K; k++) {
+                if (fresh >> k & 1) {
+                    eCost.a[eCost.n++] = cost[k];
+                    // 相同下車方式的 k 共用同一個 leg
+                    const same = k > 0 && (fresh >> (k - 1) & 1) && exit[k] === exit[k - 1];
+                    eLeg.a[eLeg.n] = same ? eLeg.a[eLeg.n - 1] : legHop.push(hop);
+                    if (!same) legExit.push(exit[k]);
+                    eLeg.n++;
+                } else {
+                    eCost.a[eCost.n++] = front < 0 ? INF : eCost.a[front + k];
+                    eLeg.a[eLeg.n++] = front < 0 ? -1 : eLeg.a[front + k];
+                }
+            }
+            if (list) list.push(e); else at[from] = [e];
+        }
+        return (idx.last = { key, K, at, eDep, eLeg, eFresh, legHop, legExit, exHop, exVia, exNext });
+    }
+
+    // leg 鏈 → 方案 { dep, arr, transfers, legs: [{ train, stops, from, to, dep, arr, through }] }
+    function toJourney(idx, p, leg) {
+        const { S, trips, list } = idx;
+        const legs = [];
+        let through = false, transfers = 0;
+        for (let cur = leg; cur >= 0;) {
+            const hop = p.legHop.a[cur], ex = p.legExit.a[cur], off = p.exHop.a[ex];
+            const stops = [];
+            for (let i = hop; i <= off + 1; i++) stops.push({
+                sid: S.st[i] < 0 ? null : list[S.st[i]].id, arr: S.arr[i], dep: S.dep[i],
+                in: [S.pos[i * 4], S.pos[i * 4 + 1]], out: [S.pos[i * 4 + 2], S.pos[i * 4 + 3]],
+            });
+            legs.push({
+                train: trips[S.trip[hop]].train, stops, through,
+                from: stops[0].sid, to: stops[stops.length - 1].sid,
+                dep: Math.floor(S.dep[hop]), arr: Math.floor(S.arr[off + 1]),
+            });
+            const how = p.exVia.a[ex];
+            through = how === THROUGH;
+            if (how === TRANSFER) transfers++;
+            cur = p.exNext.a[ex];
+        }
+        return { dep: legs[0].dep, arr: legs[legs.length - 1].arr, transfers, legs };
+    }
+
+    // a 是否讓 b 沒有列出的必要：a 不比 b 差；b 若轉乘較多，省下的時間要夠才值得
+    const beats = (a, b) => {
+        if (a.transfers > b.transfers) return false;
+        const lost = Math.max(a.arr - b.arr, 0) + Math.max(b.dep - a.dep, 0);
+        return lost <= (b.transfers - a.transfers) * TRANSFER_WORTH;
+    };
+
+    // 全天的方案，依出發時刻排序
+    function searchIndex(idx, fromId, toId, { minTransfer = 3, excluded = new Set(), maxTransfers = MAX_TRANSFERS, minDep = 0 } = {}) {
+        const from = idx.stations.get(fromId), to = idx.stations.get(toId);
+        if (!from || !to || from.group === to.group) return [];
+        const p = buildProfile(idx, toId, minTransfer, excluded, maxTransfers);
+        let found = [];
+        for (const sid of from.group) for (const e of p.at[idx.stations.get(sid).n] || []) {
+            if (p.eDep.a[e] < minDep) continue;          // 前一天就出發的跨夜車
+            for (let k = 0; k < p.K; k++) if (p.eFresh.a[e] >> k & 1) found.push(toJourney(idx, p, p.eLeg.a[e * p.K + k]));
+        }
+        found.sort((a, b) => a.dep - b.dep || a.arr - b.arr || a.transfers - b.transfers);
+        // 相同時刻與轉乘次數只留一個
+        const seen = new Set();
+        found = found.filter(j => {
+            const key = `${j.dep}|${j.arr}|${j.transfers}`;
+            return !seen.has(key) && seen.add(key);
+        });
+        return found.filter(b => !found.some(a => a !== b && beats(a, b)));
+    }
+
+    // ---------- 目前開著的系統（依 timetable 物件快取） ----------
+    let index = null, source = null;
+    function getIndex() {
+        if (!index || source.timetable !== timetable || source.topology !== topology) {
+            source = { timetable, topology };
+            index = createIndex({ topology, timetable, map_transfers: settings.map_transfers });
+        }
+        return index;
+    }
+    const search = (fromId, toId, options) => searchIndex(getIndex(), fromId, toId, options);
+
+    return { search, searchIndex, createIndex, getIndex, MAX_TRANSFERS, WALK_EXTRA, noOf };
+})();

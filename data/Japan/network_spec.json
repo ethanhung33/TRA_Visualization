@@ -1,6 +1,12 @@
 {
-  "_comment": "全國路網圖的手寫設定。改完或新增系統後執行 py tools/build_network.py Japan 產生 network.json（前端讀的是產生檔）。color = [深色模式, 淺色模式]；style rail = 新幹線的黑白相間線；geo = 自己沒有 stations_geo.json 時借用哪個系統的座標；extra_transfers = 站名不同或距離較遠、但實際上可以轉乘的站",
+  "_comment": "全國路網圖的手寫設定。改完或新增系統後執行 py tools/build_network.py Japan 產生 network.json（前端讀的是產生檔）。color = [深色模式, 淺色模式]；style rail = 新幹線的黑白相間線；geo = 自己沒有 stations_geo.json 時借用哪個系統的座標；transfer_filters = 全國轉乘查詢可以排除的車種大類（types 是車種名稱的正規表示式，省略＝該系統全部）；extra_transfers = 站名不同或距離較遠、但實際上可以轉乘的站",
   "holiday_calendar": "data/Japan/holidays.json",
+  "timezone_offset": 9,
+  "transfer_filters": [
+    {"name": "新幹線", "rules": [{"systems": ["Tokkaido_Sanyo_Kyushu_Shinkansen", "Tohoku_Hokkaido_Joetsu_Hokuriku_Shinkansen"]}]},
+    {"name": "JR 特急・寝台", "rules": [{"systems": ["JR_Hokkaido", "JR_East", "JR_Central", "JR_West", "JR_Shikoku", "JR_Kyushu", "IR_Ishikawa", "Tango", "Chizu_Express"], "types": "^(特急|寝台)"}]},
+    {"name": "近鉄特急・南海特急・京阪ライナー", "rules": [{"systems": ["Kintetsu"], "types": "特急"}, {"systems": ["Nankai"], "types": "^特急|天空"}, {"systems": ["Keihan"], "types": "^ライナー$"}]}
+  ],
   "members": [
     {"system": "JR_Hokkaido", "color": ["#7ED957", "#2E9E1F"]},
     {"system": "JR_East", "color": ["#3FAE5A", "#1E7A36"]},

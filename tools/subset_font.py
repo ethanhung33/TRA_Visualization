@@ -22,7 +22,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'fonts', 'GlowSansSC-Compressed-Regular.otf')
 OUT = os.path.join(ROOT, 'fonts', 'GlowSans-subset.woff2')
 
-TEXT_FILES = ['main.js', 'index.html', 'style.css']
+TEXT_FILES = ['main.js', 'transfer_worker.js', 'index.html', 'style.css']
 EXTRA_RANGES = [
     (0x0020, 0x007E),  # ASCII
     (0x00B7, 0x00B7),  # ·

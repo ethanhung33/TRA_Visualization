@@ -152,7 +152,8 @@ def build(country):
     out = base / "network.json"
     dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
     out.write_text("{\n" + ",\n".join(f'"{k}":{dump(v)}' for k, v in (
-        ("holiday_calendar", spec.get("holiday_calendar")), ("members", members), ("transfers", sorted(pairs)), ("geo_extra", extra), ("detour", detour), ("weights", weights))) + "\n}\n",
+        ("holiday_calendar", spec.get("holiday_calendar")), ("timezone_offset", spec["timezone_offset"]),
+        ("transfer_filters", spec.get("transfer_filters", [])), ("members", members), ("transfers", sorted(pairs)), ("geo_extra", extra), ("detour", detour), ("weights", weights))) + "\n}\n",
         encoding="utf-8")
     print(f"✅ {out}：{len(members)} 系統、{len(name)} 站、轉乘 {len(pairs)} 對（自動 {auto}）、{out.stat().st_size/1000:.0f} KB")
 
