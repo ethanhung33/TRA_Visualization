@@ -60,6 +60,11 @@
                             "id": "JR_East",
                             "chinese_name": "東日本旅客鉄道",
                             "is_active": true
+                        },
+                        {
+                            "id": "Toei",
+                            "chinese_name": "都營交通",
+                            "is_active": true
                         }
                     ]
                 },

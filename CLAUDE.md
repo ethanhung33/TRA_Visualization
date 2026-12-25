@@ -75,6 +75,7 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 **`map_style: "rail"`**（topology segment 或組合成員，選用）：路網圖上畫成黑白相間的鐵路符號。
 **國定假日**：`setting.json` 的 `holiday_calendar`（如 `data/Japan/holidays.json`）列出的日期讀休日檔。年末年始跑土休日班表的公司用 `holidays_yearend.json`。
 **行駛日**：`dates`／`exclude_dates` 只在 `calendar_type: WEEKDAY_BITMAP` 生效，`WEEKEND_SELECT` 會忽略。
+**`day_kind`**（車次，選用）：`"saturday"`／`"holiday"`，給週六與假日班表不同、但同放在休日檔的車（範例 `data/Japan/Toei/`）。國定假日落在週六時算 `holiday`。
 **快取**：`index.html` 以 `core.js?v=…`、`main.js?v=…`、`style.css?v=…` 引用；改了哪個就換哪個的版本號（改 `transfer_worker.js` 則換 `core.js` 的，worker 沿用它），
 否則瀏覽器（GitHub Pages `max-age=600`、手機更久）會用舊檔配新資料（曾造成組合系統新幹線全變白色）。
 **組合系統路網圖**：`py tools/compose_topology.py Japan/Hokuriku` 產生合併拓樸（只給離線工具用，前端不讀），
@@ -85,7 +86,7 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 異名或距離較遠的轉乘站手寫在 `extra_transfers`；同名且 0.5 km 內的自動配對。`detour` 是找路成本倍率（班次少的路線較高）。
 **全國路網圖選線**（`NetworkMap.applyNetworkPath`）：路徑只經過一家公司就直接開該系統；跨公司則臨時產生一份組合設定交給 `init(path, given)`，
 不存檔。與北陸那種固定組合的差別是 `prefix_ids: true`（站 id 加系統前綴，`station_links` 只連路徑上換公司的同名站）。
-**跨公司直通車合併**（`mergeComposedTrains`）：先比車次＋同站同時刻；車次不同的（近鉄↔阪神↔山陽）由 `joinByForeignStops` 以他社區間的停靠時刻配對，
+**跨公司直通車合併**（`mergeComposedTrains`）：先比車次＋同站同時刻，且相符站之間要走同一條路（`sameWay`，否則平行路線的同名站會誤接）；車次不同的（近鉄↔阪神↔山陽）由 `joinByForeignStops` 以他社區間的停靠時刻配對，
 所以轉換腳本的 is_other 段要有 `system_path` 與正確的站名、時刻。
 **全國轉乘查詢**（`TransferUI.openNation` → `transfer_worker.js`）：站 id 與全國路網圖相同（「系統目錄名/原 id」）。`systemsBetween` 以里程挑出沿途可能用到的公司，
 worker 只載入那些、用 `prefix_ids` 組合成一份班表再查；符合時間條件的方案不到 3 個就接上隔天（查抵達則前一天）的班表，最多 3 天，時刻以查詢當天 0:00 起算、可為負或超過 1440。

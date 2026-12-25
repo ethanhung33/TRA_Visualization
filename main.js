@@ -313,6 +313,8 @@ function getProcessedSegments(selectedSegments, topology) {
             // 如果有下一條線，看交會站在哪
             let curr = segmentsData[i].stations;
             let next = segmentsData[i+1].stations;
+            // 頭尾已經接好就不必翻（6 字形的大江戸線：兩段有兩個共同站，只看第一個會誤判）
+            if (curr[curr.length - 1].id === next[0].id) continue;
             let commonIdx = curr.findIndex(st => next.some(nst => nst.id === st.id));
             
             // 如果交會站在前半段，代表這條線背對著下一條線，轉頭！

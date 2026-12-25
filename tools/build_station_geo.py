@@ -186,9 +186,20 @@ def _resolve(topology, names, cands):
     return chosen, far
 
 
+def _fetch_odpt_toei(topology):
+    """ODPT 的車站資料（已存在 raw_railway.json）；同名站共用一個 id，取第一個座標。"""
+    raw = json.loads((ROOT / "data/Japan/Toei/json/raw_railway.json").read_text(encoding="utf-8"))
+    pos = {}
+    for s in raw["stations"]:
+        pos.setdefault(_norm_ja(s["dc:title"]), (s["geo:long"], s["geo:lat"]))
+    return {st["id"]: pos[_norm_ja(st["name"])] for seg in topology["segments"] for st in seg["stations"]
+            if _norm_ja(st["name"]) in pos}
+
+
 SOURCES = {
     "Taiwan/TRA": ("TDX", lambda topo: _fetch_tdx("https://tdx.transportdata.tw/api/basic/v3/Rail/TRA/Station?%24format=JSON")),
     "Taiwan/HSR": ("TDX", lambda topo: _fetch_tdx("https://tdx.transportdata.tw/api/basic/v2/Rail/THSR/Station?%24format=JSON")),
+    "Japan/Toei": ("ODPT", _fetch_odpt_toei),
 }
 
 

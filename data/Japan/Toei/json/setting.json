@@ -1,0 +1,125 @@
+{
+  "system_id": "Toei",
+  "system_name": "都営交通",
+  "data_fetch_strategy": "WEEKEND_FILE",
+  "calendar_type": "WEEKDAY_BITMAP",
+  "holiday_calendar": "data/Japan/holidays_yearend.json",
+  "time_stretch_ratio": 0.2,
+  "show_train_id": true,
+  "timezone_offset": 9,
+  "map_transfers": [
+    [
+      "TOE_S09",
+      "TOE_A15"
+    ]
+  ],
+  "view_presets": {
+    "asakusa": {
+      "name": "浅草線 (西馬込-押上)",
+      "lines": [
+        "asakusa"
+      ],
+      "view_type": "LINEAR",
+      "strict_segments": true,
+      "button_color": [
+        "#FF6F7A",
+        "#E85298"
+      ]
+    },
+    "mita": {
+      "name": "三田線 (目黒-西高島平)",
+      "lines": [
+        "mita"
+      ],
+      "view_type": "LINEAR",
+      "strict_segments": true,
+      "button_color": [
+        "#4D9DE0",
+        "#0067B0"
+      ]
+    },
+    "shinjuku": {
+      "name": "新宿線 (新宿-本八幡)",
+      "lines": [
+        "shinjuku"
+      ],
+      "view_type": "LINEAR",
+      "strict_segments": true,
+      "button_color": [
+        "#BFD13A",
+        "#8A9A12"
+      ]
+    },
+    "oedo": {
+      "name": "大江戸線 (都庁前-両国-六本木-都庁前-光が丘)",
+      "lines": [
+        "oedo_east",
+        "oedo_main"
+      ],
+      "view_type": "LINEAR",
+      "strict_segments": true,
+      "button_color": [
+        "#EE5C8A",
+        "#B6007A"
+      ]
+    },
+    "arakawa": {
+      "name": "都電荒川線 (三ノ輪橋-早稲田)",
+      "lines": [
+        "arakawa"
+      ],
+      "view_type": "LINEAR",
+      "strict_segments": true,
+      "button_color": [
+        "#F48FB1",
+        "#C2185B"
+      ]
+    },
+    "nippori_toneri": {
+      "name": "日暮里・舎人ライナー (日暮里-見沼代親水公園)",
+      "lines": [
+        "nippori_toneri"
+      ],
+      "view_type": "LINEAR",
+      "strict_segments": true,
+      "button_color": [
+        "#C39BE8",
+        "#8E44AD"
+      ]
+    }
+  },
+  "train_color": {
+    "各駅停車": [
+      "#B0B0B0",
+      "#969696"
+    ],
+    "快速": [
+      "#5BD1C4",
+      "#00796B"
+    ],
+    "急行": [
+      "#FF9472",
+      "#D84315"
+    ],
+    "特急": [
+      "#FF7B7B",
+      "#C62828"
+    ],
+    "通勤特急": [
+      "#FFCA5F",
+      "#EF6C00"
+    ],
+    "快特": [
+      "#FF6E9C",
+      "#AD1457"
+    ],
+    "エアポート快特": [
+      "#8FC9FF",
+      "#1565C0"
+    ],
+    "アクセス特急": [
+      "#FFB74D",
+      "#E65100"
+    ]
+  }
+}

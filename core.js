@@ -74,6 +74,11 @@ async function fetchSystemDay(sysPath, sset, dateOrType, holidays = holidaySet, 
 
     // WEEKEND_FILE / SINGLE_FILE + WEEKDAY_BITMAP：依實際日期過濾不開的車
     const dayFilter = (dateStr) => (train) => {
+        // 休日檔裡週六與假日班表不同的車（都電）：落在週六的國定假日跑假日班表
+        if (train.day_kind) {
+            const saturday = new Date(dateStr).getDay() === 6 && !holidays.has(dateStr);
+            if ((train.day_kind === "saturday") !== saturday) return false;
+        }
         if (train.operation === "irregular") {
             return Array.isArray(train.dates) && train.dates.includes(dateStr);
         }
@@ -280,6 +285,14 @@ function adaptMemberTrains(trains, m, links, cidx, stationName) {
     return out;
 }
 
+// 兩班車在相符的站（matched）之間是不是走同一條路：route（依序的站名）裡，首尾兩個相符站之間的站
+// 要有八成以上也在對方車上。不要求全部，因為兩家的站名寫法可能不同（瓢箪山／瓢簞山）
+function sameWay(route, matched, theirs) {
+    const at = matched.map(n => route.indexOf(n));
+    const between = route.slice(Math.min(...at), Math.max(...at) + 1);
+    return between.filter(n => theirs.has(n)).length >= between.length * 0.8;
+}
+
 function mergeComposedTrains(lists, stationName) {
     const nameOf = (sid) => stationName.get(sid) || sid;
     // 每班車的 (站名 → 時刻) 指紋，含 is_other 段
@@ -304,12 +317,27 @@ function mergeComposedTrains(lists, stationName) {
             groups.get(base).push(it);
         }
     }
+    // 同車次的兩筆是不是同一班車。只有一站時刻相同時，那站必須是兩邊的起訖站（在邊界站換公司）；兩站以上時，
+    // 中間要走同一條路，且碰到某一方的起訖站（各家的紀錄總是在交界附近開始或結束）。
+    // 不同公司的車次會重複，只看時刻會誤認（大江戸線與總武線的 615B，同時經過 代々木、新宿）
+    const isEnd = (it, n) => {
+        const names = [...it.st.keys()];
+        return n === names[0] || n === names[names.length - 1];
+    };
+    const calls = (train, keep) => [...new Set(train.segments.flatMap(seg =>
+        seg.s.map(nameOf).filter((n, i) => !seg.v || seg.v[i] !== 2 || keep.includes(n))))];
+    const meets = (a, b) => {
+        const same = [...a.st].filter(([n, tt]) => b.st.has(n) && Math.abs(b.st.get(n) - tt) <= 1).map(([n]) => n);
+        if (same.length === 1) return isEnd(a, same[0]) && isEnd(b, same[0]);
+        // 一方可能只列停靠站、另一方連通過站都有 → 只比停靠站，任一方的都在對方車上即可
+        return same.length > 1 && same.some(n => isEnd(a, n) || isEnd(b, n)) &&
+            (sameWay(calls(a.train, same), same, b.st) || sameWay(calls(b.train, same), same, a.st));
+    };
     const clusters = [];
     for (const items of groups.values()) {
         const start = clusters.length;
         for (const it of items) {
-            const hit = clusters.slice(start).find(cl => cl.some(o => o.train._member !== it.train._member &&
-                [...it.st].some(([n, tt]) => o.st.has(n) && Math.abs(o.st.get(n) - tt) <= 1)));
+            const hit = clusters.slice(start).find(cl => cl.some(o => o.train._member !== it.train._member && meets(it, o)));
             if (hit) hit.push(it); else clusters.push([it]);
         }
     }
@@ -379,7 +407,9 @@ function mergeComposedTrains(lists, stationName) {
 }
 
 // 直通車在兩家公司車次不同時（近鉄 1-10002 ＝ 阪神 KY…），以他社區間的停靠時刻配對：
-// 該區間在對方班表裡有兩站以上、且過半的站時刻相同（±1 分）的車就是同一班，取對得上最多站的那班
+// 該區間在對方班表裡有兩站以上、且過半的站時刻相同（±1 分）的車就是同一班，取對得上最多站的那班。
+// 相符的站之間還要走同一條路（sameWay）：平行的別條線也會剛好同時停在兩個同名站
+// （千代田線與三田線的 日比谷、大手町，前者中間還停 二重橋前）
 function joinByForeignStops(items, clusters, nameOf) {
     const clusterOf = new Map();
     clusters.forEach(cl => cl.forEach(it => clusterOf.set(it, cl)));
@@ -405,7 +435,10 @@ function joinByForeignStops(items, clusters, nameOf) {
     }));
     for (const it of items) {
         const hits = new Map(), stops = new Map();     // stops：成員 → 他社區間裡屬於該成員的站數
+        const route = [], matched = new Map();         // 他社區間的站名（依序、不重複）；對方的車 → 相符的站
         eachStop(it, true, (n, tt, path) => {
+            if (route.includes(n)) return;             // 兩段他社區間的交界站會各記一次
+            route.push(n);
             const seen = new Set();
             (known.get(n) || []).forEach(key => stops.set(key, (stops.get(key) || 0) + 1));
             for (const d of [0, -1, 1]) for (const o of at.get(`${n}|${tt + d}`) || []) {
@@ -413,13 +446,19 @@ function joinByForeignStops(items, clusters, nameOf) {
                 if (path !== true && !path.endsWith(`/${o.train._member}/`)) continue;   // 他社區間有註明是哪家
                 seen.add(o);
                 hits.set(o, (hits.get(o) || 0) + (d ? 1 : 1.01));   // 同分數時選時刻完全相同的
+                if (matched.has(o)) matched.get(o).push(n); else matched.set(o, [n]);
             }
         });
+        const alongside = (o) => {
+            const theirs = new Set();
+            o.train.segments.forEach(seg => seg.s.forEach(sid => theirs.add(nameOf(sid))));
+            return sameWay(route, matched.get(o), theirs);
+        };
         const mine = clusterOf.get(it);
         let best = null, score = 1.5;
         hits.forEach((n, o) => {
             // 已有同公司的車在那一組裡，就是另一班
-            if (n > score && n * 2 >= stops.get(o.train._member) && clusterOf.get(o) !== mine && !clusterOf.get(o).some(x => mine.some(y => x.train._member === y.train._member))) {
+            if (n > score && n * 2 >= stops.get(o.train._member) && alongside(o) && clusterOf.get(o) !== mine && !clusterOf.get(o).some(x => mine.some(y => x.train._member === y.train._member))) {
                 best = o; score = n;
             }
         });
