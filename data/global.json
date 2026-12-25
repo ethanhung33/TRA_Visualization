@@ -85,6 +85,11 @@
                             "id": "Keisei",
                             "chinese_name": "京成電鐵",
                             "is_active": true
+                        },
+                        {
+                            "id": "Keio",
+                            "chinese_name": "京王電鐵",
+                            "is_active": true
                         }
                     ]
                 },

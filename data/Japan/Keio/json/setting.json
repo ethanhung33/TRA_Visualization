@@ -1,0 +1,38 @@
+{
+  "system_id": "Keio",
+  "system_name": "京王電鉄",
+
+  "data_fetch_strategy": "WEEKEND_FILE",
+
+  "calendar_type": "WEEKDAY_BITMAP",
+
+  "holiday_calendar": "data/Japan/holidays_yearend.json",
+
+  "time_stretch_ratio": 0.2,
+
+  "show_train_id": true,
+
+  "timezone_offset": 9,
+
+  "search_example": "新宿~京王八王子",
+
+  "view_presets": {
+    "keio": {"name": "京王線 (新宿-京王八王子)", "lines": ["keio_shinjuku", "keio"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#F06BA8", "#C2185B"]},
+    "keio_takao": {"name": "京王線・高尾線 (新宿-高尾山口)", "lines": ["keio_shinjuku", {"id": "keio", "start": "笹塚", "end": "北野"}, "takao"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#9CCC65", "#558B2F"]},
+    "keio_sagamihara": {"name": "京王線・相模原線 (新宿-橋本)", "lines": ["keio_shinjuku", {"id": "keio", "start": "笹塚", "end": "調布"}, "sagamihara"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#F48FB1", "#AD1457"]},
+    "shinsen_sagamihara": {"name": "京王新線・相模原線 (新線新宿-橋本)", "lines": ["shinsen", {"id": "keio", "start": "笹塚", "end": "調布"}, "sagamihara"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#F8A5CB", "#D81B60"]},
+    "inokashira": {"name": "井の頭線 (渋谷-吉祥寺)", "lines": ["inokashira"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#6C8CFF", "#1D3FA8"]},
+    "keibajo": {"name": "競馬場線 (東府中-府中競馬正門前)", "lines": ["keibajo"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#FFB74D", "#EF6C00"]},
+    "dobutsuen": {"name": "動物園線 (高幡不動-多摩動物公園)", "lines": ["dobutsuen"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#FFD54F", "#A67C00"]}
+  },
+
+  "train_color": {
+    "各駅停車": ["#B0B0B0", "#969696"],
+    "快速": ["#5BD1C4", "#00796B"],
+    "区間急行": ["#8FC9FF", "#1565C0"],
+    "急行": ["#FF9472", "#D84315"],
+    "特急": ["#FF7B7B", "#C62828"],
+    "京王ライナー": ["#B98EFF", "#6A1B9A"],
+    "Mt.TAKAO": ["#A5D66A", "#4E8A1E"]
+  }
+}

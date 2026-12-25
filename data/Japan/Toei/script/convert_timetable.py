@@ -3,8 +3,8 @@
 """
 convert_timetable.py — ODPT TrainTimetable → 「車次為中心」格式
 
-- 直通他社的車在 ODPT 只有都営區間的時刻。押上、泉岳寺、目黒 以遠取自 data/Japan/{Keisei,Keikyu,Tokyu} 的成品班表
-  （同番号、同時刻到發邊界站），記成 is_other 段；那三家重爬後要重跑本程式。新宿以遠的京王還沒收錄。
+- 直通他社的車在 ODPT 只有都営區間的時刻。押上、泉岳寺、目黒、新宿 以遠取自 data/Japan/{Keisei,Keikyu,Tokyu,Keio} 的成品班表
+  （同番号、同時刻到發邊界站），記成 is_other 段；那四家重爬後要重跑本程式。
 - 不同路線會用到相同番号（973K 同時在浅草線與新宿線）→ 重複者加「|線」後綴，前端只顯示 | 之前。
 - 都電的番号是 ODPT 自編（ODPT0059），不是真的列車番号 → 讓「|」之前留空，畫面不顯示。
 - 都電週六與假日班表不同 → 都放在 timetable_holiday.json，以 day_kind 區分（core.js 依日期篩選）。
@@ -32,7 +32,8 @@ DAY_START = 180        # 3:00 前的時刻算前一天的深夜
 
 
 JAPAN = Path(__file__).resolve().parents[2]
-BORDERS = {("asakusa", "押上"): "Keisei", ("asakusa", "泉岳寺"): "Keikyu", ("mita", "目黒"): "Tokyu"}
+BORDERS = {("asakusa", "押上"): "Keisei", ("asakusa", "泉岳寺"): "Keikyu", ("mita", "目黒"): "Tokyu",
+           ("shinjuku", "新宿"): "Keio"}
 
 
 class Through:
@@ -58,9 +59,12 @@ class Through:
             # out＝從都営開進他社：邊界站在他社區間的頭
             way = "out" if toei[0] < own[0] else "in"
             far = parts[own[0]:] if way == "out" else parts[:own[-1] + 1]
-            near = parts[own[0] - 1][2][-1] if way == "out" else parts[own[-1] + 1][2][0]     # 都営那一側記的邊界站時刻
+            mine = parts[own[0] - 1][2] if way == "out" else parts[own[-1] + 1][2]            # 都営那一側記的停靠站
+            near, end = (mine[-1], mine[0]) if way == "out" else (mine[0], mine[-1])          # 邊界站、都営的另一端
             assert near[0] == border, (system, t["no"], near)
-            self.index[self.number(t["no"]), way].append((near, self.follow(t, far, way)))
+            item = (near, self.follow(t, far, way))
+            self.index[self.number(t["no"]), way].append(item)
+            self.index[(end[0], end[2] if way == "out" else end[1]), way].append(item)
 
     @staticmethod
     def number(no):
@@ -107,12 +111,17 @@ class Through:
                 self.add(out, [a, b], c)
             far = out
 
-    def attach(self, train, way):
-        """把他社區間接到 train 的頭或尾，邊界站的到發時刻兩邊一致。→ 有沒有對到"""
+    def attach(self, train, way, end):
+        """end＝(都営另一端的站名, 時刻)：兩家番号不同的車（京王 5801＝都営 505T）改以兩端的站與時刻對應。
+
+        把他社區間接到 train 的頭或尾，邊界站的到發時刻兩邊一致。→ 有沒有對到"""
         own = train["segments"][-1 if way == "out" else 0]
         arr, dep = own["t"][-2:] if way == "out" else own["t"][:2]
-        hit = [far for near, far in self.index[self.number(train["no"]), way]
-               if abs((near[1] - arr) if way == "out" else (near[2] - dep)) <= 1]
+        for key in (self.number(train["no"]), end):
+            hit = [far for near, far in self.index[key, way]
+                   if abs((near[1] - arr) if way == "out" else (near[2] - dep)) <= 1]
+            if hit:
+                break
         if len(hit) != 1:
             return len(hit)
         far = hit[0]
@@ -189,9 +198,10 @@ def main():
             name = next((n for n, i in seg_ids[seg["id"]].items() if i == seg["s"][k]), None)
             system = BORDERS.get((seg["id"], name))
             if system:
+                end = (stops[0][0], stops[0][2]) if way == "out" else (stops[-1][0], stops[-1][1])
                 if (system, day) not in links:
                     links[system, day] = Through(system, name, day)
-                through[day, name, way, links[system, day].attach(train, way)] += 1
+                through[day, name, way, links[system, day].attach(train, way, end)] += 1
         train["_line"] = line
         out[day].append(train)
         stats[day, line] += 1
