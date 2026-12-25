@@ -146,6 +146,66 @@ class MitaThrough:
         return True
 
 
+class TokyuThrough:
+    """直通東急的列車：補上目黒／渋谷 以遠的停靠時刻，取自 through.py 逐班查到的 raw_through.json。
+
+    東急、相鉄、横浜高速 還沒有收錄，所以沒有 system_path（面板只列站名時刻，不能點）；
+    收錄後在 PATHS 填上路徑再重跑即可。與下一家公司的交界站在兩段各記一次。
+    """
+    NEXT = {"新横浜": "相模鉄道", "横浜": "横浜高速鉄道"}     # 東急區間到這站為止 → 之後的公司
+    PATHS = {}            # 例：{"東急電鉄": "data/Japan/Tokyu/"}
+
+    def __init__(self, schedule):
+        path = JSON_DIR / "raw_through.json"
+        raw = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        self.stops = {k.split("|")[1]: v for k, v in raw.items() if k.startswith(schedule + "|")}
+
+    def segments(self, op, border, border_id, way, at):
+        """way："out"＝開進東急、"in"＝從東急開來；at＝Metro 端在邊界站的時刻。→ 段的清單；None＝沒有資料或對不上"""
+        stops = self.stops.get(op)
+        i = next((k for k, s in enumerate(stops or []) if s[0] == border), None)
+        if i is None:
+            return None
+        part = [[n, a if a is not None else d, d if d is not None else a]
+                for n, a, d in (stops[i:] if way == "out" else stops[:i + 1])]
+        if len(part) < 2 or abs(part[0 if way == "out" else -1][2 if way == "in" else 1] - at) > 3:
+            return None
+        cut = next((k for k, s in enumerate(part) if s[0] in self.NEXT and 0 < k < len(part) - 1), None)
+        far = self.NEXT[part[cut][0]] if cut is not None else None
+        if cut is None:
+            pieces = [("東急電鉄", part)]
+        elif way == "out":
+            pieces = [("東急電鉄", part[:cut + 1]), (far, part[cut:])]
+        else:
+            pieces = [(far, part[:cut + 1]), ("東急電鉄", part[cut:])]
+        out = []
+        for name, p in pieces:
+            seg = {"id": f"other_{name}", "s": [border_id if n == border else n for n, _, _ in p],
+                   "t": [x for _, a, d in p for x in (a, d)], "v": [0] + [1] * (len(p) - 2) + [3],
+                   "is_other": True, "system_name": name}
+            if name in self.PATHS:
+                seg["system_path"] = self.PATHS[name]
+            out.append(seg)
+        return out
+
+
+# 線 → 與東急的邊界站
+TOKYU = {"N": "目黒", "I": "目黒", "Z": "渋谷", "F": "渋谷", "Y": "渋谷"}
+
+
+def tokyu_ends(data, tr):
+    """→ [(方向, 列車 id, 要查的那一站)]；"out"＝開進東急，"in"＝從東急開來"""
+    first, last = tr["stops"][0], tr["stops"][-1]
+    out = []
+    border = TOKYU.get(letter(last[2]))
+    if border and last[1] != border and data.end_station(tr) == border and last[5] != border:
+        out.append(("out", tr["last_id"], last))
+    border = TOKYU.get(letter(first[2]))
+    if border and first[1] == border and not tr["origin"]:
+        out.append(("in", tr["id"], first))
+    return out
+
+
 class Data:
     def __init__(self):
         self.topo = json.loads((JSON_DIR / "topology.json").read_text(encoding="utf-8"))
@@ -244,7 +304,7 @@ def main():
     problems = Counter()
     for sch, frags in data.fragments().items():
         trains, joined = data.join(frags)
-        jr, mita = JRThrough(sch), MitaThrough(sch)
+        jr, mita, tokyu = JRThrough(sch), MitaThrough(sch), TokyuThrough(sch)
         through = Counter()
         result, types, guessed = [], Counter(), Counter()
         for tr in trains:
@@ -302,6 +362,21 @@ def main():
             got = mita.attach(train, tr["no"], stops, data.seg["namboku"][mita.BORDER])
             if got is not None:
                 through["三田線", got] += 1
+            for way, op, _ in tokyu_ends(data, tr):
+                t, border, _ = stops[-1 if way == "out" else 0]
+                segs = tokyu.segments(op, border, train["segments"][-1 if way == "out" else 0]["s"][-1 if way == "out" else 0], way, t)
+                through[f"東急 {border} {way}", bool(segs)] += 1
+                if not segs:
+                    continue
+                # 邊界站改用實際的到發時刻（原本的到達是推算的）
+                if way == "out":
+                    own = train["segments"][-1]["t"]
+                    own[-2:] = [max(x, own[-3]) for x in segs[0]["t"][:2]]
+                    train["segments"] += segs
+                else:
+                    own = train["segments"][0]["t"]
+                    own[:2] = [min(x, own[2]) for x in segs[-1]["t"][-2:]]
+                    train["segments"][:0] = segs
             result.append(train)
             types[typ] += 1
         count = Counter(t["no"] for t in result)
@@ -312,7 +387,7 @@ def main():
         result.sort(key=lambda t: t["segments"][0]["t"][0])
         path = out_dir / f"timetable_{sch}.json"
         path.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-        print("  直通 JR、都営三田線（是否配到）：", dict(through))
+        print("  直通他社（是否配到）：", dict(through))
         print("  推算到達時刻：", dict(guessed))
         dup = sum(n - 1 for n in Counter(t["no"] for t in result).values())
         print(f"{sch}: {len(result)} 班（接回 {joined} 段，番号重複 {dup}）{dict(types)}")

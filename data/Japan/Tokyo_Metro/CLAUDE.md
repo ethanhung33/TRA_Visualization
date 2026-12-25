@@ -21,10 +21,11 @@ robots.txt 沒有限制，但頁尾註明**禁止轉載、複製、改變**。�
 py script/build_topology.py      # 維基「駅一覧」→ topology.json（改站序會改車站 id，要跟著改 setting.json 的 map_transfers）
 py script/timetable.py           # 188 次請求、約 9 分鐘 → raw_timetable.json（中斷後重跑會接續）
 py script/arrivals.py            # 抽查終點到達時刻，約 200 次 → raw_arrivals.json（查過的組合不重查）
+py script/through.py             # 直通東急的車逐班查，約 2,900 次、間隔 0.5 秒、半小時 → raw_through.json（中斷後重跑只補沒查過的）
 py script/convert_timetable.py   # → timetable_weekday.json / timetable_holiday.json
 ```
 
-爬蟲一律單線程、間隔 2 秒；遇到 403／429 就停，不要重試或換方式繞過。
+爬蟲一律單線程、間隔 2 秒（`through.py` 只在改點後跑一次，用 0.5 秒）；遇到 403／429 就停，不要重試或換方式繞過。
 
 ## 特殊處理
 
@@ -36,7 +37,11 @@ py script/convert_timetable.py   # → timetable_weekday.json / timetable_holida
   JR 端的番号是メトロ番号去掉開頭 A/B（`B903S` → `903S`）。
 - **東西線⇄JR**：JR 區間（中野⇄三鷹、西船橋⇄津田沼）從本專案的 `JR_East` 班表補成 `is_other` 段（`JRThrough`），
   所以 JR_East 重爬後要重跑這裡的 `convert_timetable.py`。千代田線⇄常磐緩行線不用補，JR_East 已記有 Metro 區間與綾瀬的直通標記。
-  其他公司（小田急、東急、東武、西武、東葉、埼玉高速）還沒有資料，列車只畫到邊界站。
+  小田急、東武、西武、東葉、埼玉高速還沒有接上，列車只畫到邊界站
+  （`/api/stop` 也查得到這些區間；`raw_through.json` 存的是整班車，直通東急的車已含東武等時刻，只是還沒用）。
+- **直通東急**（`TokyuThrough`）：目黒／渋谷 以遠的停靠時刻來自 `raw_through.json`，新横浜以遠記為相模鉄道、横浜以遠記為横浜高速鉄道。
+  這幾家還沒收錄，段上沒有 `system_path`，面板只列站名時刻；收錄後在 `TokyuThrough.PATHS` 填上路徑、重跑轉換即可。
+  Metro 改點後 id 會變，要刪掉 `raw_through.json` 重抓。
 - **三田線⇄南北線共用區間**（目黒～白金高輪）：白金高輪以北從本專案的 `Toei` 班表補成 `is_other` 段（`MitaThrough`，車次＋白金台時刻配對），
   所以 Toei 重爬後也要重跑這裡的 `convert_timetable.py`。
 - **種別途中改變**（東西線快速過東陽町後顯示各駅停車等）：整班車取優等種別。
