@@ -36,6 +36,8 @@ py script/convert_timetable.py   # → timetable_weekday.json / timetable_holida
   JR 端的番号是メトロ番号去掉開頭 A/B（`B903S` → `903S`）。
 - **東西線⇄JR**：JR 區間（中野⇄三鷹、西船橋⇄津田沼）從本專案的 `JR_East` 班表補成 `is_other` 段（`JRThrough`），
   所以 JR_East 重爬後要重跑這裡的 `convert_timetable.py`。千代田線⇄常磐緩行線不用補，JR_East 已記有 Metro 區間與綾瀬的直通標記。
-  其他公司（小田急、東急、東武、西武、東葉、埼玉高速、都営）還沒有資料，列車只畫到邊界站。
+  其他公司（小田急、東急、東武、西武、東葉、埼玉高速）還沒有資料，列車只畫到邊界站。
+- **三田線⇄南北線共用區間**（目黒～白金高輪）：白金高輪以北從本專案的 `Toei` 班表補成 `is_other` 段（`MitaThrough`，車次＋白金台時刻配對），
+  所以 Toei 重爬後也要重跑這裡的 `convert_timetable.py`。
 - **種別途中改變**（東西線快速過東陽町後顯示各駅停車等）：整班車取優等種別。
 - 有楽町線與副都心線共用的 和光市〜小竹向原 是獨立 segment `wako_kotake`。

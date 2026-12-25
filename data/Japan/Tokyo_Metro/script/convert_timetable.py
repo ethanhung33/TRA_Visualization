@@ -104,6 +104,48 @@ class JRThrough:
         return next((s for k in (n, n - 1) for s in self.ends[border, k] if 0 <= dep - s[-1][1] <= 4), None)
 
 
+class MitaThrough:
+    """目黒～白金高輪 與南北線共用軌道的三田線列車：補上白金高輪以北的都営區間，取自本專案的 Toei 班表。
+
+    兩家對同一班車用同一個車次（都営有時加 a、b 或「|線」後綴），以車次＋白金台的時刻配對。
+    """
+    BORDER, KEY = "白金高輪", "白金台"
+
+    def __init__(self, schedule):
+        toei = JSON_DIR.parents[1] / "Toei" / "json"
+        self.trains = defaultdict(list)
+        if not toei.exists():
+            return
+        topo = json.loads((toei / "topology.json").read_text(encoding="utf-8"))
+        names = {s["id"]: s["name"] for g in topo["segments"] for s in g["stations"]}
+        for t in json.loads((toei / "timetable" / f"timetable_{schedule}.json").read_text(encoding="utf-8")):
+            for g in t["segments"]:
+                if g["id"] != "mita" or g.get("is_other"):
+                    continue
+                stops = [(names[s], g["t"][2 * i], g["t"][2 * i + 1]) for i, s in enumerate(g["s"]) if g["v"][i] != 2]
+                if self.KEY in [s[0] for s in stops]:
+                    self.trains[t["no"].split("|")[0].rstrip("ab")].append(stops)
+
+    def attach(self, train, no, stops, border_id):
+        """stops：Metro 端的 [(分, 站名, 線)]。→ 是否為三田線的車、是否配到（None＝不是三田線的車）"""
+        at = {s[1]: s[0] for s in stops}
+        if self.KEY not in at or "麻布十番" in at:
+            return None
+        hit = [s for s in self.trains[no] if any(n == self.KEY and abs(d - at[self.KEY]) <= 1 for n, _, d in s)]
+        if len(hit) != 1:
+            return False
+        i = [s[0] for s in hit[0]].index(self.BORDER)
+        north = stops[-1][1] == self.BORDER
+        part = hit[0][i:] if north else hit[0][:i + 1]
+        if len(part) < 2:
+            return None      # 白金高輪始發／終到，沒有開進三田線
+        seg = {"id": "toei_mita", "s": [border_id if n == self.BORDER else n for n, _, _ in part],
+               "t": [x for _, a, d in part for x in (a, d)], "v": [0] + [1] * (len(part) - 2) + [3],
+               "is_other": True, "system_name": "都営交通", "system_path": "data/Japan/Toei/"}
+        train["segments"].insert(len(train["segments"]) if north else 0, seg)
+        return True
+
+
 class Data:
     def __init__(self):
         self.topo = json.loads((JSON_DIR / "topology.json").read_text(encoding="utf-8"))
@@ -202,7 +244,7 @@ def main():
     problems = Counter()
     for sch, frags in data.fragments().items():
         trains, joined = data.join(frags)
-        jr = JRThrough(sch)
+        jr, mita = JRThrough(sch), MitaThrough(sch)
         through = Counter()
         result, types, guessed = [], Counter(), Counter()
         for tr in trains:
@@ -257,6 +299,9 @@ def main():
                     if prv:
                         train["segments"].insert(0, jr.segment(prv, first, sid[first]))
                     through[f"→{first}", bool(prv)] += 1
+            got = mita.attach(train, tr["no"], stops, data.seg["namboku"][mita.BORDER])
+            if got is not None:
+                through["三田線", got] += 1
             result.append(train)
             types[typ] += 1
         count = Counter(t["no"] for t in result)
@@ -267,7 +312,7 @@ def main():
         result.sort(key=lambda t: t["segments"][0]["t"][0])
         path = out_dir / f"timetable_{sch}.json"
         path.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-        print("  東西線直通 JR（是否配到）：", dict(through))
+        print("  直通 JR、都営三田線（是否配到）：", dict(through))
         print("  推算到達時刻：", dict(guessed))
         dup = sum(n - 1 for n in Counter(t["no"] for t in result).values())
         print(f"{sch}: {len(result)} 班（接回 {joined} 段，番号重複 {dup}）{dict(types)}")
