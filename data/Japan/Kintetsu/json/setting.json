@@ -4,7 +4,8 @@
   
   "data_fetch_strategy": "WEEKEND_FILE",
   
-  "calendar_type": "WEEKEND_SELECT",
+  "calendar_type": "WEEKDAY_BITMAP",
+  "holiday_calendar": "data/Japan/holidays_yearend.json",
 
   "time_stretch_ratio": 0.2,
 

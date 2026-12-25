@@ -12,6 +12,7 @@ convert_timetable.py — 近鐵 raw → 本專案「車次為中心」格式
 import json
 import os
 import re
+from datetime import date
 
 # ==========================================
 # 🛠️ 站名對應翻譯蒟蒻 (STATION_MAPPING)
@@ -272,6 +273,40 @@ def format_train(raw_train, station_map):
         "segments": prefix + segments + suffix,
     }
 
+SHIMAKAZE_ENDS = {'shimakaze_osaka': 'A01', 'shimakaze_kyoto': 'B01', 'shimakaze_nagoya': 'E01'}      # 大阪難波・京都・近鉄名古屋
+
+
+def apply_sightseeing_days(trains, day, json_dir):
+    """観光特急只在官方運行日行駛（json/sightseeing_days.json，由 sightseeing_days.py 產生）。
+
+    青の交響曲 停駛的日子由一般特急車輛以同一時刻行駛 → 另加一班「特急」。
+    """
+    days = json.load(open(os.path.join(json_dir, 'sightseeing_days.json'), encoding='utf-8'))
+    yearend = os.path.join(json_dir, '..', '..', 'holidays_yearend.json')
+    off_days = set(json.load(open(yearend, encoding='utf-8')))
+    published = {}
+    for key, info in days.items():
+        published[key] = [d for d in info['published']
+                          if (date.fromisoformat(d).weekday() >= 5 or d in off_days) == (day == 'holiday')]
+    names = {sid: name for name, sid in SHIMAKAZE_ENDS.items()}
+    out = []
+    for t in trains:
+        kind = t['type']
+        if not kind.startswith('観光特急'):
+            out.append(t)
+            continue
+        if kind == '観光特急しまかぜ':
+            ends = {t['segments'][0]['s'][0], t['segments'][-1]['s'][-1]}
+            key = next(names[e] for e in ends if e in names)
+        else:
+            key = {'観光特急あをによし': 'aoniyoshi', '観光特急': 'blue_symphony'}[kind]
+        run = [d for d in published[key] if d in set(days[key]['run'])]
+        out.append({**t, 'operation': 'irregular', 'dates': run})
+        if key == 'blue_symphony':
+            out.append({**t, 'no': t['no'] + '|一般車両', 'type': '特急', 'exclude_dates': run})
+    return out
+
+
 def convert_file(raw_name, out_name, station_map, json_dir):
     raw_path = os.path.join(json_dir, raw_name)
     if not os.path.exists(raw_path):
@@ -291,6 +326,7 @@ def convert_file(raw_name, out_name, station_map, json_dir):
             by_no[train["no"]] = (train, n)
 
     trains = sorted((t for t, _ in by_no.values()), key=lambda x: x["no"])
+    trains = apply_sightseeing_days(trains, 'holiday' if 'holiday' in raw_name else 'weekday', json_dir)
     save_compact_json(trains, os.path.join(json_dir, 'timetable', out_name))
     print(f"💾 {raw_name} → {out_name}：{len(trains)} 班")
 

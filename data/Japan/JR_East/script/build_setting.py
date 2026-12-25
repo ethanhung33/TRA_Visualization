@@ -390,6 +390,7 @@ def main():
         "time_stretch_ratio": 0.4,     # 全域預設；各 preset 依長度覆寫（見 span_km）
         "show_train_id": True,
         "timezone_offset": 9,
+        "holiday_calendar": "data/Japan/holidays.json",
         "view_presets": presets,
         "train_color": train_color,
     }

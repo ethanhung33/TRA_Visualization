@@ -68,7 +68,8 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 **`map_transfers`**（setting.json，選用）：只在路網圖相連的轉乘站對（虛線），運行圖不受影響。
 **`map_color: [深色, 淺色]`**（topology segment 或組合成員，選用）：路網圖上該段的線色（組合系統依營運商上色）。
 **`map_style: "rail"`**（topology segment 或組合成員，選用）：路網圖上畫成黑白相間的鐵路符號。
-**國定假日**：`setting.json` 的 `holiday_calendar`（如 `data/Japan/holidays.json`）列出的日期讀休日檔。
+**國定假日**：`setting.json` 的 `holiday_calendar`（如 `data/Japan/holidays.json`）列出的日期讀休日檔。年末年始跑土休日班表的公司用 `holidays_yearend.json`。
+**行駛日**：`dates`／`exclude_dates` 只在 `calendar_type: WEEKDAY_BITMAP` 生效，`WEEKEND_SELECT` 會忽略。
 **快取**：`index.html` 以 `main.js?v=…`、`style.css?v=…` 引用；改了 `main.js`/`style.css` 要一併換版本號，
 否則瀏覽器（GitHub Pages `max-age=600`、手機更久）會用舊檔配新資料（曾造成組合系統新幹線全變白色）。
 **組合系統路網圖**：`py tools/compose_topology.py Japan/Hokuriku` 產生合併拓樸（只給離線工具用，前端不讀），

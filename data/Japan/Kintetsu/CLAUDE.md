@@ -2,7 +2,7 @@
 
 ## 基本資訊
 
-- **calendar_type**: `WEEKEND_SELECT`（平日/土休日兩檔案）
+- **calendar_type**: `WEEKDAY_BITMAP`（月曆；年末年始讀休日檔，`data/Japan/holidays_yearend.json`）
 - **view_type**: 全部為 `LINEAR`
 - **時刻表策略**: `WEEKEND_FILE`
 
@@ -74,3 +74,11 @@ py data/Japan/Kintetsu/script/timetable.py
 ### 物理指紋去重
 
 同一班車可能在不同路線頁面出現多次，使用 `signature = f"{day}_{type}_{起站}_{發車時間}_{末站}_{到達時間}"` 確保每班車只輸出一次。
+
+### 觀光特急的運行日 (`sightseeing_days.py`)
+
+しまかぜ・あをによし・青の交響曲 的運行日官方只以月曆圖片公布，且不完全照「每週停一天」，所以逐格讀圖片底色，
+存成 `json/sightseeing_days.json`，由 `convert_timetable.py` 寫成 `dates`。**超出已公布月份（目前到 2027-05-31）就不顯示**，
+要定期重跑 `sightseeing_days.py` 與 `convert_timetable.py`。
+- 青の交響曲 停駛日由一般特急車輛以同一時刻行駛（近鐵 2016-02-17 發表資料）→ 另加一班「特急」。
+- 賞櫻期（2027-04-01～04-11）青の交響曲 走臨時ダイヤ，時刻未收錄；這幾天原時段也以「特急」顯示（推定）。

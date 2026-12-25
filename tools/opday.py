@@ -36,15 +36,17 @@ TOKEN = re.compile(
 
 
 class OpCalendar:
-    def __init__(self, month, before=45, after=180):
+    def __init__(self, month, before=45, after=180, off_days=None):
         self.month = month
         self.days = [month + timedelta(days=i) for i in range(-before, after)]
         self.all = set(self.days)
         self.holidays = set(json.load(open(HOLIDAYS_JSON, encoding="utf-8")))
+        # 讀休日檔的日子：與該系統 setting.json 的 holiday_calendar 相同（有些公司年末年始跑土休日班表）
+        self.off_days = set(json.load(open(off_days, encoding="utf-8"))) if off_days else self.holidays
 
     def is_off(self, d):
         """前端讀休日檔的日子：週末與國定假日。"""
-        return d.weekday() >= 5 or d.isoformat() in self.holidays
+        return d.weekday() >= 5 or d.isoformat() in self.off_days
 
     def _date(self, m, d):
         """離資料月份最近的那一年。"""

@@ -2,7 +2,7 @@
 
 ## 基本資訊
 
-- **calendar_type**: `WEEKEND_SELECT`（平日/土休日兩檔案）
+- **calendar_type**: `WEEKDAY_BITMAP`（月曆；年末年始讀休日檔，`data/Japan/holidays_yearend.json`）
 - **view_type**: 全部為 `LINEAR`
 - **時刻表策略**: `WEEKEND_FILE`（weekday / holiday 兩個固定檔）
 
@@ -49,3 +49,9 @@ py data/Japan/Nankai/script/timetable.py
 ### 車種識別
 
 依 `PREFIX_LIST` 前綴比對（如「ラα」→「特急ラピートα」），未匹配的車種會印出警告，需補充到 PREFIX_LIST。
+
+### 停駛日 (`operating_days.py`)
+
+GRAN天空（與配合它的高野山電車）、冬季運休的 こうや、只在冬季行駛的 りんかん 51・52・54 號，依官方時刻表頁的註記
+寫成 `exclude_dates`／`dates`。`timetable.py` 寫檔前會呼叫；日期算到執行當下起一年，單獨執行可往後延伸、不必重爬。
+臨時加開（如 2026-12-24 Xmas 特別運行）不收錄。

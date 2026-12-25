@@ -4,6 +4,8 @@ from urllib.parse import urljoin, urlparse, parse_qs
 from functools import lru_cache
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
+from operating_days import apply_operating_days
+
 SESSION = requests.Session()
 SESSION.headers.update({"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"})
 
@@ -37,10 +39,10 @@ def get_tx_from_url(url):
 PREFIX_LIST = [
     ("ラα", "特急ラピートα"), ("ラβ", "特急ラピートβ"), ("ラピ", "特急ラピート"), ("特サ", "特急サザン"), 
     ("サザン", "特急サザン"), ("特泉", "特急泉北ライナー"), ("泉北ライナー", "特急泉北ライナー"), ("泉北", "特急泉北ライナー"), 
-    ("天空", "観光列車「天空」"), ("特高", "特急こうや"), ("こうや", "特急こうや"), ("こう", "特急こうや"), ("こP", "特急こうや (冬季部分運休)"),      
-    ("特林", "特急りんかん"), ("りんかん", "特急りんかん"), ("りん", "特急りんかん"), ("りP", "特急りんかん (冬季部分運休)"), ("りQ", "特急りんかん (冬季部分行駛)"), ("空急", "空港急行"), 
+    ("天空", "観光列車「天空」"), ("特高", "特急こうや"), ("こうや", "特急こうや"), ("こう", "特急こうや"), ("こP", "特急こうや (冬季運休)"),      
+    ("特林", "特急りんかん"), ("りんかん", "特急りんかん"), ("りん", "特急りんかん"), ("りP", "特急りんかん (冬季運轉)"), ("りQ", "特急りんかん (冬季運轉)"), ("空急", "空港急行"), 
     ("区急", "区間急行"), ("快急", "快速急行"), ("準急", "準急"), ("急行", "急行"), ("各停", "各駅停車"), 
-    ("特急", "特急"), ("普通", "普通"), ("各C", "各停 (冬季部分運休)"), ("Ｇ天", "GRAN天空"), ("G天", "GRAN天空")
+    ("特急", "特急"), ("普通", "普通"), ("各C", "各駅停車 (冬季運休)"), ("Ｇ天", "GRAN天空"), ("G天", "GRAN天空")
 ]
 
 @lru_cache(maxsize=2048)
@@ -344,6 +346,10 @@ def main():
 
     for t in weekday_data: t.pop("drive", None)
     for t in holiday_data: t.pop("drive", None)
+
+    # 停駛日（GRAN天空、冬季運休／運轉）→ exclude_dates / dates，並拿掉標籤上的註記
+    apply_operating_days(weekday_data, "weekday")
+    apply_operating_days(holiday_data, "holiday")
 
     print(f"正在輸出平日時刻表 (共 {len(weekday_data)} 班)...")
     with open(json_path_weekday, "w", encoding="utf-8") as f:

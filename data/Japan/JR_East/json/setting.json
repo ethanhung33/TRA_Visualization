@@ -6,6 +6,7 @@
  "time_stretch_ratio": 0.4,
  "show_train_id": true,
  "timezone_offset": 9,
+ "holiday_calendar": "data/Japan/holidays.json",
  "view_presets": {
   "yamanote": {
    "name": "山手線 (環狀)",

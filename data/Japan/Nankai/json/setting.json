@@ -4,7 +4,8 @@
   
   "data_fetch_strategy": "WEEKEND_FILE",
   
-  "calendar_type": "WEEKEND_SELECT",
+  "calendar_type": "WEEKDAY_BITMAP",
+  "holiday_calendar": "data/Japan/holidays_yearend.json",
 
   "time_stretch_ratio": 0.2,
 
@@ -90,10 +91,7 @@
         "特急サザン": ["#00E676", "#00B400"],
         "特急泉北ライナー": ["#E0B0FF", "#DAA520"],
         "特急こうや": ["#FF1744", "#D81B60"],
-        "特急こうや (冬季部分運休)": ["#FF1744", "#D81B60"],
         "特急りんかん": ["#FF3D57", "#DC143C"],
-        "特急りんかん (冬季部分運休)": ["#FF3D57", "#DC143C"],
-        "特急りんかん (冬季部分行駛)" : ["#FF3D57", "#DC143C"],
         "特急": ["#FF7B7B", "#C62828"]
     },
     "急行": {
@@ -107,8 +105,7 @@
     },
     "各駅停車·普通": {
         "各駅停車": ["#B0B0B0", "#666666"],
-        "普通": ["#B0B0B0", "#666666"],
-        "各停 (冬季部分運休)": ["#B0C4DE", "#3eb1d1"]
+        "普通": ["#B0B0B0", "#666666"]
     }
   }
 }

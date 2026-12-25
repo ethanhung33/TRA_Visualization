@@ -1,7 +1,7 @@
 # CLAUDE.md — 京都丹後鉄道 (Tango / KTR)
 
 ## 基本資訊
-- **calendar_type**: `WEEKEND_SELECT`（平日 / 土休日兩檔）
+- **calendar_type**: `WEEKDAY_BITMAP`（平日 / 土休日兩檔）
 - **view_type**: `LINEAR`
 - **時刻表策略**: `WEEKEND_FILE`
 - 第三部門鐵道（WILLER TRAINS 營運），京都/兵庫北部。
@@ -49,3 +49,4 @@ py tools/validate_system.py data/Japan/Tango --timetable-sample 0
 
 `convert_timetable.py::apply_run_days` 以 `tools/opday.py` 解析駅探的「運転日」（丹後あかまつ、部分はしだて・こうのとり），
 決定放進平日／休日哪個檔與行駛日。重爬後要更新 `DATA_MONTH`（用來推年份）。
+`calendar_type` 必須是 `WEEKDAY_BITMAP`：平日／土休日按鈕模式沒有日期，前端不會套用行駛日。
