@@ -5,8 +5,10 @@ convert_timetable.py — 東京メトロ 各站時刻表 → 「車次為中心�
 
 1. 同一 (平日/休日, id) 的各站發車紀錄依時刻串成一段。
 2. 官網在 綾瀬、小竹向原、中野坂上 等處會換 id，但列車番号不變 → 以番号＋時刻接回同一班車。
+   途中折返的車（丸ノ内線 荻窪→中野坂上→中野富士見町）連番号的 A/B 也會換 → 以數字＋行先＋非本站始發接回。
 3. 各站時刻表沒有到達時刻：終點（或直通他社的邊界站）的到達時刻＝前一站發車＋該區間的行駛分鐘，
    行駛分鐘由 arrivals.py 抽查實際列車取得（raw_arrivals.json）。中間站只有發車時刻，到達＝發車。
+   座席指定列車（THライナー、ロマンスカー、S-TRAIN）改用 limited.py 查到的整班車，含他社區間與只供下車的站。
 4. 種別在途中改變的車（東西線快速過東陽町後顯示各駅停車、副都心線急行在有楽町線內各停）取優等種別。
 """
 import json
@@ -27,6 +29,7 @@ JSON_DIR = Path(__file__).parent.parent / "json"
 METRO, TOEI = 113, 121
 LOCAL = "各駅停車"
 MERGE_GAP = 15      # 同番号的兩段相隔幾分鐘以內視為同一班車
+LIMITED = ("THライナー", "特急ロマンスカー", "S-TRAIN")      # 整班車的時刻取自 limited.py
 
 # 直通他社的邊界站：(線, 方向) → 站名。有楽町線/副都心線往和光市方向另依行先判斷（西武在小竹向原分出）
 BORDER = {("C", "1"): "代々木上原", ("C", "0"): "綾瀬", ("T", "1"): "中野", ("T", "0"): "西船橋",
@@ -260,6 +263,23 @@ class Data:
                 else:
                     cur = dict(f, stops=list(f["stops"]), last_id=f["id"])
                     trains.append(cur)
+        # 途中折返：方向與番号的 A/B 都換掉，後半段從折返站開始但標示為非始發
+        before = defaultdict(list)
+        for t in trains:
+            before[family(t["stops"][0][2]), digits(t["no"]), t["dir"], t["stops"][-1][5]].append(t)
+        for t in list(trains):
+            first = t["stops"][0]
+            if t["origin"] or not t["no"][1:].isdigit():
+                continue
+            hit = [p for p in before[family(first[2]), digits(t["no"]), "10"[int(t["dir"])], t["stops"][-1][5]]
+                   if 0 <= first[0] - p["stops"][-1][0] <= MERGE_GAP
+                   and not {s[1] for s in p["stops"]} & {s[1] for s in t["stops"]}]
+            if len(hit) == 1:
+                hit[0]["stops"] += t["stops"]
+                hit[0]["last_id"] = t["last_id"]
+                hit[0]["turn"] = first[1]
+                trains.remove(t)
+                joined += 1
         return trains, joined
 
     def end_station(self, tr):
@@ -294,6 +314,101 @@ class Data:
                 return s
         return None
 
+    def cut(self, stops, arrive):
+        """[(發車, 站名, 線)] → 依 segment 切段；arrive：{站名: 到達}，沒列的站視同發車"""
+        segments = []
+        for i, ((t1, a, line), (t2, b, _)) in enumerate(zip(stops, stops[1:])):
+            seg = self.seg_of(a, b, line) or self.seg_of(a, b, stops[i + 1][2])
+            if seg is None:     # 跨段（跳站通過 小竹向原 等）→ 交給 PassInterpolator 找路
+                seg = next(s for s in SEGS[line] if a in self.seg[s])
+                nxt = next(s for s in SEGS[line] if b in self.seg[s])
+                if not segments or segments[-1]["id"] != seg:
+                    segments.append({"id": seg, "s": [self.seg[seg][a]], "t": [t1, t1], "v": [1]})
+                segments.append({"id": nxt, "s": [self.seg[nxt][b]], "t": [t2, t2], "v": [1]})
+                continue
+            if not segments or segments[-1]["id"] != seg or segments[-1]["s"][-1] != self.seg[seg][a]:
+                segments.append({"id": seg, "s": [self.seg[seg][a]], "t": [arrive.get(a, t1), t1], "v": [1]})
+            segments[-1]["s"].append(self.seg[seg][b])
+            segments[-1]["t"] += [arrive.get(b, t2), t2]
+            segments[-1]["v"].append(1)
+        return segments
+
+
+class Limited:
+    """座席指定列車：raw_limited.json 的整班車 → 班表格式。
+
+    邊界站（北千住、代々木上原、小竹向原）不停車 → 以一般列車的行駛分鐘推算通過時刻，兩側的段都標 v=2。
+    他社還沒收錄的沒有 system_path（面板只列站名時刻）。
+    """
+    LINE = {"THライナー": ("H", "北千住", "東武鉄道"), "特急ロマンスカー": ("C", "代々木上原", "小田急電鉄"),
+            "S-TRAIN": ("F", "小竹向原", "西武鉄道")}
+    NEXT = {"小田原": "箱根登山鉄道", "横浜": "横浜高速鉄道"}      # 到這站為止換下一家公司
+
+    def __init__(self, data, schedule):
+        self.data = data
+        self.raw = json.loads((JSON_DIR / "raw_limited.json").read_text(encoding="utf-8"))[schedule]
+        self.ids = {r["id"] for r in self.raw if r["id"]}
+
+    def outside(self, part, company, border_id, border):
+        """他社區間 [(站名, 到, 發)]（含邊界站）→ is_other 段，途中換公司的切開"""
+        out = []
+        order = part if part[0][0] == border else part[::-1]      # 由邊界往外走
+        cur = [order[0]]
+        for i, s in enumerate(order[1:], 1):
+            cur.append(s)
+            if s[0] in self.NEXT and i < len(order) - 1 or i == len(order) - 1:
+                p = cur if order is part else cur[::-1]
+                seg = {"id": f"other_{company}", "s": [border_id if n == border else n for n, _, _ in p],
+                       "t": [x for _, a, d in p for x in (a, d)], "v": [0] + [1] * (len(p) - 2) + [3],
+                       "is_other": True, "system_name": company}
+                if company in TokyuThrough.PATHS:
+                    seg["system_path"] = TokyuThrough.PATHS[company]
+                out.append(seg)
+                company, cur = self.NEXT.get(s[0]), [s]
+        return out if order is part else out[::-1]
+
+    def trains(self, trains, runs, ip):
+        for r in self.raw:
+            line, border, company = self.LINE[r["type"]]
+            own = {n for s in SEGS[line] for n in self.data.seg[s]}
+            stops = [(n, a if a is not None else d, d if d is not None else a) for n, a, d in r["stops"]]
+            for i in range(1, len(stops)):      # 跨夜
+                assert stops[i][1] >= stops[i - 1][2], r
+            idx = [i for i, s in enumerate(stops) if s[0] in own]
+            i, j = idx[0], idx[-1]
+            assert idx == list(range(i, j + 1)), r
+            before, mid, after = stops[:i], stops[i:j + 1], stops[j + 1:]
+            passed = []
+            if before and mid[0][0] != "渋谷":
+                t = mid[0][2] - self.data.local_run(trains, runs, border, mid[0][0])
+                mid.insert(0, (border, t, t))
+                passed.append(0)
+            if after and mid[-1][0] != "渋谷":
+                t = mid[-1][2] + self.data.local_run(trains, runs, mid[-1][0], border)
+                mid.append((border, t, t))
+                passed.append(-1)
+            segs = self.data.cut([(d, n, line) for n, _, d in mid], {n: a for n, a, _ in mid})
+            for g in segs:
+                g["v"][0], g["v"][-1] = 0, 3
+            train = {"no": r["no"], "fam": family(line), "type": r["type"], "segments": segs}
+            ip.process_train(train)
+            head, tail = [], []
+            for part, seg, k, out in ((before + mid[:1], train["segments"][0], 0, head), (mid[-1:] + after, train["segments"][-1], -1, tail)):
+                if len(part) < 2:
+                    continue
+                b = mid[k][0]
+                out += self.outside(part, "東急電鉄" if b == "渋谷" else company, seg["s"][k], b)
+                if k in passed:
+                    seg["v"][k] = 2
+                    if k == 0:
+                        out[-1]["v"][-1] = 2
+                    else:
+                        out[0]["v"][0] = 2
+                    lim = part[-2][2] <= part[-1][1] if k == 0 else part[0][2] <= part[1][1]
+                    assert lim, ("推算的通過時刻不合理", r)
+            train["segments"] = head + train["segments"] + tail
+            yield train
+
 
 def main():
     data = Data()
@@ -307,7 +422,15 @@ def main():
         jr, mita, tokyu = JRThrough(sch), MitaThrough(sch), TokyuThrough(sch)
         through = Counter()
         result, types, guessed = [], Counter(), Counter()
+        limited = Limited(data, sch)
+        for train in limited.trains(trains, runs, ip):
+            result.append(train)
+            types[train["type"]] += 1
         for tr in trains:
+            if tr["id"] in limited.ids:
+                continue
+            if tr["stops"][0][3] in LIMITED:
+                problems["raw_limited.json 沒有這班，重跑 limited.py", tr["no"], sch] += 1
             stops = [(s[0], s[1], letter(s[2])) for s in tr["stops"]]
             end = data.end_station(tr)
             kinds = [s[3] for s in tr["stops"]]
@@ -327,21 +450,15 @@ def main():
             if len(stops) < 2:
                 problems["只有一站", stops[0][1]] += 1
                 continue
-            segments = []
-            for i, ((t1, a, line), (t2, b, _)) in enumerate(zip(stops, stops[1:])):
-                seg = data.seg_of(a, b, line) or data.seg_of(a, b, stops[i + 1][2])
-                if seg is None:     # 跨段（跳站通過 小竹向原 等）→ 交給 PassInterpolator 找路
-                    seg = next(s for s in SEGS[line] if a in data.seg[s])
-                    nxt = next(s for s in SEGS[line] if b in data.seg[s])
-                    if not segments or segments[-1]["id"] != seg:
-                        segments.append({"id": seg, "s": [data.seg[seg][a]], "t": [t1, t1], "v": [1]})
-                    segments.append({"id": nxt, "s": [data.seg[nxt][b]], "t": [t2, t2], "v": [1]})
-                    continue
-                if not segments or segments[-1]["id"] != seg or segments[-1]["s"][-1] != data.seg[seg][a]:
-                    segments.append({"id": seg, "s": [data.seg[seg][a]], "t": [t1, t1], "v": [1]})
-                segments[-1]["s"].append(data.seg[seg][b])
-                segments[-1]["t"] += [t2, t2]
-                segments[-1]["v"].append(1)
+            # 折返站有停留：到達＝前一站發車＋一般行駛分鐘（其餘中間站沒有到達時刻，視同發車）
+            arrive = {}
+            if "turn" in tr:
+                i = [s[1] for s in stops].index(tr["turn"])
+                run = data.local_run(trains, runs, stops[i - 1][1], tr["turn"])
+                if run is not None:
+                    arrive[tr["turn"]] = min(stops[i - 1][0] + run, stops[i][0])
+                through[f"{tr['turn']} 折返", True] += 1
+            segments = data.cut(stops, arrive)
             for g in segments:
                 g["v"][0], g["v"][-1] = 0, 3
             train = {"no": tr["no"], "fam": family(tr["stops"][0][2]), "type": typ, "segments": segments}
