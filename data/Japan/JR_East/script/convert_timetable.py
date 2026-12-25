@@ -31,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from station_name import clean_station_name   # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools"))
 from interpolate_passes import PassInterpolator   # noqa: E402
+from opday import OpCalendar   # noqa: E402
 from build_setting import P, SYSTEM_ONLY_PRESETS, SYSTEM_LABEL, span_km   # noqa: E402
 
 JSON_DIR = Path(__file__).parent.parent / "json"
@@ -133,49 +134,55 @@ def resolve_ambiguous(stops):
         if neigh & markers:
             s["_other_op"] = op
 
-TODAY = date.today()
 
 
-# ------------------------------------------------------------------ 運転日解析
+# ------------------------------------------------------------------ 運転日・去重
 def zen2han(s):
     return unicodedata.normalize("NFKC", s)
 
 
-def parse_dates(text):
-    """從『９月５日運転』『８月１５・１６日運転』等抓出 YYYY-MM-DD 清單。"""
-    t = zen2han(text)
-    out = []
-    for m in re.finditer(r"(\d{1,2})月((?:\d{1,2}[・､、,]?)+)日", t):
-        mon = int(m.group(1))
-        for d in re.findall(r"\d{1,2}", m.group(2)):
-            year = TODAY.year if mon >= TODAY.month else TODAY.year + 1
-            try:
-                out.append(date(year, mon, int(d)).isoformat())
-            except ValueError:
-                pass
-    return sorted(set(out))
+def data_month(raw):
+    """詳情頁網址的年月（/2701/ → 2027-01-01）：運転日沒寫年份，以此推算。"""
+    yymm = Counter(t["url"].split("/")[3] for t in raw).most_common(1)[0][0]
+    return date(2000 + int(yymm[:2]), int(yymm[2:]), 1)
 
 
-def classify_operation(opday):
-    """回傳 (operation, dates)。operation ∈ daily/weekday/weekend/irregular。"""
-    t = zen2han(opday or "").strip()
-    if not t:
-        return "daily", []
-    has_dates = bool(re.search(r"\d{1,2}月\d{1,2}日", t))
-    is_weekend = ("土曜" in t or "休日運転" in t)
-    is_weekday = "平日" in t
+def merge_variants(raw, cal):
+    """去重並算出每班的行駛日 _run → (列車清單, {id(原始列車): 代表列車}, 看不懂的運転日)。
 
-    # 『土曜・休日運転９月５日は運休』→ 仍屬假日班，只是特定日運休（前端無此粒度，
-    # 視為假日班）。『９月５日運転』→ 純特定日 → irregular。
-    if has_dates and not (is_weekend or is_weekday):
-        if "運休" in t:
-            return "daily", []
-        return "irregular", parse_dates(t)
-    if is_weekend:
-        return "weekend", []
-    if is_weekday:
-        return "weekday", []
-    return "daily", []
+    同番号・同起訖的列車：時刻完全相同 → 合併行駛日；時刻不同（工程日改點等）→ 各自保留，
+    行駛日重疊時歸停靠站較多的一筆，同一天不會畫兩次。
+    """
+    groups, unknown = defaultdict(list), Counter()
+    for t in raw:
+        run = cal.running(t["opday"])
+        if run is None:
+            unknown[t["opday"]] += 1
+            run = set(cal.all)
+        t["_run"] = run
+        st = t["stops"]
+        groups[(t["no"], st[0]["sta"], st[0]["dep"], st[-1]["sta"], t["type"])].append(t)
+    out, rep = [], {}
+    for members in groups.values():
+        kept = {}
+        for t in sorted(members, key=lambda t: -len(t["stops"])):
+            k = tuple((s["sta"], s["arr"], s["dep"]) for s in t["stops"])
+            if k in kept:
+                kept[k]["_run"] |= t["_run"]
+            else:
+                kept[k] = t
+            rep[id(t)] = kept[k]
+        taken, alive = set(), []
+        for t in kept.values():
+            t["_run"] -= taken
+            taken |= t["_run"]
+            if t["_run"]:
+                alive.append(t)
+        for t in members:
+            if alive and not rep[id(t)]["_run"]:
+                rep[id(t)] = alive[0]
+        out.extend(alive)
+    return out, rep, unknown
 
 
 # -------------------------------------------------------------------- 派段邏輯
@@ -472,25 +479,23 @@ def main():
           f"/ {len(name2id)} 站")
 
     # ---- 去重：同一班車可能出現在多個詳情頁（直通配對頁共用） ----
-    seen, uniq = set(), []
-    for t in raw:
-        if t["type"] in SKIP_TYPES:
-            continue
-        st = t["stops"]
-        key = (t["no"], st[0]["sta"], st[0]["dep"], st[-1]["sta"], t["type"])
-        if key in seen:
-            continue
-        seen.add(key)
-        uniq.append(t)
+    raw = [t for t in raw if t["type"] not in SKIP_TYPES]
+    cal = OpCalendar(data_month(raw))
+    uniq, rep, unknown = merge_variants(raw, cal)
     print(f"🔁 去重後 {len(uniq)} 班次（排除新幹線 / 重複頁）")
+    if unknown:
+        print(f"   ⚠️  看不懂的運転日 {len(unknown)} 種，暫視為每天行駛：{dict(unknown)}")
 
     # ---- 直通配對：同頁相鄰欄位，前車某站標「直通」→ 與下一欄接續 ----
     by_page = defaultdict(dict)
-    for t in uniq:
+    for t in raw:
         by_page[t["url"]][t["col"]] = t
     couples = defaultdict(list)   # train key → [{train_id, station_id, action}]
 
     def link(a, b, sta, action):
+        a, b = rep[id(a)], rep[id(b)]
+        if a is b or any(c["_partner"] == id(b) for c in couples[id(a)]):
+            return
         sid = name2id.get(sta, sta)
         # _partner：撞號改名（見 uniquify_train_no）後再回填成最終的 train_id
         couples[id(a)].append({"train_id": b["no"], "station_id": sid,
@@ -574,7 +579,6 @@ def main():
             if s["sta"] not in name2id:
                 dropped_stations[s["sta"]] += 1
 
-        op, dates = classify_operation(t["opday"])
         # 種別標籤：具名列車做成「種別＋愛称」（特急ひたち・快速アーバン），與 JR_West
         # 的 train_color 命名一致；号數（ひたち 3号）去掉以免每個号數各自一色。
         label = t["type"] or "普通"
@@ -582,17 +586,11 @@ def main():
         if nm and t["type"] in ("特急", "寝台特急", "快速", "急行", "特別快速"):
             label = f"{t['type']}{nm}"
 
-        item = {"no": t["no"], "type": label, "operation": op,
-                "segments": segments, "_rid": id(t)}
+        item = {"no": t["no"], "type": label,
+                "segments": segments, "_rid": id(t), "_run": t["_run"]}
         if couples.get(id(t)):
             item["coupled_with"] = couples[id(t)]
-        if op == "irregular":
-            if not dates:
-                op = item["operation"] = "daily"
-            else:
-                item["dates"] = dates
         out.append(item)
-        stats[op] += 1
 
     # ---- 沿拓樸實際路徑內插通過站 (v=2) ----
     # 不補的話前端只能自己猜兩個停靠之間走哪條路，環狀線與派段斷點都會繞錯邊
@@ -627,17 +625,21 @@ def main():
     uniquify_train_no(out)
 
     # ---- 分流輸出 ----
-    wd = [t for t in out if t["operation"] in ("daily", "weekday", "irregular")]
-    hd = [t for t in out if t["operation"] in ("daily", "weekend", "irregular")]
-
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    for fname, data in (("timetable_weekday.json", wd),
-                        ("timetable_holiday.json", hd)):
-        with open(OUT_DIR / fname, "w", encoding="utf-8") as f:
+    runs = [item.pop("_run") for item in out]
+    for day in ("weekday", "holiday"):
+        data = []
+        for item, run in zip(out, runs):
+            extra = cal.fields(run, day)
+            if extra is None:
+                continue
+            data.append({**item, **extra})
+            stats[f"{day}:" + ("特定日行駛" if "dates" in extra else "特定日停駛" if extra else "每天")] += 1
+        with open(OUT_DIR / f"timetable_{day}.json", "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False)
-        print(f"📄 {fname}: {len(data)} 班次")
+        print(f"📄 timetable_{day}.json: {len(data)} 班次")
 
-    print(f"\n📊 operation 分佈：{dict(stats)}")
+    print(f"\n📊 行駛日分佈：{dict(stats)}")
     topo_ids = {s["id"] for s in topo["segments"]}
     seg_count = Counter(s["id"] for t in out for s in t["segments"])
     used = [i for i in seg_count if i in topo_ids]

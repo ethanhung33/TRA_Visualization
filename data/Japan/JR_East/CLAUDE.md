@@ -6,7 +6,7 @@
 - **data_fetch_strategy**: `WEEKEND_FILE`（`timetable_weekday.json` / `timetable_holiday.json` 兩檔）
 - **view_type**: 全為 `LINEAR`，山手線為 `CIRCULAR`
 - **timezone_offset**: 9
-- **規模**：79 條路線來源（含 4 條手動連絡段）→ 100 個 segment、1,646 個車站、73 個 view preset；平日 12,595 班 / 假日 11,832 班
+- **規模**：79 條路線來源（含 4 條手動連絡段）→ 100 個 segment、1,646 個車站、73 個 view preset；平日檔 12,173 班 / 休日檔 11,180 班
 
 新幹線（東北・北海道・上越・北陸・山形・秋田）**不在本系統**，已由
 `data/Japan/Tohoku_Hokkaido_Joetsu_Hokuriku_Shinkansen/` 收錄；轉換階段以
@@ -202,6 +202,13 @@ segment，引擎便沿共用站把它繞成 `品川→東京→上野→池袋`�
 
 > `空港第2ビル ↔ 東京` 會出現在派段斷點清單中（NEX 此區間不停車），屬**良性**
 > ——引擎補的路徑經 千葉/錦糸町，與實際走法一致。
+
+### 運転日（`tools/opday.py`）
+
+詳情頁的「運転日」文字（多日期、跨月範圍、條件式、但書）由共用的 `OpCalendar` 換算成實際行駛日，
+寫成 `dates`（行駛日）或 `exclude_dates`（停駛日）；年份由詳情頁網址的年月推算。看不懂的文字轉換時會列出。
+舊版只認得「１月９日」，「１月９・１６日」這類會變成每天行駛。
+同番号・同起訖但時刻不同的版本（工程日改點等）依各自行駛日並存（`merge_variants`），不可只留一筆。
 
 ### 列車番号撞號（`uniquify_train_no`）
 

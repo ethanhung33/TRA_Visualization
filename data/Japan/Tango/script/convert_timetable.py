@@ -16,10 +16,12 @@ KTR 站：依拓樸多 segment 切分（移植自 TRA），於交會站（宮津
 """
 import sys
 import json
+from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools"))
 import ekitan   # noqa: E402
+from opday import OpCalendar   # noqa: E402
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")
@@ -122,6 +124,30 @@ def compile_train(raw, STATION_INFO):
     return segments
 
 
+DATA_MONTH = date(2026, 12, 1)      # raw_timetable.json 的爬取時期：運転日沒寫年份，以此推算
+
+
+def apply_run_days(days):
+    """依「運転日」決定每班放進哪個檔、哪幾天行駛。
+
+    駅探的平日/休日頁各只列一個代表日，只在部分日子行駛的車可能只列在其中一邊 → 兩邊互補。
+    """
+    cal = OpCalendar(DATA_MONTH)
+    key = lambda t: (t["code"], t["stops"][0]["name"], t["stops"][0]["dep"])
+    special = {key(t): t for ts in days.values() for t in ts if t["opday"]}
+    out = {}
+    for day, ts in days.items():
+        out[day] = [t for t in ts if not t["opday"]]
+        for t in special.values():
+            run = cal.running(t["opday"])
+            if run is None:
+                sys.exit(f"❌ 看不懂的運転日：{t['opday']}")
+            extra = cal.fields(run, day)
+            if extra is not None:
+                out[day].append({**t, "run_fields": extra})
+    return out
+
+
 def convert_file(raw_list, out_name, STATION_INFO):
 
     trains, skipped = [], 0
@@ -130,7 +156,7 @@ def convert_file(raw_list, out_name, STATION_INFO):
         if not segs:
             skipped += 1
             continue
-        train = {"no": raw["code"], "type": TYPES.get(raw["type"], raw["type"]), "segments": segs}
+        train = {"no": raw["code"], "type": TYPES.get(raw["type"], raw["type"]), "segments": segs, **raw.get("run_fields", {})}
         # 種別変更直通：產生 coupled_with（變更站 direct_at 須為 KTR 站）
         if raw.get("direct_to") and raw.get("direct_at") in STATION_INFO:
             train["coupled_with"] = [{
@@ -156,7 +182,7 @@ def convert_file(raw_list, out_name, STATION_INFO):
 
 def main():
     STATION_INFO = load_station_info()
-    days = ekitan.load_days(JSON_DIR)
+    days = apply_run_days(ekitan.load_days(JSON_DIR))
     for day in ("weekday", "holiday"):
         convert_file(days[day], f"timetable_{day}.json", STATION_INFO)
 

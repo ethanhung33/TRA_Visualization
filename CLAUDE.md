@@ -73,7 +73,7 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 否則瀏覽器（GitHub Pages `max-age=600`、手機更久）會用舊檔配新資料（曾造成組合系統新幹線全變白色）。
 **組合系統路網圖**：`py tools/compose_topology.py Japan/Hokuriku` 產生合併拓樸（只給離線工具用，前端不讀），
 再跑 `build_station_geo.py`；示意圖版面手寫在該目錄 `schematic_spec.json`。
-**共用工具**：`tools/ekitan.py`（駅探爬蟲＋轉換，日本線）、`tools/wiki_topology.py`（單線系統的維基拓樸）。
+**共用工具**：`tools/ekitan.py`（駅探爬蟲＋轉換，日本線）、`tools/wiki_topology.py`（單線系統的維基拓樸）、`tools/opday.py`（「運転日」文字 → 實際行駛日）。
 
 ### 前端層（`main.js`，單檔 ~5400 行）
 

@@ -44,3 +44,8 @@ py tools/validate_system.py data/Japan/Tango --timetable-sample 0
 
 ## 注意事項
 - 車種：普通 / 快速 / 快速大江山 / 丹後あかまつ / 特急はしだて・こうのとり・たんごリレー。
+
+## 運転日
+
+`convert_timetable.py::apply_run_days` 以 `tools/opday.py` 解析駅探的「運転日」（丹後あかまつ、部分はしだて・こうのとり），
+決定放進平日／休日哪個檔與行駛日。重爬後要更新 `DATA_MONTH`（用來推年份）。
