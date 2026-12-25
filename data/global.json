@@ -19,6 +19,10 @@
         {
             "id": "Japan",
             "chinese_name": "日本",
+            "network": {
+                "name": "全日本路網圖",
+                "path": "data/Japan/network.json"
+            },
             "groups": [
                 {
                     "id": "shinkansen",

@@ -6572,6 +6572,18 @@ function flattenSystems(country) {
     return [];
 }
 
+// 從首頁（或全國路網圖）進入某個系統的運行圖
+function enterSystem(path) {
+    const loader = document.getElementById('loading-overlay');
+    if (loader) {
+        loader.style.display = 'flex';
+        loader.classList.remove('hidden');
+    }
+    document.getElementById('landing-page').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    return init(path);
+}
+
 // ==========================================
 // 🌟 產生首頁系統選單
 // ==========================================
@@ -6594,17 +6606,7 @@ async function loadSystemMenu() {
             btn.id = `btn-${sys.id}`;   // 身分證 ID，供 document 監聽器抓取
             if (sys.is_active) {
                 btn.innerText = sys.chinese_name;
-                btn.onclick = () => {
-                    const dynamicPath = `data/${countryId}/${sys.id}/`;
-                    const loader = document.getElementById('loading-overlay');
-                    if (loader) {
-                        loader.style.display = 'flex';
-                        loader.classList.remove('hidden');
-                    }
-                    document.getElementById('landing-page').style.display = 'none';
-                    document.getElementById('app').style.display = 'flex';
-                    init(dynamicPath);
-                };
+                btn.onclick = () => enterSystem(`data/${countryId}/${sys.id}/`);
             } else {
                 btn.innerText = sys.chinese_name + " (建置中)";
                 btn.style.opacity = "0.4";
@@ -6626,6 +6628,15 @@ async function loadSystemMenu() {
             countryTitle.style.cssText = "width: 100%; color: #FFA500; font-size: 18px; margin-top: 20px; margin-bottom: 10px;";
             countryTitle.innerText = `📍 ${country.chinese_name}`;
             container.appendChild(countryTitle);
+
+            // country.network（選用）：跨系統的全國路網圖（tools/build_network.py 產生）
+            if (country.network) {
+                const btn = document.createElement('button');
+                btn.className = 'pill-btn network-entry-btn';
+                btn.innerText = `🗺️ ${country.network.name}`;
+                btn.onclick = () => NetworkMap.openNetwork(country);
+                container.appendChild(btn);
+            }
 
             // 分組（如日本：新幹線 / 關西）→ 每組一個小標題；無分組則直接列系統
             if (Array.isArray(country.groups)) {
@@ -6855,6 +6866,13 @@ const NetworkMap = (() => {
     const pointers = new Map();
     const labelWidths = new Map();
 
+    // 全國路網圖（跨系統瀏覽）：{ topology, transfers, weights, members, groups, ... }；null = 目前系統自己的路網圖。
+    // 兩者共用畫布與縮放平移，開啟時把系統的狀態存進 saved，關閉時還原
+    let net = null, saved = null, netToken = 0;
+    let shownIds = new Set();  // 上次實際畫出圓點的車站（全國路網圖縮小時只有這些點得到）
+    let tapStart = null;
+    const netCache = new Map();
+
     const isOpen = () => modal.style.display !== 'none';
     const isClosed = () => path.length > 3 && path[0] === path[path.length - 1];
     const nodeName = (id) => graph.nodes.get(id).name;
@@ -6877,9 +6895,12 @@ const NetworkMap = (() => {
         } catch (e) { /* 沒有座標檔就不提供路網圖 */ }
     }
 
+    const activeTopology = () => (net ? net.topology : topology);
+
     function buildGraph() {
         const nodes = new Map();
-        topology.segments.forEach(seg => {
+        const topo = activeTopology();
+        topo.segments.forEach(seg => {
             const seen = new Set();
             seg.stations.forEach((st, i) => {
                 let node = nodes.get(st.id);
@@ -6898,14 +6919,14 @@ const NetworkMap = (() => {
 
         // settings.map_transfers：只在路網圖相連的轉乘（不同站 id、運行圖互不影響），
         // 如組合系統的新幹線站↔在來線站、黒部宇奈月温泉↔新黒部。路徑可經此換線，轉成視圖時在此斷開。
-        (settings.map_transfers || []).forEach(([a, b]) => {
+        ((net ? net.transfers : settings.map_transfers) || []).forEach(([a, b]) => {
             if (!nodes.has(a) || !nodes.has(b)) return;
             nodes.get(a).edges.push({ to: b, segId: null, transfer: true, km: 0.3 });
             nodes.get(b).edges.push({ to: a, segId: null, transfer: true, km: 0.3 });
         });
 
-        const segments = topology.segments.map(seg => seg.stations.map(st => nodes.get(st.id)));
-        return { topology, nodes, segments };
+        const segments = topo.segments.map(seg => seg.stations.map(st => nodes.get(st.id)));
+        return { topology: topo, nodes, segments };
     }
 
     // 依目前模式（示意圖/地理）設定各站的世界座標，並記下每站所在線路的走向供站名擺放
@@ -6925,11 +6946,13 @@ const NetworkMap = (() => {
         }
         graph.nodes.forEach(n => {
             let dx = 0, dy = 0;
+            n.hop = Infinity;   // 到最近鄰站的距離（世界座標），全國路網圖依此決定要不要畫圓點
             if (n.x !== null) {
                 n.edges.forEach(e => {
                     const m = graph.nodes.get(e.to);
                     if (e.transfer || m.x === null) return;
                     const len = Math.hypot(m.x - n.x, m.y - n.y) || 1;
+                    n.hop = Math.min(n.hop, len);
                     dx += Math.abs(m.x - n.x) / len;
                     dy += Math.abs(m.y - n.y) / len;
                 });
@@ -7092,7 +7115,9 @@ const NetworkMap = (() => {
     }
 
     function zoomAt(px, py, factor) {
-        const k = Math.min(Math.max(view.k * factor, fitK * 0.5), fitK * 60);
+        // 全國路網圖要能放大到看清市區的站距（世界座標 1 單位 = 緯度 1 度 ≈ 111 km）
+        const maxK = net ? 111 * 90 : fitK * 60;
+        const k = Math.min(Math.max(view.k * factor, fitK * 0.5), maxK);
         factor = k / view.k;
         view.tx = px - (px - view.tx) * factor;
         view.ty = py - (py - view.ty) * factor;
@@ -7105,7 +7130,7 @@ const NetworkMap = (() => {
         const radius = pointerType === 'touch' ? 24 : 14;
         let best = null, bestD = radius * radius;
         graph.nodes.forEach(n => {
-            if (n.x === null) return;
+            if (n.x === null || (net && !shownIds.has(n.id))) return;
             const [sx, sy] = toScreen(n);
             const d = (sx - px) ** 2 + (sy - py) ** 2;
             if (d < bestD) { bestD = d; best = n.id; }
@@ -7170,9 +7195,13 @@ const NetworkMap = (() => {
         c.lineJoin = 'round';
         c.lineCap = 'round';
 
+        // 全國路網圖：縮小時線細、站名稀疏，放大後才逐漸變粗、變密
+        const zoom = net ? Math.max(Math.log2(view.k / fitK), 0) : 0;
+        const lineW = net ? Math.min(1.4 + zoom * 0.35, 3) : 3;
+
         // 1. 路網
         c.strokeStyle = C.line;
-        c.lineWidth = 3;
+        c.lineWidth = lineW;
         c.beginPath();
         graph.segments.forEach((nodes, k) => {
             const sg = graph.topology.segments[k];
@@ -7191,9 +7220,9 @@ const NetworkMap = (() => {
         // 1a. segment 的 map_style "rail"（如新幹線）：地圖鐵路符號，粗底線疊間隔虛線（黑白相間）
         graph.segments.forEach((nodes, k) => {
             if (graph.topology.segments[k].map_style !== 'rail') return;
-            c.strokeStyle = C.text; c.lineWidth = 6;
+            c.strokeStyle = C.text; c.lineWidth = lineW * 2;
             c.beginPath(); strokeChain(nodes); c.stroke();
-            c.strokeStyle = C.bg; c.lineWidth = 3.5; c.setLineDash([7, 7]); c.lineCap = 'butt';
+            c.strokeStyle = C.bg; c.lineWidth = lineW * 7 / 6; c.setLineDash([7, 7]); c.lineCap = 'butt';
             c.beginPath(); strokeChain(nodes); c.stroke();
             c.setLineDash([]); c.lineCap = 'round';
         });
@@ -7223,13 +7252,78 @@ const NetworkMap = (() => {
             c.stroke();
         }
 
-        // 3. 車站
+        // 3. 畫面內的車站
         const visible = [];
         graph.nodes.forEach(n => {
             if (n.x === null) return;
             const [sx, sy] = toScreen(n);
             if (sx < -20 || sx > W + 20 || sy < -20 || sy > H + 20) return;
-            visible.push({ n, sx, sy });
+            visible.push({ n, sx, sy, dot: !net || n.hop * view.k >= 7 });
+        });
+        const ends = path.length ? [path[0], path[path.length - 1]] : [];
+
+        // 4. 站名：起訖、滑鼠、路徑上的站、轉乘站、停靠次數多的站依序搶位置，撞到就不印
+        const weights = (net ? net.weights : window.globalStationWeights) || {};
+        const priority = (id, n) =>
+            (ends.includes(id) || id === hovered ? 1e9 : 0) +
+            (pathSet.has(id) ? 1e6 : 0) +
+            (n.segCount > 1 && !net ? 1e5 : 0) +
+            (weights[String(id)] || 0);
+        visible.forEach(v => { v.p = priority(v.n.id, v.n); });
+        const byPriority = [...visible].sort((a, b) => b.p - a.p);
+
+        // 已占用的區域以網格索引，站數多時才不必逐一比對
+        const CELL = 64, cells = new Map();
+        const eachCell = (b, fn) => {
+            for (let x = Math.floor(b.x / CELL); x <= Math.floor((b.x + b.w) / CELL); x++)
+                for (let y = Math.floor(b.y / CELL); y <= Math.floor((b.y + b.h) / CELL); y++)
+                    if (fn(x * 100003 + y)) return true;
+            return false;
+        };
+        const occupy = (b) => eachCell(b, key => {
+            if (cells.has(key)) cells.get(key).push(b); else cells.set(key, [b]);
+            return false;
+        });
+        const overlaps = (b) => eachCell(b, key => (cells.get(key) || []).some(o =>
+            b.x < o.x + o.w && b.x + b.w > o.x && b.y < o.y + o.h && b.y + b.h > o.y));
+
+        const nationwide = net && zoom < 1.5;
+        const gap = net ? Math.max(18 - zoom * 4, 0) : 0;   // 站名之間額外留白
+        const minWeight = nationwide ? 1000 : 0;     // 全國視角只印新幹線站與有始發終到的站（權重見 tools/build_network.py）
+        // 車站圓點也是障礙物：站名不能蓋到別站，擠不下就不印（放大後再顯示）。
+        // 全國視角例外：圓點太密，會把名古屋這種大站的站名全擋掉
+        if (!nationwide) visible.forEach(({ sx, sy, dot }) => { if (dot) occupy({ x: sx - 5, y: sy - 5, w: 10, h: 10 }); });
+        const labels = [];
+        const labeledAt = [];   // 同名且幾乎同位置的站（map_transfers 轉乘的兩個站 id）只印一次
+        byPriority.forEach((v) => {
+            const { n, sx, sy, p } = v;
+            if (p < minWeight) return;
+            if (labeledAt.some(l => l.name === n.name && Math.hypot(l.sx - sx, l.sy - sy) < 12)) return;
+            const strong = p >= 1e9;
+            const font = `${strong ? 'bold 16px' : '14px'} 'GlowSans', sans-serif`;
+            const key = (strong ? 'b:' : '') + n.name;
+            let w = labelWidths.get(key);
+            if (w === undefined) { c.font = font; w = c.measureText(n.name).width; labelWidths.set(key, w); }
+            const h = strong ? 18 : 16;
+            const right = { x: sx + 8, y: sy - h / 2, w, h };
+            const left = { x: sx - 8 - w, y: sy - h / 2, w, h };
+            const above = { x: sx - w / 2, y: sy - 8 - h, w, h };
+            const below = { x: sx - w / 2, y: sy + 8, w, h };
+            // 水平線上的站名放上下、其他放左右，避免壓在線上
+            const options = n.horizontal ? [above, below, right, left] : [right, left, above, below];
+            const box = options.find(b => !overlaps(b)) || (strong ? options[0] : null);
+            if (!box) return;
+            occupy({ x: box.x - gap, y: box.y - gap, w: w + gap * 2, h: h + gap * 2 });
+            v.dot = true;       // 印了站名就一定要有圓點
+            labeledAt.push({ name: n.name, sx, sy });
+            labels.push({ name: n.name, font, x: box.x, y: box.y + h / 2 });
+        });
+
+        // 5. 圓點
+        shownIds = new Set();
+        visible.forEach(({ n, sx, sy, dot }) => {
+            if (!dot) return;
+            shownIds.add(n.id);
             const onPath = pathSet.has(n.id);
             const r = n.segCount > 1 ? 4 : 2.5;
             c.beginPath();
@@ -7244,7 +7338,6 @@ const NetworkMap = (() => {
         });
 
         // 起訖站與滑鼠所在車站的標記
-        const ends = path.length ? [path[0], path[path.length - 1]] : [];
         [...new Set(ends)].forEach(id => {
             const n = graph.nodes.get(id);
             if (n.x === null) return;
@@ -7259,50 +7352,22 @@ const NetworkMap = (() => {
             c.lineWidth = 2; c.strokeStyle = C.text; c.stroke();
         }
 
-        // 4. 站名：起訖、滑鼠、路徑上的站、轉乘站、停靠次數多的站依序搶位置，撞到就不印
-        const weights = window.globalStationWeights || {};
-        const priority = (id, n) =>
-            (ends.includes(id) || id === hovered ? 1e9 : 0) +
-            (pathSet.has(id) ? 1e6 : 0) +
-            (n.segCount > 1 ? 1e5 : 0) +
-            (weights[String(id)] || 0);
-        visible.forEach(v => { v.p = priority(v.n.id, v.n); });
-        visible.sort((a, b) => b.p - a.p);
-
-        // 車站圓點也是障礙物：站名不能蓋到別站，擠不下就不印（放大後再顯示）
-        const placedBoxes = visible.map(({ sx, sy }) => ({ x: sx - 5, y: sy - 5, w: 10, h: 10 }));
-        const overlaps = (b) => placedBoxes.some(o => b.x < o.x + o.w && b.x + b.w > o.x && b.y < o.y + o.h && b.y + b.h > o.y);
+        // 6. 站名文字
         c.textBaseline = 'middle';
+        c.textAlign = 'left';
         c.lineWidth = 3;
         c.strokeStyle = C.halo;
-        const labeledAt = [];   // 同名且幾乎同位置的站（map_transfers 轉乘的兩個站 id）只印一次
-        visible.forEach(({ n, sx, sy, p }) => {
-            if (labeledAt.some(l => l.name === n.name && Math.hypot(l.sx - sx, l.sy - sy) < 12)) return;
-            const strong = p >= 1e9;
-            c.font = `${strong ? 'bold 16px' : '14px'} 'GlowSans', sans-serif`;
-            const key = (strong ? 'b:' : '') + n.name;
-            let w = labelWidths.get(key);
-            if (w === undefined) { w = c.measureText(n.name).width; labelWidths.set(key, w); }
-            const h = strong ? 18 : 16;
-            const right = { x: sx + 8, y: sy - h / 2, w, h };
-            const left = { x: sx - 8 - w, y: sy - h / 2, w, h };
-            const above = { x: sx - w / 2, y: sy - 8 - h, w, h };
-            const below = { x: sx - w / 2, y: sy + 8, w, h };
-            // 水平線上的站名放上下、其他放左右，避免壓在線上
-            const options = n.horizontal ? [above, below, right, left] : [right, left, above, below];
-            const box = options.find(b => !overlaps(b)) || (strong ? options[0] : null);
-            if (!box) return;
-            placedBoxes.push(box);
-            labeledAt.push({ name: n.name, sx, sy });
-            c.fillStyle = C.text;
-            c.textAlign = 'left';
-            c.strokeText(n.name, box.x, box.y + h / 2);
-            c.fillText(n.name, box.x, box.y + h / 2);
+        c.fillStyle = C.text;
+        labels.forEach(({ name, font, x, y }) => {
+            c.font = font;
+            c.strokeText(name, x, y);
+            c.fillText(name, x, y);
         });
     }
 
     function updateSummary() {
         summaryEl.replaceChildren();
+        if (net) return updateNetworkSummary();
         applyBtn.disabled = path.length < 2 || (!!pickCallback && isClosed());
         const sub = (text) => {
             const s = document.createElement('span');
@@ -7358,12 +7423,14 @@ const NetworkMap = (() => {
         pointers.set(e.pointerId, pos);
         if (pointers.size === 2) {
             const [a, b] = [...pointers.values()];
+            tapStart = null;
             gesture = 'pinch';
             pinchPrev = { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
             return;
         }
         if (pointers.size > 2) return;
-        const hit = hitTestPress(pos.x, pos.y, e.pointerType);
+        const hit = net ? null : hitTestPress(pos.x, pos.y, e.pointerType);
+        tapStart = net ? pos : null;    // 全國路網圖：拖曳一律平移，點一下才是選站
         if (hit) {
             gesture = 'draw';
             beginDrawAt(hit);
@@ -7390,6 +7457,10 @@ const NetworkMap = (() => {
             if (pinchPrev.d > 0) zoomAt(cur.x, cur.y, cur.d / pinchPrev.d);
             pinchPrev = cur;
         } else if (gesture === 'pan' && lastPos) {
+            if (tapStart) {
+                if (Math.hypot(pos.x - tapStart.x, pos.y - tapStart.y) < 6) return;   // 手指微晃不算拖曳
+                tapStart = null;
+            }
             view.tx += pos.x - lastPos.x;
             view.ty += pos.y - lastPos.y;
         } else if (gesture === 'draw') {
@@ -7457,6 +7528,12 @@ const NetworkMap = (() => {
             gesture = 'pan';
             lastPos = [...pointers.values()][0];
         } else if (pointers.size === 0) {
+            if (tapStart && e.type === 'pointerup') {
+                const hit = hitTest(tapStart.x, tapStart.y, e.pointerType);
+                path = hit ? [hit] : [];
+                updateSummary();
+            }
+            tapStart = null;
             gesture = null;
             lastPos = null;
             if (e.pointerType === 'touch') hovered = null;
@@ -7480,8 +7557,8 @@ const NetworkMap = (() => {
 
     // ---------- 開關與套用 ----------
     function open() {
-        if (!geo || !topology) return;
-        if (!graph || graph.topology !== topology) {
+        if (!geo || !activeTopology()) return;
+        if (!graph || graph.topology !== activeTopology()) {
             graph = buildGraph();
             applyPositions();
             view = null;
@@ -7500,6 +7577,8 @@ const NetworkMap = (() => {
         pointers.clear();
         gesture = null;
         hovered = null;
+        tapStart = null;
+        if (net || saved) leaveNetwork();
         if (pickCallback) {
             const done = pickCallback;
             setPickMode(null);
@@ -7524,7 +7603,7 @@ const NetworkMap = (() => {
     }
 
     function apply() {
-        if (path.length < 2) return;
+        if (net || path.length < 2) return;
         const closed = isClosed();
         if (pickCallback) {
             if (!closed) close([String(path[0]), String(path[path.length - 1])]);
@@ -7540,6 +7619,140 @@ const NetworkMap = (() => {
         close();
         buildRouteSelector();
         handleRouteSwitch(CUSTOM_VIEW_KEY, true);
+    }
+
+    // ---------- 全國路網圖 ----------
+    // 各系統的拓樸與座標直接讀自己的檔案；network.json 只提供線色、轉乘站、車站重要度
+    async function fetchNetwork(country) {
+        const get = async (url) => {
+            const res = await fetch(url, { cache: 'no-cache' });
+            if (!res.ok) throw new Error(`${url} ${res.status}`);
+            return res.json();
+        };
+        const names = new Map((country.groups || [country]).flatMap(g => g.systems || [])
+            .map(sys => [`data/${country.id}/${sys.id}/`, sys.chinese_name]));
+        const index = await get(country.network.path);
+        const geoFiles = new Map();   // 多個系統可能共用同一個座標檔
+        index.members.forEach(m => { if (!geoFiles.has(m.geo)) geoFiles.set(m.geo, get(m.geo)); });
+        const failed = [];
+        const parts = await Promise.all(index.members.map(async m => {
+            try {
+                const [topo, g] = await Promise.all([get(`${m.path}json/topology.json`), geoFiles.get(m.geo)]);
+                return { m, topo, g };
+            } catch (e) {
+                console.warn('路網圖成員載入失敗', m.path, e);
+                failed.push(names.get(m.path) || m.path);
+                return null;
+            }
+        }));
+
+        const segments = [], coords = { ...index.geo_extra };
+        parts.filter(Boolean).forEach(({ m, topo, g }) => {
+            const key = m.path.split('/').filter(Boolean).pop();
+            topo.segments.forEach(seg => segments.push({
+                id: `${key}/${seg.id}`, name: seg.name,
+                member: { path: m.path, name: names.get(m.path) || key, color: m.color },
+                segId: seg.id, map_color: m.color, map_style: m.style,
+                // 不同公司的站碼會重複（叡山與近鉄都有 E01），一律加上系統前綴
+                stations: seg.stations.map(st => {
+                    const id = `${key}/${st.id}`;
+                    if (g.stations[st.id]) coords[id] = g.stations[st.id];
+                    return { id, rawId: st.id, name: st.name, km: st.km };
+                }),
+            }));
+        });
+        const at = new Map();         // 站 id → 經過的 [{ seg, rawId }]
+        segments.forEach(seg => seg.stations.forEach(st => {
+            if (!at.has(st.id)) at.set(st.id, []);
+            if (!at.get(st.id).some(x => x.seg === seg)) at.get(st.id).push({ seg, rawId: st.rawId });
+        }));
+        return { topology: { segments }, transfers: index.transfers, weights: index.weights, coords, at, failed, state: null };
+    }
+
+    async function openNetwork(country) {
+        const token = ++netToken;
+        const url = country.network.path;
+        saved = saved || { geo, schematic, schematicBends, mode, graph, view, fitK, path };
+        geo = null; schematic = null; graph = null; view = null; path = []; mode = 'geo';
+        titleEl.textContent = country.network.name;
+        hintEl.textContent = '路網圖載入中…';
+        modal.classList.add('browse');
+        modal.style.display = 'flex';
+        syncModeButtons();
+        summaryEl.replaceChildren();
+        mapCtx.clearRect(0, 0, mapCanvas.width, mapCanvas.height);
+        try {
+            const data = netCache.get(url) || await fetchNetwork(country);
+            if (token !== netToken) return;      // 載入途中已關閉
+            if (!data.failed.length) netCache.set(url, data);
+            net = data;
+        } catch (e) {
+            console.error('全國路網圖載入失敗', e);
+            if (token === netToken) hintEl.textContent = '路網圖載入失敗，請檢查網路後再開一次';
+            return;
+        }
+        geo = net.coords;
+        if (net.state) ({ graph, view, fitK, path } = net.state);   // 再次開啟時停在上次看的地方
+        hintEl.textContent = '拖曳移動、滾輪或雙指縮放，放大會顯示更多車站；點車站可看經過的路線'
+            + (net.failed.length ? `（未能載入：${net.failed.join('、')}）` : '');
+        open();
+    }
+
+    function leaveNetwork() {
+        netToken++;
+        if (net) net.state = { graph, view, fitK, path };
+        net = null;
+        ({ geo, schematic, schematicBends, mode, graph, view, fitK, path } = saved);
+        saved = null;
+        modal.classList.remove('browse');
+        setPickMode(null);
+    }
+
+    // 點選的車站（含可轉乘的鄰站）：依公司列出路線，點路線開啟該系統的運行圖
+    function updateNetworkSummary() {
+        const sub = (text) => {
+            const e = document.createElement('span');
+            e.className = 'sub';
+            e.textContent = text;
+            return e;
+        };
+        if (!path.length) return summaryEl.append(sub('尚未選擇車站'));
+        const group = [path[0]];
+        for (let i = 0; i < group.length; i++)
+            graph.nodes.get(group[i]).edges.forEach(e => { if (e.transfer && !group.includes(e.to)) group.push(e.to); });
+        const title = document.createElement('b');
+        title.textContent = nodeName(path[0]);
+        summaryEl.append(title);
+        group.forEach(id => {
+            const lines = net.at.get(id);
+            const member = lines[0].seg.member;
+            const row = document.createElement('div');
+            row.className = 'network-lines';
+            const label = sub(member.name + (nodeName(id) !== nodeName(path[0]) ? `（${nodeName(id)}）` : ''));
+            const dot = document.createElement('i');
+            dot.style.background = member.color ? member.color[isDarkMode ? 0 : 1] : 'var(--panel-text-main)';
+            label.prepend(dot);
+            row.append(label);
+            lines.forEach(({ seg, rawId }) => {
+                const btn = document.createElement('button');
+                btn.className = 'pill-btn';
+                btn.textContent = seg.name;
+                btn.title = `開啟 ${member.name} 的運行圖`;
+                btn.addEventListener('click', () => openLine(member.path, seg.segId, rawId));
+                row.append(btn);
+            });
+            summaryEl.append(row);
+        });
+    }
+
+    // 進入該系統，並切到畫得到這條路線、這個車站的 view（沒有就停在預設 view）
+    async function openLine(systemPath, segId, stationId) {
+        close();
+        await enterSystem(systemPath);
+        if (currentSystemPath !== systemPath) return;
+        const hit = Object.entries(settings.view_presets || {}).find(([, v]) =>
+            getProcessedSegments(v.lines, topology).some(d => d.segId === segId && d.stations.some(st => st.id === stationId)));
+        if (hit) handleRouteSwitch(hit[0]);
     }
 
     openBtn.addEventListener('click', () => open());
@@ -7564,7 +7777,7 @@ const NetworkMap = (() => {
         draw();
     }).observe(mapCanvas);
 
-    return { load, pick, isAvailable: () => !!geo };
+    return { load, pick, openNetwork, isAvailable: () => !!geo };
 })();
 
 // ==========================================

@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+build_network.py — 全國路網圖的索引：data/<國家>/network_spec.json（手寫）→ network.json（產生）
+
+前端的「全日本路網圖」直接讀各系統自己的 topology.json 與 stations_geo.json，**這裡不複製它們**；
+network.json 只放跨系統才有的資訊：
+  members    路徑、線色、座標檔位置
+  transfers  跨系統轉乘站（同名且距離 AUTO_KM 內自動配對 ＋ spec 的 extra_transfers）
+  weights    車站重要度，決定縮小時先印哪些站名：新幹線站 RAIL_BONUS ＋ 平日始發終到班次 × END_WEIGHT ＋ 停靠班次
+             （只看停靠班次會讓大城市近郊的小站排在稚内、高知前面）。同名的轉乘站合計，異名的各算各的
+  geo_extra  借用組合系統座標檔時對不到的站（該站在組合系統已併入別站，見 station_links）
+站 id 一律是「系統目錄名/原 id」，因為不同公司的站碼會重複（叡山與近鉄都有 E01）。
+
+用法：py tools/build_network.py Japan
+新增系統、改站、重爬時刻表後重跑。需要先有各系統的 stations_geo.json。
+"""
+import sys
+import json
+import math
+from collections import defaultdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+AUTO_KM = 0.5          # 再遠就常是「同名但其實是不同站」（阪急伊丹與 JR 伊丹 0.74 km）
+RAIL_BONUS = 1000000
+END_WEIGHT = 1000
+try:
+    sys.stdout.reconfigure(encoding="utf-8")
+except Exception:
+    pass
+
+
+def load(p):
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def km(p, q):
+    return math.hypot((p[0] - q[0]) * 111.3 * math.cos(math.radians((p[1] + q[1]) / 2)), (p[1] - q[1]) * 111)
+
+
+def daily_weight(jdir):
+    """平日每站的重要度（不含通過、他社區間、非每日行駛的車；直通他社的交界站不算始發終到）"""
+    tdir = jdir / "timetable"
+    f = next((tdir / n for n in ("timetable_weekday.json", "timetable_all.json") if (tdir / n).exists()), None)
+    f = f or max(tdir.glob("timetable_*.json"), default=None)
+    n = defaultdict(int)
+    for t in load(f) if f else []:
+        if t.get("operation") == "irregular":
+            continue
+        segs = sorted((g for g in t["segments"] if not g.get("is_other")), key=lambda g: g["t"][0])
+        if not segs:
+            continue
+        for s in {s for g in segs for s, v in zip(g["s"], g["v"]) if v != 2}:
+            n[s] += 1
+        other = {s for g in t["segments"] if g.get("is_other") for s in g["s"]}
+        for s in (segs[0]["s"][0], segs[-1]["s"][-1]):
+            if s not in other:
+                n[s] += END_WEIGHT
+    return n
+
+
+def build(country):
+    base = ROOT / "data" / country
+    spec = load(base / "network_spec.json")
+    members, geo, name, extra, stops, rail = [], {}, {}, {}, {}, set()
+    for m in spec["members"]:
+        key = m["system"]
+        jdir = base / key / "json"
+        src = base / m.get("geo", key) / "json"
+        g = load(src / "stations_geo.json")["stations"]
+        links = load(src / "setting.json").get("station_links", {}) if "geo" in m else {}
+        cnt = daily_weight(jdir)
+        for seg in load(jdir / "topology.json")["segments"]:
+            for st in seg["stations"]:
+                gid = f"{key}/{st['id']}"
+                name[gid] = st["name"]
+                stops[gid] = cnt.get(st["id"], 0)
+                pos = g.get(st["id"])
+                if pos is None and links.get(st["id"]) in g:
+                    pos = extra[gid] = g[links[st["id"]]]
+                if pos is None:
+                    print(f"⚠️  沒有座標：{gid} {st['name']}")
+                else:
+                    geo[gid] = pos
+                if m.get("style") == "rail":
+                    rail.add(gid)
+        out = {"path": f"data/{country}/{key}/", "geo": f"data/{country}/{m.get('geo', key)}/json/stations_geo.json"}
+        out.update({k: m[k] for k in ("color", "style") if k in m})
+        members.append(out)
+
+    sysof = lambda i: i.split("/")[0]
+    pairs = set()
+    by_name = defaultdict(list)
+    for i in name:
+        by_name[name[i]].append(i)
+    for ids in by_name.values():
+        for x, a in enumerate(ids):
+            for b in ids[x + 1:]:
+                if sysof(a) != sysof(b) and a in geo and b in geo and km(geo[a], geo[b]) <= AUTO_KM:
+                    pairs.add((a, b))
+    auto = len(pairs)
+    for grp in spec.get("extra_transfers", []):
+        ids = []
+        for ref in grp:
+            s, n = ref.split(":")
+            hit = [i for i in by_name.get(n, []) if sysof(i) == s]
+            if len(hit) != 1:
+                print(f"❌ extra_transfers 找不到或不唯一：{ref} → {hit}")
+                sys.exit(1)
+            ids.append(hit[0])
+        for b in ids[1:]:
+            d = km(geo[ids[0]], geo[b])
+            if d > 1:
+                print(f"⚠️  extra_transfers 距離 {d:.2f} km：{grp[0]} ↔ {name[b]}")
+            if (b, ids[0]) not in pairs:
+                pairs.add((ids[0], b))
+
+    parent = {i: i for i in name}
+
+    def find(x):
+        while parent[x] != x:
+            x = parent[x]
+        return x
+    for a, b in pairs:
+        parent[find(a)] = find(b)
+    total = defaultdict(int)
+    for i in name:
+        total[find(i), name[i]] += stops[i]
+    hub = {(find(i), name[i]) for i in rail}
+    weights = {i: total[find(i), name[i]] + (RAIL_BONUS if (find(i), name[i]) in hub else 0) for i in name}
+
+    # 首頁有、路網圖卻沒有的系統
+    for c in load(ROOT / "data/global.json")["countries"]:
+        if c["id"] != country:
+            continue
+        for s in [s for g in c.get("groups", [c]) for s in g["systems"]]:
+            if s["is_active"] and s["id"] not in {m["system"] for m in spec["members"]} \
+                    and not load(base / s["id"] / "json/setting.json").get("compose"):
+                print(f"⚠️  {s['id']} 不在 network_spec.json 的 members")
+
+    out = base / "network.json"
+    dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
+    out.write_text("{\n" + ",\n".join(f'"{k}":{dump(v)}' for k, v in (
+        ("members", members), ("transfers", sorted(pairs)), ("geo_extra", extra), ("weights", weights))) + "\n}\n",
+        encoding="utf-8")
+    print(f"✅ {out}：{len(members)} 系統、{len(name)} 站、轉乘 {len(pairs)} 對（自動 {auto}）、{out.stat().st_size/1000:.0f} KB")
+
+
+if __name__ == "__main__":
+    for c in sys.argv[1:]:
+        build(c)

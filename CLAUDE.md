@@ -41,6 +41,11 @@ py tools/build_station_geo.py Taiwan/TRA     # 抓經緯度並自動排示意圖
 py tools/schematic_layout.py Taiwan/TRA     # 只重排示意圖
 ```
 
+**更新全日本路網圖的索引**（新增系統、改站或重爬時刻表後）
+```
+py tools/build_network.py Japan
+```
+
 ## 架構概覽
 
 本專案採用三層資料驅動架構：
@@ -74,6 +79,10 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 否則瀏覽器（GitHub Pages `max-age=600`、手機更久）會用舊檔配新資料（曾造成組合系統新幹線全變白色）。
 **組合系統路網圖**：`py tools/compose_topology.py Japan/Hokuriku` 產生合併拓樸（只給離線工具用，前端不讀），
 再跑 `build_station_geo.py`；示意圖版面手寫在該目錄 `schematic_spec.json`。
+**全國路網圖**：`data/global.json` 國家層級的 `network`（名稱＋`network.json` 路徑）→ 首頁顯示入口。前端直接讀各系統的
+`topology.json`、`stations_geo.json`，不複製；`network.json` 只有線色、跨系統轉乘站、車站重要度，由 `tools/build_network.py`
+依手寫的 `data/Japan/network_spec.json` 產生。站 id 一律加前綴「系統目錄名/原 id」，因為不同公司的站碼會重複（叡山與近鉄都有 E01）。
+異名或距離較遠的轉乘站手寫在 `extra_transfers`；同名且 0.5 km 內的自動配對。
 **共用工具**：`tools/ekitan.py`（駅探爬蟲＋轉換，日本線）、`tools/wiki_topology.py`（單線系統的維基拓樸）、`tools/opday.py`（「運転日」文字 → 實際行駛日）。
 
 ### 前端層（`main.js`，單檔 ~5400 行）
@@ -91,7 +100,7 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 | 互動事件（click/mousemove/touch） | 列車/車站選取、拖曳、縮放 |
 | 搜尋系統 | 關鍵字搜尋列車與車站、SearchHistoryManager |
 | 底部面板 | 選取列車/車站後的詳細資訊面板 |
-| `NetworkMap` | 路網圖選線：拖出的車站路徑 → `{id, from, to}` 索引切片 → 動態 preset `__custom_path` → `handleRouteSwitch` |
+| `NetworkMap` | 路網圖選線：拖出的車站路徑 → `{id, from, to}` 索引切片 → 動態 preset `__custom_path` → `handleRouteSwitch`。`openNetwork()` 是全國路網圖（只瀏覽；點站列出路線、點路線開啟該系統） |
 | `TransferSearch` | 轉乘搜尋演算法：從迄站反向 profile Connection Scan，得到全天各轉乘次數（不限時最多算到 20 次）的最佳方案；`coupled_with` 視為不必下車，`map_transfers` 相連的站可步行轉乘，略過 `is_other` 段 |
 | `TransferUI` | 轉乘查詢視窗；「在運行圖顯示」共用 `__custom_path` preset，並由 `redrawAll` 呼叫 `drawOverlay()` 標出搭乘區間與轉乘點 |
 | `StopPattern` | 停站圖：由當天時刻表統計目前視圖各車種的停靠比例，畫成車種×車站的對照圖 |
@@ -140,6 +149,7 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 4. 前端 `index.html` 視需要新增對應按鈕，觸發 `init('data/<國家>/<路線>/')`
 5. 執行 `py tools/subset_font.py` 重新產生字型子集（`fonts/GlowSans-subset.woff2` 只含已收錄的字，新站名若有新字會改用系統字型顯示）
 6. （選用）在 `tools/build_station_geo.py` 的 `SOURCES` 加上該系統的座標來源並執行，產生 `stations_geo.json` 以啟用路網圖選線
+7. 日本系統：在 `data/Japan/network_spec.json` 的 `members` 加上線色（必要時補 `extra_transfers`），執行 `py tools/build_network.py Japan`
 
 ### 注意事項
 

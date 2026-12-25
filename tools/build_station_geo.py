@@ -117,12 +117,10 @@ def _add_by_label(cands, lost, merge=False):
 def _resolve(topology, names, cands):
     """先定下唯一的，再讓同名的挑最靠近已定鄰站的那個，反覆到穩定。回傳 (選定座標, 離鄰站太遠的站)。"""
     nbrs = defaultdict(set)
-    line_km = {}
     for seg in topology["segments"]:
         sts = seg["stations"]
         for a, b in zip(sts, sts[1:]):
             nbrs[a["id"]].add(b["id"]); nbrs[b["id"]].add(a["id"])
-            line_km[(a["id"], b["id"])] = line_km[(b["id"], a["id"])] = abs(b["km"] - a["km"])
 
     options = {sid: sorted(cands.get(_norm_ja(n), ())) for sid, n in names.items()}
     chosen = {sid: opts[0] for sid, opts in options.items() if len(opts) == 1}
@@ -153,9 +151,38 @@ def _resolve(topology, names, cands):
         k = math.cos(math.radians((p[1] + q[1]) / 2))
         return math.hypot((p[0] - q[0]) * 111.32 * k, (p[1] - q[1]) * 110.57)
 
+    # 鄰站本身可能也沒查到座標（日田彦山線BRT 的畑川），故往兩側各找最近一個有座標的站來比
+    near = defaultdict(dict)
+    for seg in topology["segments"]:
+        sts = [st for st in seg["stations"] if st["id"] in chosen]
+        for a, b in zip(sts, sts[1:]):
+            near[a["id"]][b["id"]] = near[b["id"]][a["id"]] = abs(b["km"] - a["km"])
+
     far = [sid for sid, c in chosen.items()
-           if nbrs[sid] and all(n in chosen and ground_km(c, chosen[n]) > max(3 * line_km[(sid, n)], line_km[(sid, n)] + 8)
-                                for n in nbrs[sid])]
+           if near[sid] and all(ground_km(c, chosen[n]) > max(3 * d, d + 8) for n, d in near[sid].items())]
+
+    # 相鄰兩站座標幾乎相同：Wikidata 填錯（田村、坂田都填成長浜的座標）。
+    # 只留跟其他鄰站的距離最符合里程的那一站，其餘改用內插
+    def misfit(sid, same):
+        gaps = [abs(ground_km(chosen[sid], chosen[n]) - d) for n, d in near[sid].items() if n not in same]
+        return min(gaps, default=math.inf)
+
+    done = set()
+    for sid in chosen:
+        if sid in done:
+            continue
+        same, todo = {sid}, [sid]
+        while todo:
+            cur = todo.pop()
+            for n, d in near[cur].items():
+                if n not in same and d > 0.4 and ground_km(chosen[n], chosen[cur]) < 0.1:
+                    same.add(n)
+                    todo.append(n)
+        done |= same
+        if len(same) > 1:
+            keep = min(sorted(same), key=lambda x: misfit(x, same))
+            print(f"   ⚠️ 相鄰站座標相同：{'、'.join(names[x] for x in sorted(same))}，保留 {names[keep]}")
+            far += [x for x in same if x != keep and x not in far]
     return chosen, far
 
 
