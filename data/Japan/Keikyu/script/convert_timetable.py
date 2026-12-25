@@ -7,7 +7,8 @@ convert_timetable.py — raw_timetable.json（PDF 的每一欄）→ 「車次�
   → 以同一天、京急蒲田的到發時刻相同者接回同一班車。
 - 同車次在某站換車種（特急 → 快特）者以 coupled_with 標為直通。同車次、同車種但分成兩欄的（神奈川新町、金沢文庫止まり）
   行先與車廂數都不同，要換車，不標。
-- 直通都営浅草線的車附上都営區間（is_other），時刻取自 data/Japan/Toei（同車次、同時刻到發泉岳寺）。
+- 直通都営浅草線的車附上都営區間（is_other），時刻取自 data/Japan/Toei（同車次、同時刻到發泉岳寺）；
+  押上以遠的京成、北総等也沿用都営班表裡已接好的他社區間。
 - 途中車站的增解結（後 4 両…）不處理。
 """
 import json
@@ -135,19 +136,20 @@ def fill_passes(stops, km):
 
 
 def toei_segments(day):
-    """都営浅草線的車：(車次, "in"/"out") → 停靠（泉岳寺在尾／在頭）。都営的車次有時加 a、b（同號的不同車）"""
+    """都営浅草線的車：(車次, "in"/"out") → [(停靠, 押上以遠的他社段)]（泉岳寺在尾／在頭）。都営的車次有時加 a、b（同號的不同車）"""
     names = {s["id"]: s["name"] for seg in load(TOEI / "topology.json")["segments"] for s in seg["stations"]}
     out = defaultdict(list)
     for tr in load(TOEI / "timetable" / f"timetable_{day}.json"):
-        for seg in tr["segments"]:
+        for i, seg in enumerate(tr["segments"]):
             if seg["id"] != "asakusa":
                 continue
             stops = [(names[s], seg["t"][2 * i], seg["t"][2 * i + 1]) for i, s in enumerate(seg["s"]) if seg["v"][i] != 2]
+            far = [{**x, "s": [names.get(s, s) for s in x["s"]]} for x in tr["segments"]]
             no = tr["no"].split("|")[0].rstrip("ab")
             if stops[-1][0] == SENGAKUJI:
-                out[no, "in"].append(stops)
+                out[no, "in"].append((stops, far[:i]))
             if stops[0][0] == SENGAKUJI:
-                out[no, "out"].append(stops)
+                out[no, "out"].append((stops, far[i + 1:]))
     return out
 
 
@@ -160,7 +162,7 @@ def main():
     for day in ("weekday", "holiday"):
         print(day)
         legs = join_at_kamata([to_leg(c) for c in raw if c["day"] == day])
-        toei, through = toei_segments(day), Counter()
+        toei, through, beyond = toei_segments(day), Counter(), Counter()
         count = Counter(x["no"] for x in legs)
         trains, by_no = [], defaultdict(list)
         for leg in legs:
@@ -176,15 +178,16 @@ def main():
                 if end[0] != SENGAKUJI or not leg["through"]:
                     continue
                 # 京急的 836SH 在都営是 836H；泉岳寺的到、發分別記在兩家，差的是停車時間
-                hit = [s for s in toei[leg["no"].replace("SH", "H"), key]
+                hit = [(s, far) for s, far in toei[leg["no"].replace("SH", "H"), key]
                        if 0 <= (end[1] - s[-1][1] if key == "in" else s[0][2] - end[2]) <= 6]
                 through[key, len(hit)] += 1
                 if len(hit) == 1:
-                    s = hit[0]
+                    s, far = hit[0]
                     seg = {"id": "toei_asakusa", "s": [sid.get(n, n) if n == SENGAKUJI else n for n, *_ in s],
                            "t": [t for _, a, d in s for t in (a, d)], "v": [1] * len(s),
                            "is_other": True, "system_name": "都営交通", "system_path": "data/Japan/Toei/"}
-                    tr["segments"].insert(0 if key == "in" else len(tr["segments"]), seg)
+                    tr["segments"] = far + [seg] + tr["segments"] if key == "in" else tr["segments"] + [seg] + far
+                    beyond.update(x["system_name"] for x in far)
             trains.append(tr)
             by_no[leg["no"]].append((leg, tr))
         # 同車次、前一段的終點就是下一段的起點 → 直通（換車種）
@@ -202,6 +205,6 @@ def main():
         (JSON_DIR / "timetable" / f"timetable_{day}.json").write_text(
             json.dumps(trains, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         print(f"  {len(trains)} 班", dict(Counter(t["type"] for t in trains)))
-        print("  直通", dict(through), "換車種", dict(linked))
+        print("  直通", dict(through), "押上以遠", dict(beyond), "換車種", dict(linked))
 if __name__ == "__main__":
     main()

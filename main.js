@@ -5658,6 +5658,9 @@ function interpolatePassingStations(timetable, topology) {
 // 🌟 完美縫合器 (修復跨夜時光倒流 Bug)
 // ==========================================
 function stitchTrainSegments(trainsData, topology) {
+    // 下一段的開頭比上一段的結尾早：差很多是跨過午夜；只差幾分鐘是交界站在兩段記的到、發時刻不同，視為同時
+    const nextTime = (tA, tB) => tB >= tA ? tB : (tA - tB > 300 ? tB + 1440 : tA);
+
     if (!topology || !topology.segments) return;
 
     const getStationKm = (stId, lineId) => {
@@ -5702,7 +5705,7 @@ function stitchTrainSegments(trainsData, topology) {
 
                         let passTime = tA;
                         if (totalDist > 0) {
-                            let tB_adj = tB < tA ? tB + 1440 : tB; 
+                            let tB_adj = nextTime(tA, tB); 
                             passTime = tA + (tB_adj - tA) * (distA_J / totalDist);
                             if (passTime >= 1440) passTime -= 1440;
                         }
@@ -5742,7 +5745,7 @@ function stitchTrainSegments(trainsData, topology) {
                         let totalDist = dist1 + distBridge + dist2;
 
                         if (totalDist > 0) {
-                            let tB_adj = tB < tA ? tB + 1440 : tB;
+                            let tB_adj = nextTime(tA, tB);
                             let tJunc1 = tA + (tB_adj - tA) * (dist1 / totalDist);
                             let tJunc2 = tA + (tB_adj - tA) * ((dist1 + distBridge) / totalDist);
 
