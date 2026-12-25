@@ -1,0 +1,42 @@
+{
+  "system_id": "Tokyu",
+  "system_name": "東急電鉄",
+
+  "data_fetch_strategy": "WEEKEND_FILE",
+
+  "calendar_type": "WEEKDAY_BITMAP",
+
+  "holiday_calendar": "data/Japan/holidays_yearend.json",
+
+  "time_stretch_ratio": 0.2,
+
+  "show_train_id": true,
+
+  "timezone_offset": 9,
+
+  "search_example": "渋谷~横浜",
+
+  "view_presets": {
+    "toyoko": {"name": "東横線 (渋谷-横浜)", "lines": ["toyoko"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#FF5A6E", "#DA0442"]},
+    "meguro": {"name": "目黒線 (目黒-日吉)", "lines": ["meguro"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#3FA9F5", "#009CD2"]},
+    "meguro_shin_yokohama": {"name": "目黒線・新横浜線 (目黒-新横浜)", "lines": ["meguro", "shin_yokohama"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#B77BD6", "#8A3FA8"]},
+    "toyoko_shin_yokohama": {"name": "東横線・新横浜線 (渋谷-新横浜)", "lines": [{"id": "toyoko", "start": "渋谷", "end": "日吉"}, "shin_yokohama"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#B77BD6", "#8A3FA8"]},
+    "denentoshi": {"name": "田園都市線 (渋谷-中央林間)", "lines": ["denentoshi"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#3CC79A", "#20A288"]},
+    "oimachi": {"name": "大井町線 (大井町-溝の口)", "lines": ["oimachi"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#FFA24D", "#F18C43"]},
+    "oimachi_denentoshi": {"name": "大井町線・田園都市線 (大井町-中央林間)", "lines": ["oimachi", {"id": "denentoshi", "start": "溝の口", "end": "中央林間"}], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#FFA24D", "#F18C43"]},
+    "ikegami": {"name": "池上線 (五反田-蒲田)", "lines": ["ikegami"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#F59AC0", "#EE86A7"]},
+    "tamagawa": {"name": "東急多摩川線 (多摩川-蒲田)", "lines": ["tamagawa"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#D66BA0", "#AE0378"]},
+    "setagaya": {"name": "世田谷線 (三軒茶屋-下高井戸)", "lines": ["setagaya"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#FFE05C", "#D9B400"]},
+    "kodomonokuni": {"name": "こどもの国線 (長津田-こどもの国)", "lines": ["kodomonokuni"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#6FA8FF", "#0071BE"]}
+  },
+
+  "train_color": {
+    "各駅停車": ["#B0B0B0", "#969696"],
+    "準急": ["#86D98A", "#2E7D32"],
+    "急行": ["#FF9472", "#D84315"],
+    "通勤特急": ["#FFCA5F", "#EF6C00"],
+    "特急": ["#FF7B7B", "#C62828"],
+    "Fライナー": ["#FF6E9C", "#AD1457"],
+    "S-TRAIN": ["#8FC9FF", "#1565C0"]
+  }
+}

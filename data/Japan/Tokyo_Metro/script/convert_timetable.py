@@ -149,11 +149,11 @@ class MitaThrough:
 class TokyuThrough:
     """直通東急的列車：補上目黒／渋谷 以遠的停靠時刻，取自 through.py 逐班查到的 raw_through.json。
 
-    東急、相鉄、横浜高速 還沒有收錄，所以沒有 system_path（面板只列站名時刻，不能點）；
+    相鉄、横浜高速 還沒有收錄，所以沒有 system_path（面板只列站名時刻，不能點）；
     收錄後在 PATHS 填上路徑再重跑即可。與下一家公司的交界站在兩段各記一次。
     """
     NEXT = {"新横浜": "相模鉄道", "横浜": "横浜高速鉄道"}     # 東急區間到這站為止 → 之後的公司
-    PATHS = {}            # 例：{"東急電鉄": "data/Japan/Tokyu/"}
+    PATHS = {"東急電鉄": "data/Japan/Tokyu/"}
 
     def __init__(self, schedule):
         path = JSON_DIR / "raw_through.json"
@@ -166,7 +166,7 @@ class TokyuThrough:
         i = next((k for k, s in enumerate(stops or []) if s[0] == border), None)
         if i is None:
             return None
-        part = [[n, a if a is not None else d, d if d is not None else a]
+        part = [[re.sub(r"〔.*?〕", "", n), a if a is not None else d, d if d is not None else a]
                 for n, a, d in (stops[i:] if way == "out" else stops[:i + 1])]
         if len(part) < 2 or abs(part[0 if way == "out" else -1][2 if way == "in" else 1] - at) > 3:
             return None

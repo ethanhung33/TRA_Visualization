@@ -5,7 +5,8 @@
   "transfer_filters": [
     {"name": "新幹線", "rules": [{"systems": ["Tokkaido_Sanyo_Kyushu_Shinkansen", "Tohoku_Hokkaido_Joetsu_Hokuriku_Shinkansen"]}]},
     {"name": "JR 特急・寝台", "rules": [{"systems": ["JR_Hokkaido", "JR_East", "JR_Central", "JR_West", "JR_Shikoku", "JR_Kyushu", "IR_Ishikawa", "Tango", "Chizu_Express"], "types": "^(特急|寝台)"}]},
-    {"name": "近鉄特急・南海特急・京阪ライナー・京急ウィング", "rules": [{"systems": ["Keikyu"], "types": "ウィング"}, {"systems": ["Kintetsu"], "types": "特急"}, {"systems": ["Nankai"], "types": "^特急|天空"}, {"systems": ["Keihan"], "types": "^ライナー$"}]}
+    {"name": "近鉄特急・南海特急・京阪ライナー・京急ウィング", "rules": [{"systems": ["Keikyu"], "types": "ウィング"}, {"systems": ["Kintetsu"], "types": "特急"}, {"systems": ["Nankai"], "types": "^特急|天空"}, {"systems": ["Keihan"], "types": "^ライナー$"}]},
+    {"name": "小田急ロマンスカー・THライナー・S-TRAIN", "rules": [{"systems": ["Tokyo_Metro"], "types": "ロマンスカー|THライナー|S-TRAIN"}, {"systems": ["Tokyu"], "types": "S-TRAIN"}]}
   ],
   "members": [
     {"system": "JR_Hokkaido", "color": ["#7ED957", "#2E9E1F"]},
@@ -13,6 +14,7 @@
     {"system": "Toei", "color": ["#E07BD0", "#A8329A"]},
     {"system": "Keikyu", "color": ["#FF7A8A", "#D5002F"]},
     {"system": "Tokyo_Metro", "color": ["#4CC3F5", "#0090CC"]},
+    {"system": "Tokyu", "color": ["#FF7043", "#C9300C"]},
     {"system": "JR_Central", "color": ["#FF9A45", "#E8710A"]},
     {"system": "JR_West", "color": ["#4D9DE0", "#0067B3"]},
     {"system": "JR_Shikoku", "color": ["#35D0EE", "#0098BF"]},
@@ -103,6 +105,8 @@
     ["JR_East:東京", "Tokyo_Metro:大手町"],
     ["Toei:小川町", "Tokyo_Metro:淡路町", "Tokyo_Metro:新御茶ノ水"],
     ["Toei:春日", "Tokyo_Metro:後楽園"],
+    ["JR_East:武蔵溝ノ口", "Tokyu:溝の口"],
+    ["Toei:戸越", "Tokyu:戸越銀座"],
     ["Toei:上野御徒町", "Tokyo_Metro:上野広小路", "Tokyo_Metro:仲御徒町"],
     ["JR_East:あおば通", "JR_East:仙台"],
     ["JR_East:津軽二股", "Tohoku_Hokkaido_Joetsu_Hokuriku_Shinkansen:奥津軽いまべつ"],

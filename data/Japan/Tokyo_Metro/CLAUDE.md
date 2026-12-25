@@ -40,7 +40,8 @@ py script/convert_timetable.py   # → timetable_weekday.json / timetable_holida
   小田急、東武、西武、東葉、埼玉高速還沒有接上，列車只畫到邊界站
   （`/api/stop` 也查得到這些區間；`raw_through.json` 存的是整班車，直通東急的車已含東武等時刻，只是還沒用）。
 - **直通東急**（`TokyuThrough`）：目黒／渋谷 以遠的停靠時刻來自 `raw_through.json`，新横浜以遠記為相模鉄道、横浜以遠記為横浜高速鉄道。
-  這幾家還沒收錄，段上沒有 `system_path`，面板只列站名時刻；收錄後在 `TokyuThrough.PATHS` 填上路徑、重跑轉換即可。
+  東急段連到 `Tokyu`；相鉄、横浜高速還沒收錄，段上沒有 `system_path`，面板只列站名時刻，收錄後在 `TokyuThrough.PATHS` 填上路徑、重跑轉換即可。
+  `Tokyu` 的直通車時刻與番号取自這裡的 `raw_through.json`、`raw_timetable.json`，重抓後要接著重做 `Tokyu`。
   Metro 改點後 id 會變，要刪掉 `raw_through.json` 重抓。
 - **三田線⇄南北線共用區間**（目黒～白金高輪）：白金高輪以北從本專案的 `Toei` 班表補成 `is_other` 段（`MitaThrough`，車次＋白金台時刻配對），
   所以 Toei 重爬後也要重跑這裡的 `convert_timetable.py`。

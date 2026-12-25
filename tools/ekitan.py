@@ -93,6 +93,7 @@ def _on_block():
         if now < _blocks[1]:
             return
         if _blocks[0] >= len(COOLDOWNS):
+            _blocks[0] = len(COOLDOWNS) + 1
             raise Blocked("駅探持續回 403/429，已中止；稍後重跑會接續進度")
         wait = COOLDOWNS[_blocks[0]]
         _blocks[0] += 1
@@ -103,6 +104,8 @@ def _on_block():
 def get(url):
     errors = 0
     while errors < 4:
+        if _blocks[0] > len(COOLDOWNS):        # 已中止：還在排隊的請求也不再送出
+            raise Blocked("駅探持續回 403/429，已中止；稍後重跑會接續進度")
         with _lock:
             now = time.monotonic()
             slot = max(now, _next[0])

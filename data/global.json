@@ -75,6 +75,11 @@
                             "id": "Tokyo_Metro",
                             "chinese_name": "東京メトロ",
                             "is_active": true
+                        },
+                        {
+                            "id": "Tokyu",
+                            "chinese_name": "東急電鐵",
+                            "is_active": true
                         }
                     ]
                 },
