@@ -350,6 +350,14 @@ function mergeComposedTrains(lists, stationName) {
             if (cl.length === 1) { out.push(cl[0].train); continue; }
             const base = cl[0].train;
             cl.slice(1).forEach(o => alias.set(String(o.train.no), String(base.no)));
+            // 各家的車種名稱不同（京急的特急進了都営是各駅停車）→ 各區間記自己的車種，依行駛順序列在 _types。
+            // 頭尾同名、只有中間那家不同的不算換車種（サンライズ瀬戸・出雲 併結區間的記法）
+            const start = (o) => Math.min(...o.train.segments.filter(s => !s.is_other).map(s => s.t[1]));
+            const kinds = [...cl].sort((a, b) => start(a) - start(b)).map(o => o.train.type);
+            if (kinds[0] !== kinds[kinds.length - 1]) {
+                cl.forEach(o => o.train.segments.forEach(s => { if (!s.is_other) s._type = o.train.type; }));
+                base._types = kinds.filter((k, i) => k !== kinds[i - 1]);
+            }
             const couples = cl.flatMap(o => o.train.coupled_with || []);
             if (couples.length) base.coupled_with = couples;
             // 同一區間兩個成員各有一份（一份是自己的段、一份是對方 is_other 轉來的）→ 只留站較完整者

@@ -88,6 +88,7 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 不存檔。與北陸那種固定組合的差別是 `prefix_ids: true`（站 id 加系統前綴，`station_links` 只連路徑上換公司的同名站）。
 **跨公司直通車合併**（`mergeComposedTrains`）：先比車次＋同站同時刻，且相符站之間要走同一條路（`sameWay`，否則平行路線的同名站會誤接）；車次不同的（近鉄↔阪神↔山陽）由 `joinByForeignStops` 以他社區間的停靠時刻配對，
 所以轉換腳本的 is_other 段要有 `system_path` 與正確的站名、時刻。
+兩家的車種名稱不同時，各區間記在 `seg._type`、依序列在 `train._types`，畫線顏色、方案標籤、資訊面板照區間顯示。
 **全國轉乘查詢**（`TransferUI.openNation` → `transfer_worker.js`）：站 id 與全國路網圖相同（「系統目錄名/原 id」）。`systemsBetween` 以里程挑出沿途可能用到的公司，
 worker 只載入那些、用 `prefix_ids` 組合成一份班表再查；符合時間條件的方案不到 3 個就接上隔天（查抵達則前一天）的班表，最多 3 天，時刻以查詢當天 0:00 起算、可為負或超過 1440。
 方案在運行圖上一天一張，由 `NetworkMap.composeAlong` 組出沿途公司的臨時系統（`start_date` 指定日期、`network_country` 讓側欄的轉乘查詢改查全國）。

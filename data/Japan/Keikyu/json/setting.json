@@ -1,0 +1,61 @@
+{
+  "system_id": "Keikyu",
+  "system_name": "京急電鉄",
+  "data_fetch_strategy": "WEEKEND_FILE",
+  "calendar_type": "WEEKDAY_BITMAP",
+  "holiday_calendar": "data/Japan/holidays_yearend.json",
+  "time_stretch_ratio": 0.2,
+  "show_train_id": true,
+  "timezone_offset": 9,
+  "search_example": "品川~横浜",
+  "view_presets": {
+    "main_kurihama": {
+      "name": "本線・久里浜線 (泉岳寺-三崎口)",
+      "lines": [{"id": "main", "start": "泉岳寺", "end": "堀ノ内"}, "kurihama"],
+      "view_type": "LINEAR",
+      "strict_segments": true,
+      "button_color": ["#4DC3E8", "#0089B6"]
+    },
+    "main": {
+      "name": "本線 (泉岳寺-浦賀)",
+      "lines": ["main"],
+      "view_type": "LINEAR",
+      "strict_segments": true,
+      "button_color": ["#4DC3E8", "#0089B6"]
+    },
+    "airport": {
+      "name": "空港線 (泉岳寺-羽田空港)",
+      "lines": [{"id": "main", "start": "泉岳寺", "end": "京急蒲田"}, "airport"],
+      "view_type": "LINEAR",
+      "strict_segments": true,
+      "button_color": ["#FFB74D", "#EF6C00"]
+    },
+    "airport_zushi": {
+      "name": "空港線・逗子線 (羽田空港-逗子・葉山)",
+      "lines": [
+        {"id": "airport", "start": "羽田空港第1・第2ターミナル", "end": "京急蒲田"},
+        {"id": "main", "start": "京急蒲田", "end": "金沢八景"},
+        "zushi"
+      ],
+      "view_type": "LINEAR",
+      "strict_segments": true,
+      "button_color": ["#FFB74D", "#EF6C00"]
+    },
+    "daishi": {
+      "name": "大師線 (京急川崎-小島新田)",
+      "lines": ["daishi"],
+      "view_type": "LINEAR",
+      "strict_segments": true,
+      "button_color": ["#86D98A", "#2E7D32"]
+    }
+  },
+  "train_color": {
+    "エアポート快特": ["#8FC9FF", "#1565C0"],
+    "快特": ["#FF6E9C", "#AD1457"],
+    "特急": ["#FF7B7B", "#C62828"],
+    "急行": ["#FF9472", "#D84315"],
+    "普通": ["#B0B0B0", "#666666"],
+    "モーニング・ウィング号": ["#B98EFF", "#6A1B9A"],
+    "イブニング・ウィング号": ["#D7A8FF", "#8E24AA"]
+  }
+}

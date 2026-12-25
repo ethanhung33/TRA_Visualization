@@ -92,13 +92,21 @@ async function loadDays(date, lo, hi, config) {
 }
 
 // 顯示需要的資訊在這裡備齊：主程式沒有這些公司的設定檔
-function describe(train) {
+// segs：實際坐到的路段。各公司車種名稱不同的車（_type）依坐到的區間標示，顏色用上車那家的
+function describe(train, segs) {
+    const typed = segs && segs.filter(s => s._type);
+    if (typed && typed.length) {
+        const { _info, ...rest } = train;
+        const kinds = typed.map(s => s._type).filter((k, i, all) => k !== all[i - 1]);
+        const info = describe({ ...rest, type: typed[0]._type, _label: kinds.join('→'), _member: typed[0].id.split('/')[0] });
+        return { ...info, type: train.type };
+    }
     if (train._info) return train._info;
     const m = composeMembers.find(x => x.key === train._member);
     const tc = m.settings.train_color || {};
     const color = (Object.values(tc).some(Array.isArray) ? tc : Object.assign({}, ...Object.values(tc)))[train.type] || null;
     const parts = [];
-    if (m.settings.show_train_type !== false && train.type) parts.push(train.type);
+    if (m.settings.show_train_type !== false && train.type) parts.push(train._label || train.type);
     if (m.settings.show_train_id !== false) parts.push(String(train.no).split('|')[0]);
     const last = train.segments.filter(s => s.s.length).slice(-1)[0];
     return (train._info = {
@@ -112,7 +120,7 @@ function describe(train) {
 function pack(journey) {
     return { ...journey, legs: journey.legs.map(({ train, stops, ...leg }) => {
         const a = stops[0].out, b = stops[stops.length - 1].in;
-        const pieces = [];
+        const pieces = [], segs = [];
         for (let k = a[0]; k <= b[0]; k++) {
             const seg = train.segments[k];
             if (seg.is_other || !seg.s.length) continue;
@@ -124,10 +132,11 @@ function pack(journey) {
                 if (i < hi) pts.push([seg.s[i], seg.t[i * 2 + 1]]);
             }
             pieces.push({ segId: seg.id, pts });
+            segs.push(seg);
         }
         // 跨公司的交界站在兩家各有一個 id，時刻相同時只算一站
         const count = stops.filter((s, i) => i > 0 && (i === 1 || s.arr - stops[i - 1].arr > 0.6 || s.sid === null)).length;
-        return { ...leg, train: describe(train), count, pieces };
+        return { ...leg, train: describe(train, segs), count, pieces };
     }) };
 }
 

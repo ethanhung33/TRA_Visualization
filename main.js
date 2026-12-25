@@ -837,6 +837,11 @@ function drawTrains() {
         // 👉 下面這整段是你原本超厲害的座標運算，完全沒變！
         train.segments.forEach((seg, segIdx) => {
             if (strictSegIds && !strictSegIds.has(seg.id)) { lastOn = null; return; }
+            // 跨公司直通車：各家的車種名稱不同時，依該區間的車種上色
+            if (seg._type && !isVIP && !isPartner) {
+                const own = getTrainColorValue(seg._type);
+                if (own) ctx.strokeStyle = isHovered ? adjustBrightness(own[colorIndex], isDarkMode ? 70 : -50) : own[colorIndex];
+            }
             const topoSeg = topoSegById.get(String(seg.id));
             let unwrappedCoords = [];
             // offView[i]：第 i 站不在圖上，但前後可以直接連線 → 不提筆
@@ -4231,6 +4236,7 @@ function updateBottomPanel(train) {
     let rawNo = train.no || train.train_no || train.id || "未知";
     let trainNo = String(rawNo).split('|')[0];
     let trainType = train.type || "";
+    const typeLabel = train._types ? train._types.join('→') : trainType;   // 跨公司直通、各家車種名稱不同
     
     let trainColor = "#888888"; 
     let _typeColors = getTrainColorValue(trainType);
@@ -4253,9 +4259,9 @@ function updateBottomPanel(train) {
 
     let displayTitle = "";
     if (showType && showId) {
-        displayTitle = `${trainType} ${trainNo}`;
+        displayTitle = `${typeLabel} ${trainNo}`;
     } else if (showType && !showId) {
-        displayTitle = `${trainType}`; // 👈 南海模式：只顯示「区間急行」
+        displayTitle = `${typeLabel}`; // 👈 南海模式：只顯示「区間急行」
     } else if (!showType && showId) {
         displayTitle = `${trainNo}`;   // 只顯示車次
     } else {

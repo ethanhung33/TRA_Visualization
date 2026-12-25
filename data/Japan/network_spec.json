@@ -5,12 +5,13 @@
   "transfer_filters": [
     {"name": "新幹線", "rules": [{"systems": ["Tokkaido_Sanyo_Kyushu_Shinkansen", "Tohoku_Hokkaido_Joetsu_Hokuriku_Shinkansen"]}]},
     {"name": "JR 特急・寝台", "rules": [{"systems": ["JR_Hokkaido", "JR_East", "JR_Central", "JR_West", "JR_Shikoku", "JR_Kyushu", "IR_Ishikawa", "Tango", "Chizu_Express"], "types": "^(特急|寝台)"}]},
-    {"name": "近鉄特急・南海特急・京阪ライナー", "rules": [{"systems": ["Kintetsu"], "types": "特急"}, {"systems": ["Nankai"], "types": "^特急|天空"}, {"systems": ["Keihan"], "types": "^ライナー$"}]}
+    {"name": "近鉄特急・南海特急・京阪ライナー・京急ウィング", "rules": [{"systems": ["Keikyu"], "types": "ウィング"}, {"systems": ["Kintetsu"], "types": "特急"}, {"systems": ["Nankai"], "types": "^特急|天空"}, {"systems": ["Keihan"], "types": "^ライナー$"}]}
   ],
   "members": [
     {"system": "JR_Hokkaido", "color": ["#7ED957", "#2E9E1F"]},
     {"system": "JR_East", "color": ["#3FAE5A", "#1E7A36"]},
     {"system": "Toei", "color": ["#E07BD0", "#A8329A"]},
+    {"system": "Keikyu", "color": ["#FF7A8A", "#D5002F"]},
     {"system": "JR_Central", "color": ["#FF9A45", "#E8710A"]},
     {"system": "JR_West", "color": ["#4D9DE0", "#0067B3"]},
     {"system": "JR_Shikoku", "color": ["#35D0EE", "#0098BF"]},
@@ -71,6 +72,13 @@
     ["JR_Central:豊川", "Meitetsu:豊川稲荷"],
     ["Tokkaido_Sanyo_Kyushu_Shinkansen:岐阜羽島", "Meitetsu:新羽島"],
     ["Toei:馬喰横山", "Toei:東日本橋", "JR_East:馬喰町"],
+    ["JR_East:川崎", "Keikyu:京急川崎"],
+    ["JR_East:鶴見", "Keikyu:京急鶴見"],
+    ["JR_East:新子安", "Keikyu:京急新子安"],
+    ["JR_East:東神奈川", "Keikyu:京急東神奈川"],
+    ["JR_East:久里浜", "Keikyu:京急久里浜"],
+    ["JR_East:逗子", "Keikyu:逗子・葉山"],
+    ["JR_East:高輪ゲートウェイ", "Toei:泉岳寺"],
     ["JR_East:浜松町", "Toei:大門"],
     ["JR_East:田町", "Toei:三田"],
     ["JR_East:御徒町", "Toei:上野御徒町"],

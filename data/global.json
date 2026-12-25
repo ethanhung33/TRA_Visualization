@@ -65,6 +65,11 @@
                             "id": "Toei",
                             "chinese_name": "都營交通",
                             "is_active": true
+                        },
+                        {
+                            "id": "Keikyu",
+                            "chinese_name": "京濱急行電鐵",
+                            "is_active": true
                         }
                     ]
                 },
