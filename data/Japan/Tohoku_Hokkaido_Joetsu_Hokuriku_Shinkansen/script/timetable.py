@@ -1,8 +1,8 @@
-import requests
 from bs4 import BeautifulSoup
 import re
 import json
 import os
+import sys
 from tqdm import tqdm
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from urllib.parse import urljoin
@@ -10,6 +10,9 @@ from datetime import date, timedelta
 import unicodedata
 
 import odekake
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), *[".."] * 4, "tools"))
+import polite   # noqa: E402  限速
 
 # ==========================================
 # 🌟 全域設定：以今天為準，往前 LOOKBACK / 往後 FORECAST 天
@@ -77,7 +80,7 @@ def parse_calendar_logic(soup, current_url):
 
 def fetch_single_train_detail(url):
     try:
-        res = requests.get(url, headers=HEADERS, timeout=15)
+        res = polite.get(url, headers=HEADERS, timeout=15)
         res.encoding = res.apparent_encoding
         soup = BeautifulSoup(res.text, 'html.parser')
         train_div = soup.find('div', class_='trainlist')
@@ -348,7 +351,7 @@ def main():
         entry_url = f"https://www.jreast-timetable.jp/timetable/list{padded_id}.html"
         
         try:
-            res = requests.get(entry_url, headers=HEADERS)
+            res = polite.get(entry_url, headers=HEADERS)
             soup = BeautifulSoup(res.content, 'html.parser')
             
             valid_links = []
@@ -371,7 +374,7 @@ def main():
             if valid_links:
                 for a in tqdm(valid_links, desc=f"🔍 掃描端點站 {padded_id} ({station_id})"):
                     try:
-                        sub_res = requests.get(urljoin(entry_url, a['href']), headers=HEADERS)
+                        sub_res = polite.get(urljoin(entry_url, a['href']), headers=HEADERS)
                         sub_soup = BeautifulSoup(sub_res.content, 'html.parser')
                         for ta in sub_soup.find_all('a', href=re.compile(r'/train/')):
                             full_url = urljoin(urljoin(entry_url, a['href']), ta['href']).replace("www.jreast-timetable.jp", "timetables.jreast.co.jp")
@@ -392,7 +395,7 @@ def main():
     queue = list(seed_urls)
     while queue:
         new_v = set()
-        with ThreadPoolExecutor(max_workers=20) as executor:
+        with ThreadPoolExecutor(max_workers=2) as executor:
             futures = {executor.submit(fetch_single_train_detail, url): url for url in queue if url not in processed_urls}
             if not futures: break
             for f in tqdm(as_completed(futures), total=len(futures), desc="🚄 正在抓取時刻與變體"):

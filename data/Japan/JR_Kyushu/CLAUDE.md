@@ -19,8 +19,8 @@ py data/Japan/JR_Kyushu/script/build_setting.py      # → setting.json（新種
 py tools/validate_system.py data/Japan/JR_Kyushu --timetable-sample 0
 ```
 
-爬取全程約 3 小時（約 1 萬頁＋逐日掃描 67 天 × 140 頁）。中斷後三天內重跑會接續（`*.partial.jsonl`）。
-2026-12-23 以 0.25 秒間隔連抓約三千頁後被回 403，隔天解除；現為 0.6 秒，被擋會全體停等，持續被擋就中止。
+爬取全程約 10 小時（約 1 萬頁＋逐日掃描 67 天 × 140 頁）。中斷後三天內重跑會接續（`*.partial.jsonl`）。
+2026-12-23 以 0.25 秒間隔連抓約三千頁後被回 403，隔天解除；現為 2 秒，被擋會全體停等，持續被擋就中止。
 
 ## 特殊處理
 

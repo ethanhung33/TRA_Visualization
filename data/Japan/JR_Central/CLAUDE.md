@@ -26,7 +26,7 @@ JR 東海沒有官方逐車時刻表站；navitime 的 stops 頁沒有列車番�
 
 ```
 py data/Japan/JR_Central/script/build_topology.py     # 維基 → topology.json
-py data/Japan/JR_Central/script/timetable.py          # 駅探 → raw_timetable.json（約 1 小時，4 workers）
+py data/Japan/JR_Central/script/timetable.py          # 駅探 → raw_timetable.json（以前 0.6 秒間隔約 1 小時，現為 2 秒，約 3 倍時間）
 py data/Japan/JR_Central/script/convert_timetable.py  # → timetable_weekday/holiday.json
 py data/Japan/JR_Central/script/build_setting.py      # → setting.json
 py tools/validate_system.py data/Japan/JR_Central --timetable-sample 0

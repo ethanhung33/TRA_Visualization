@@ -358,7 +358,7 @@ def main():
                 if scan_errors <= 3:
                     tqdm.write(f"⚠️ 掃描 {date} {station} 失敗: {e!r}")
                 continue
-            time.sleep(0.3) 
+            time.sleep(1) 
             
         daily_train_registry[date] = daily_t_dict
 
@@ -373,7 +373,7 @@ def main():
     print(f"\n⚡ [階段二] 開始下載時刻表 (僅需抓取 {len(unique_trains_to_fetch)} 次)...")
     train_database = {} 
     
-    with ThreadPoolExecutor(max_workers=3) as executor:
+    with ThreadPoolExecutor(max_workers=1) as executor:
         futures = {executor.submit(fetch_worker, info["type"], t_no, info["seen_dates"], 3): t_no 
                    for t_no, info in unique_trains_to_fetch.items()}
         

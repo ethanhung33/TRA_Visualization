@@ -21,7 +21,7 @@ from bs4 import BeautifulSoup
 
 BASE = "https://timetable.jr-odekake.net"
 HEADERS = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
-SLEEP = 0.3
+SLEEP = 1.0
 
 # 下行的つるぎ一定經過金沢（富山發或金沢發），上行的一定從敦賀發；
 # 富山上下行用來補可能的富山～金沢區間車

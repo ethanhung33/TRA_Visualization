@@ -41,7 +41,7 @@ from interpolate_passes import PassInterpolator   # noqa: E402
 BASE = "https://ekitan.com"
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
                          "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"}
-INTERVAL = 0.6           # 全線程共用的請求最小間隔（秒）；0.25 連抓約三千頁後會被回 403
+INTERVAL = 2.0           # 全線程共用的請求最小間隔（秒）；0.25 連抓約三千頁後會被回 403
 COOLDOWNS = (60, 180, 600)   # 被 403/429 擋下時全體停等的秒數；用完仍被擋就中止（進度已存檔）
 DAYS = {"weekday": "0", "holiday": "2"}
 PUBLISHED_UNTIL = date(2027, 2, 28)     # JR 目前公布臨時列車的最後一天；公布下一季後更新

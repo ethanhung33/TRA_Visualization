@@ -1,4 +1,4 @@
-import os, requests, time, json
+import os, sys, time, json
 from bs4 import BeautifulSoup
 from urllib.parse import urljoin, urlparse, parse_qs
 from functools import lru_cache
@@ -6,7 +6,10 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from operating_days import apply_operating_days
 
-SESSION = requests.Session()
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), *[".."] * 4, "tools"))
+import polite   # noqa: E402  限速
+
+SESSION = polite.Session()
 SESSION.headers.update({"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"})
 
 def norm_st(name):
@@ -49,7 +52,6 @@ PREFIX_LIST = [
 def get_soup(url, retries=3):
     for i in range(retries):
         try:
-            time.sleep(0.05) 
             resp = SESSION.get(url, timeout=20)
             resp.raise_for_status()
             return BeautifulSoup(resp.text, "html.parser")
@@ -167,7 +169,7 @@ def main():
     st_urls = [f"https://www.nankai.co.jp/traffic/station/{sid}.html" for sid in CORE_STATION_URLS]
 
     t5_urls = set()
-    with ThreadPoolExecutor(max_workers=10) as executor:
+    with ThreadPoolExecutor(max_workers=2) as executor:
         futs = {executor.submit(get_soup, url): url for url in st_urls}
         for i, f in enumerate(as_completed(futs), 1):
             print(f"\r  掃描車站 T5 目錄: {i}/{len(st_urls)}", end="", flush=True)
@@ -179,7 +181,7 @@ def main():
 
     print(f"2. 正在提取 {len(t5_urls)} 個目錄中的所有車次...")
     t7_pool = {}
-    with ThreadPoolExecutor(max_workers=15) as executor:
+    with ThreadPoolExecutor(max_workers=2) as executor:
         futs = {executor.submit(extract_t7_from_t5, t5): t5 for t5 in t5_urls}
         for f in as_completed(futs):
             for t_dict in f.result():
@@ -187,7 +189,7 @@ def main():
                     t7_pool[t_dict["tx"]] = t_dict
 
     print(f"3. 準備下載 {len(t7_pool)} 班獨立列車資料...")
-    with ThreadPoolExecutor(max_workers=15) as executor:
+    with ThreadPoolExecutor(max_workers=2) as executor:
         futs = {executor.submit(fetch_train_details, t_dict): t_dict["tx"] for t_dict in t7_pool.values()}
         for i, f in enumerate(as_completed(futs), 1):
             print(f"\r  下載進度: {i}/{len(t7_pool)}", end="", flush=True)

@@ -11,7 +11,6 @@
      先以任一 sf 抓一次並記錄 sf→站名；首站不是最前面時，改用更上游的 sf 重抓，
      直到停靠站不再變長。
 """
-import requests
 from bs4 import BeautifulSoup
 import json
 import re
@@ -19,8 +18,14 @@ from urllib.parse import urlparse, parse_qs
 from tqdm import tqdm
 import concurrent.futures
 import os
+import sys
+from pathlib import Path
 
-WORKERS = 30
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), *[".."] * 4, "tools"))
+import polite   # noqa: E402  限速
+from ekitan import PageCache   # noqa: E402  中斷後三天內重跑會接續
+
+WORKERS = 2
 JSON_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'json')
 HEADERS = {'User-Agent': 'Mozilla/5.0'}
 
@@ -122,7 +127,7 @@ def fetch_station_page(url):
     headers = {'User-Agent': 'Mozilla/5.0'}
     found_trains = []
     try:
-        response = requests.get(url, headers=headers, timeout=10)
+        response = polite.get(url, headers=headers, timeout=10)
         response.encoding = 'shift_jis'
         if response.status_code == 200:
             soup = BeautifulSoup(response.text, 'html.parser')
@@ -144,7 +149,7 @@ def fetch_train_detail(tx, sf, dw):
     url = f"https://eki.kintetsu.co.jp/norikae/T7?sf={sf}&tx={tx}&dw={dw}"
     for _ in range(3):
         try:
-            response = requests.get(url, headers=HEADERS, timeout=10)
+            response = polite.get(url, headers=HEADERS, timeout=10)
             response.encoding = 'shift_jis'
             if response.status_code != 200:
                 continue
@@ -183,10 +188,10 @@ def origin_of(train):
     return match.group(1).strip() if match else None
 
 
-def run_parallel(fn, jobs, desc):
+def run_parallel(cache, fn, jobs, desc):
     results = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as executor:
-        futures = {executor.submit(fn, *job): job for job in jobs}
+        futures = {executor.submit(cache.fetch, "|".join(map(str, job)), lambda job=job: fn(*job)): job for job in jobs}
         for future in tqdm(concurrent.futures.as_completed(futures), total=len(futures), desc=desc):
             results[futures[future]] = future.result()
     return results
@@ -194,9 +199,10 @@ def run_parallel(fn, jobs, desc):
 
 def scrape(d_val, output_filename):
     day_name = "Weekday" if d_val == 0 else "Weekend/Holiday"
+    cache = PageCache(Path(JSON_DIR) / f"{output_filename}.json.partial.jsonl")
     print(f"\n🚀 [{day_name}] 1/3 掃描車站獲取車次清單...")
 
-    pages = run_parallel(fetch_station_page, [(u,) for u in get_all_station_urls(d_val)], "掃描中")
+    pages = run_parallel(cache, fetch_station_page, [(u,) for u in get_all_station_urls(d_val)], "掃描中")
     candidates = {}  # tx -> {sf: dw}
     for trains in pages.values():
         for t in trains:
@@ -204,7 +210,7 @@ def scrape(d_val, output_filename):
 
     print(f"\n🚀 [{day_name}] 2/3 抓取 {len(candidates)} 班車...")
     jobs = [(tx, next(iter(sfs)), next(iter(sfs.values()))) for tx, sfs in candidates.items()]
-    trains = {job[0]: res for job, res in run_parallel(fetch_train_detail, jobs, "抓取中").items() if res}
+    trains = {job[0]: res for job, res in run_parallel(cache, fetch_train_detail, jobs, "抓取中").items() if res}
 
     # T7 以 sf 站為首站 → 由此得到 sf→站名
     sf_name = {}
@@ -231,7 +237,7 @@ def scrape(d_val, output_filename):
         if not refetch:
             break
         fixed = 0
-        for (tx, sf, dw), res in run_parallel(fetch_train_detail, refetch, f"第 {rnd} 輪").items():
+        for (tx, sf, dw), res in run_parallel(cache, fetch_train_detail, refetch, f"第 {rnd} 輪").items():
             if res and res["data"]:
                 sf_name[sf] = res["data"][0]["station"]
             if res and len(res["data"]) > len(trains[tx]["data"]):
@@ -250,6 +256,7 @@ def scrape(d_val, output_filename):
             f.write("  " + json.dumps(train, ensure_ascii=False, separators=(',', ':')))
             f.write(",\n" if i < len(result) - 1 else "\n")
         f.write("]\n")
+    cache.done()
     print(f"🎉 [{day_name}] {len(result)} 班 → {os.path.abspath(output_path)}")
 
 

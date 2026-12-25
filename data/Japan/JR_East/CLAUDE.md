@@ -32,7 +32,7 @@
 
 ```
 py data/Japan/JR_East/script/build_topology.py      # 維基 → topology.json
-py data/Japan/JR_East/script/timetable.py           # 官方站 → raw_timetable.json（約 13 分）
+py data/Japan/JR_East/script/timetable.py           # 官方站 → raw_timetable.json（每秒 1 頁，約 5.5 小時；中斷後三天內重跑會接續）
 py data/Japan/JR_East/script/convert_timetable.py   # raw → timetable_weekday/holiday.json
 py data/Japan/JR_East/script/build_setting.py       # 讀時刻表 → setting.json（顏色/preset）
 py tools/validate_system.py data/Japan/JR_East --timetable-sample 0

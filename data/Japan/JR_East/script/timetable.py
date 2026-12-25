@@ -21,7 +21,7 @@ timetable.py — 東日本旅客鉄道 (JR East) 官方時刻表爬蟲
 用法：
     py data/Japan/JR_East/script/timetable.py              # 全 71 條線
     py data/Japan/JR_East/script/timetable.py --lines 66,24 # 只跑指定 rosen id
-    py data/Japan/JR_East/script/timetable.py --workers 8
+    py data/Japan/JR_East/script/timetable.py
 """
 import sys
 import re
@@ -33,8 +33,11 @@ from pathlib import Path
 from urllib.parse import urljoin
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-import requests
 from bs4 import BeautifulSoup
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools"))
+import polite   # noqa: E402  限速
+from ekitan import PageCache   # noqa: E402  中斷後三天內重跑會接續
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")
@@ -47,7 +50,6 @@ JSON_DIR.mkdir(parents=True, exist_ok=True)
 BASE = "https://www.jreast-timetable.jp/"
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
                         "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"}
-SLEEP = 0.08          # 每請求輕微間隔（官方站，仍保持禮貌）
 
 # 官方時刻表的 rosen id → 線名（排除 5 條新幹線，已有獨立系統）
 ROSEN = {
@@ -71,7 +73,7 @@ ROSEN = {
 PASS_MARKS = ("||", "‖", "レ", "===", "↓", "‐", "−")
 TIME_RE = re.compile(r"(\d{1,2}):(\d{2})")
 
-SESSION = requests.Session()
+SESSION = polite.Session()
 SESSION.headers.update(HEADERS)
 _stats = {"fail": 0}
 
@@ -83,7 +85,6 @@ from station_name import clean_station_name   # noqa: E402  與拓樸端共用�
 def get_soup(url, retries=3):
     for attempt in range(retries):
         try:
-            time.sleep(SLEEP)
             r = SESSION.get(url, timeout=25)
             r.raise_for_status()
             r.encoding = r.apparent_encoding
@@ -243,7 +244,7 @@ def parse_train_page(url):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--lines", default="", help="只跑這些 rosen id（逗號分隔）")
-    ap.add_argument("--workers", type=int, default=12)
+    ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--limit-stations", type=int, default=0,
                     help="除錯用：只掃前 N 個車站頁")
     args = ap.parse_args()
@@ -252,6 +253,7 @@ def main():
     W = args.workers
 
     t0 = time.time()
+    pages = PageCache(JSON_DIR / "raw_timetable.json.partial.jsonl")
     print(f"🚉 階段一/二：{len(rosen_ids)} 條路線 → 車站頁")
     station_pages = fetch_station_pages(rosen_ids)
     st_urls = list(station_pages)
@@ -262,7 +264,7 @@ def main():
     print("🧭 階段二：車站頁 → 方向頁")
     dir_links = {}
     with ThreadPoolExecutor(max_workers=W) as ex:
-        futs = {ex.submit(fetch_direction_links, u): u for u in st_urls}
+        futs = {ex.submit(pages.fetch, u, lambda u=u: fetch_direction_links(u)): u for u in st_urls}
         for k, f in enumerate(as_completed(futs), 1):
             for url, kind in f.result():
                 dir_links.setdefault(url, kind)
@@ -273,7 +275,7 @@ def main():
     print("🚃 階段三：方向頁 → 列車詳情連結")
     train_urls = set()
     with ThreadPoolExecutor(max_workers=W) as ex:
-        futs = {ex.submit(fetch_train_links, u): u for u in dir_links}
+        futs = {ex.submit(pages.fetch, u, lambda u=u: fetch_train_links(u)): u for u in dir_links}
         for k, f in enumerate(as_completed(futs), 1):
             train_urls.update(f.result())
             if k % 500 == 0:
@@ -283,7 +285,7 @@ def main():
     print("⏱️  階段四：解析列車詳情")
     trains = []
     with ThreadPoolExecutor(max_workers=W) as ex:
-        futs = {ex.submit(parse_train_page, u): u for u in train_urls}
+        futs = {ex.submit(pages.fetch, u, lambda u=u: parse_train_page(u)): u for u in train_urls}
         for k, f in enumerate(as_completed(futs), 1):
             trains.extend(f.result())
             if k % 500 == 0:
@@ -294,6 +296,7 @@ def main():
     out = JSON_DIR / "raw_timetable.json"
     with open(out, "w", encoding="utf-8") as f:
         json.dump(trains, f, ensure_ascii=False)
+    pages.done()
 
     print(f"\n🎉 完成：{len(trains)} 班次 / {len(train_urls)} 詳情頁"
           f"｜失敗請求 {_stats['fail']}｜耗時 {(time.time()-t0)/60:.1f} 分")
