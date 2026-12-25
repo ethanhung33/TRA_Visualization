@@ -1329,14 +1329,13 @@ body.light-mode .search-item.search-item-active {
     filter: none;
     transform: none;
 }
-/* 全國路網圖（首頁進入，只瀏覽不選線） */
+/* 全國路網圖（首頁進入；.browse = 沒有選路徑，或正在看某個車站的路線） */
 .network-entry-btn { border-color: #F9A825; }
 .network-map-modal:not(.network) .network-only,
-.network-map-modal.browse .draw-only,
 .network-map-modal.browse .network-map-actions,
 .network-map-modal.picking .network-only { display: none; }
 .network-map-title-row { flex-wrap: wrap; }
-.network-map-modal.browse #network-map-summary { max-height: 30dvh; overflow-y: auto; }
+.network-map-modal.network #network-map-summary { max-height: 30dvh; overflow-y: auto; }
 .network-lines { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
 .network-lines .sub { margin-right: 4px; }
 .network-lines i {
@@ -1347,6 +1346,7 @@ body.light-mode .search-item.search-item-active {
     border-radius: 50%;
 }
 .network-lines .pill-btn { padding: 3px 10px; font-size: 13px; }
+.network-lines .pill-btn.active { background-color: #F9A825; border-color: #F9A825; color: #111111; font-weight: bold; }
 @media (max-width: 768px) {
     .network-map-modal { padding: 0; }
     .network-map-box { width: 100%; height: 100dvh; border-radius: 0; border: none; }

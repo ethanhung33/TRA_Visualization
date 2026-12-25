@@ -6362,8 +6362,7 @@ const NetworkMap = (() => {
     const transferBtn = document.getElementById('network-map-transfer');
 
     const modeBtns = modal.querySelectorAll('button[data-mode]');
-    const toolBtns = modal.querySelectorAll('button[data-tool]');
-    const preferBtns = modal.querySelectorAll('button[data-prefer]');
+    const footerEl = modal.querySelector('.network-map-footer');
     const titleEl = document.getElementById('network-map-title');
     const hintEl = modal.querySelector('.network-map-hint');
     const defaultHint = hintEl.textContent;
@@ -6377,7 +6376,8 @@ const NetworkMap = (() => {
     let fitK = 1;
     let path = [];       // 選取的車站 ID 序列；首尾同站代表環狀
     let hovered = null;
-    let gesture = null;  // 'draw' | 'pan' | 'pinch'
+    let gesture = null;  // 'press'（按在車站上，還沒分出點或拖）| 'draw' | 'pan' | 'pinch'
+    let options = [];    // 起訖相同的幾種走法 [{ ids, km, label, title }]，見 findOptions
     let lastPos = null;
     let pinchPrev = null;
     let loadToken = 0;
@@ -6390,12 +6390,14 @@ const NetworkMap = (() => {
     // 兩者共用畫布與縮放平移，開啟時把系統的狀態存進 saved，關閉時還原
     let net = null, saved = null, netToken = 0;
     let shownIds = new Set();  // 上次實際畫出圓點的車站（全國路網圖縮小時只有這些點得到）
-    let tapStart = null;
-    let tool = 'browse';       // 全國路網圖：'browse' 點站看路線 | 'draw' 選線
-    let prefer = 'local';      // 選線自動找路時優先走 'local' 在來線 | 'rail' 新幹線
+    let tapStart = null, pressHit = null;   // 按下的位置與車站；移動超過 TAP_SLOP 才算拖曳
+    let focus = null;          // 全國路網圖點選的車站：下方列出經過的路線（與已選路徑互不影響）
+    // 選線中的路徑 = base（已定案的部分）＋依序經過 vias（指標滑過的車站）的路線，見 extendTo
+    let base = [], vias = [];
+    let searches = new Map();  // 這次拖曳用過的搜尋，見 routeThrough
     let netCountry = null;     // 目前的運行圖是從哪個全國路網圖選線來的（側欄按鈕可回去改）
     const netCache = new Map();
-    const browsing = () => !!net && tool === 'browse';
+    const browsing = () => !!net && !pickCallback;   // 全國路網圖：點車站是看路線，不是選起訖
 
     const isOpen = () => modal.style.display !== 'none';
     const isClosed = () => path.length > 3 && path[0] === path[path.length - 1];
@@ -6404,7 +6406,7 @@ const NetworkMap = (() => {
     // ---------- 資料 ----------
     async function load(dirPath) {
         const token = ++loadToken;
-        geo = null; schematic = null; graph = null; view = null; path = []; hovered = null;
+        geo = null; schematic = null; graph = null; view = null; path = []; hovered = null; options = [];
         openBtn.style.display = 'none';
         if (!dirPath) {     // 臨時組合：沒有自己的路網圖，按鈕回到全國路網圖
             openBtn.style.display = '';
@@ -6531,8 +6533,8 @@ const NetworkMap = (() => {
         return top;
     }
 
-    // 以里程為權重的最短路徑；avoid 內的車站不可經過（終點除外）
-    function shortestPath(from, to, avoid = null) {
+    // 以里程為權重（可換成別的成本）的最短路徑；avoid 內的車站不可經過（終點除外）
+    function shortestPath(from, to, avoid = null, cost = kmCost) {
         const dist = new Map([[from, 0]]);
         const prev = new Map();
         const heap = [[0, from]];
@@ -6542,7 +6544,7 @@ const NetworkMap = (() => {
             if (d > dist.get(id)) continue;
             for (const e of graph.nodes.get(id).edges) {
                 if (avoid && avoid.has(e.to) && e.to !== to) continue;
-                const nd = d + (net ? netCost(e) : e.km);
+                const nd = d + cost(e, id);
                 if (nd < (dist.get(e.to) ?? Infinity)) {
                     dist.set(e.to, nd); prev.set(e.to, id); heapPush(heap, [nd, e.to]);
                 }
@@ -6554,12 +6556,21 @@ const NetworkMap = (() => {
         return { ids: ids.reverse(), km: dist.get(to) };
     }
 
-    // 全國路網圖找路的成本：轉乘要有代價，才不會為了省幾百公尺在平行的兩家公司之間跳來跳去；
-    // 新幹線與在來線里程幾乎一樣，由使用者選優先走哪個
-    function netCost(e) {
+    // 里程成本，列出其他走法時用。轉乘要有代價，才不會為了省幾百公尺在平行的兩家公司之間跳來跳去；
+    // 新幹線與在來線里程幾乎一樣，由 rail 倍率決定偏向哪個
+    function kmCost(e, rail = 2) {
+        if (!net) return e.km;
         if (e.transfer) return 8;
         const km = e.km * (net.detour[e.segId] || 1);     // 班次少的路線加成本，名古屋→京都才不會走里程較短的草津線
-        return graph.railSegs.has(e.segId) ? km * (prefer === 'rail' ? 0.5 : 2) : km;
+        return graph.railSegs.has(e.segId) ? km * rail : km;
+    }
+
+    // 選線的成本：經過的車站越少越優先（里程只佔小部分，免得繞遠路）。站少的線沒有中間站可以指定，
+    // 所以當預設；想走站多的線，滑過它的中間站即可。local = 已指定走在來線，不再換回新幹線
+    function stopCost(e, local) {
+        if (e.transfer) return 8;
+        const km = e.km * (net?.detour[e.segId] || 1);
+        return 1 + km * (local && graph.railSegs.has(e.segId) ? 1 : 0.1);
     }
 
     // 可互相轉乘的站視為同一個點：不管按到新幹線的東京還是在來線的東京都一樣
@@ -6573,55 +6584,317 @@ const NetworkMap = (() => {
         }
         return false;
     }
+    // 與 id 可互相轉乘的所有站（含自己）
+    function spotOf(id) {
+        const ids = [id];
+        for (let i = 0; i < ids.length; i++)
+            graph.nodes.get(ids[i]).edges.forEach(e => { if (e.transfer && !ids.includes(e.to)) ids.push(e.to); });
+        return ids;
+    }
     const isTransferHop = (a, b) => graph.nodes.get(a).edges.some(e => e.to === b && e.transfer);
 
     const hopKm = (a, b) => Math.min(...graph.nodes.get(a).edges.filter(e => e.to === b).map(e => e.km));
-    const pathKm = () => path.slice(1).reduce((s, id, n) => s + (net && isTransferHop(path[n], id) ? 0 : hopKm(path[n], id)), 0);
+    const pathKm = (ids = path) => ids.slice(1).reduce((s, id, n) => s + (net && isTransferHop(ids[n], id) ? 0 : hopKm(ids[n], id)), 0);
 
-    // 拖曳經過車站 id 時更新路徑；回傳路徑是否有變
-    function extendTo(id) {
+    // 頭尾的轉乘沒有意義（停在哪一家的站都一樣），去掉
+    const trimTail = (ids) => { while (net && ids.length > 1 && isTransferHop(ids[ids.length - 2], ids[ids.length - 1])) ids.pop(); };
+    const trimHead = (ids) => { while (net && ids.length > 1 && isTransferHop(ids[0], ids[1])) ids.shift(); };
+
+    // 從 costs（狀態 → 起始成本）出發的最少站數搜尋；avoid 內的車站不可經過。
+    // 狀態是「站＋搭哪條線來的」（"站id\n路線id"）：換線要有代價，才不會為了少停一兩站岔去並行的線又繞回來。
+    // reach(targets) 只算到找得到 targets 為止，下次再從停下的地方接著算（拖曳時終點一直在變，起點不變）
+    const LINE_CHANGE = 3;
+    const stateNode = (key) => key.slice(0, key.indexOf('\n'));
+    function stopSearch(costs, avoid, local) {
+        const dist = new Map(costs), prev = new Map(), settled = new Map();   // settled：站 → [[狀態, 成本]]
+        const heap = [];
+        costs.forEach((d, key) => heapPush(heap, [d, key]));
+        const reach = (targets) => {
+            let limit = Infinity;       // 停在其他轉乘鄰站、搭別條線來的也留著，下一站可能接得更好
+            targets.forEach(id => (settled.get(id) || []).forEach(([, d]) => { limit = Math.min(limit, d + 16); }));
+            while (heap.length && heap[0][0] <= limit) {
+                const [d, key] = heapPop(heap);
+                if (d > dist.get(key)) continue;
+                const id = stateNode(key), line = key.slice(id.length + 1);
+                if (settled.has(id)) settled.get(id).push([key, d]); else settled.set(id, [[key, d]]);
+                if (targets.includes(id)) limit = Math.min(limit, d + 16);
+                for (const e of graph.nodes.get(id).edges) {
+                    if (avoid.has(e.to)) continue;
+                    const nd = d + stopCost(e, local) + (line && !e.transfer && line !== e.segId ? LINE_CHANGE : 0);
+                    const next = `${e.to}\n${e.transfer ? '' : e.segId}`;
+                    if (nd < (dist.get(next) ?? Infinity)) {
+                        dist.set(next, nd); prev.set(next, key); heapPush(heap, [nd, next]);
+                    }
+                }
+            }
+            const found = new Map(targets.flatMap(id => settled.get(id) || []).filter(([, d]) => d <= limit));
+            return found.size ? found : null;
+        };
+        return { prev, reach };
+    }
+    const startState = (ids) => new Map(ids.map(id => [`${id}\n`, 0]));
+    const cheapest = (costs) => [...costs].reduce((a, b) => (b[1] < a[1] ? b : a));
+    const traceBack = (prev, key) => {
+        const keys = [key];
+        while (prev.has(key)) keys.push(key = prev.get(key));
+        return keys.reverse();
+    };
+
+    // 目前的路徑就此定案，之後從終點接下去；只有起點一站時，從它的哪個轉乘鄰站出發都可以
+    function startVias() {
         const last = path[path.length - 1];
-        if (id === last || (net && sameSpot(id, last))) return false;
+        const nodes = path.length === 1 && net ? spotOf(last) : [last];
+        const railHop = (a, b) => graph.nodes.get(a).edges.some(e => e.to === b && graph.railSegs.has(e.segId));
+        base = path.slice();
+        searches = new Map();
+        vias = [{ nodes,
+            local: path.length > 1 && !path.some((id, n) => n && railHop(path[n - 1], id)) }];
+    }
+
+    // 滑過的車站。kind：只有在來線 'local'、只有新幹線 'rail' 的站，看得出使用者要走哪種。
+    // at：指標最靠近該站時的位置（世界座標）
+    function addVia(id, at) {
+        const isRail = (e) => graph.railSegs.has(e.segId);
+        const edges = spotOf(id).flatMap(x => graph.nodes.get(x).edges.filter(e => !e.transfer));
+        vias.push({
+            id, at, nodes: net ? spotOf(id) : [id],
+            kind: !edges.some(isRail) ? 'local' : edges.every(isRail) ? 'rail' : null,
+        });
+    }
+
+    // 依序經過 stops（vias 的一部分）的路線。每站保留停在各轉乘鄰站的成本，後面的站才能回頭改變前面走哪條線
+    // （東京→品川先接新幹線，再滑到川崎就整段改走在來線）
+    function routeThrough(stops) {
+        let costs = startState(stops[0].nodes), local = stops[0].local, key = '';
+        let passed = new Set(base.slice(0, -1));       // 已走過的站，不走回頭路
+        const prevs = [];
+        for (let i = 1; i < stops.length; i++) {
+            const v = stops[i];
+            // 終點只有在來線不代表全程要走在來線（東京→大阪）；成為中間站才算指定
+            const useLocal = local || (i < stops.length - 1 && v.kind === 'local');
+            const from = costs;
+            const reach = (avoid, name) => {
+                if (!searches.has(name)) searches.set(name, stopSearch(from, avoid, useLocal));
+                const search = searches.get(name), found = search.reach(v.nodes);
+                if (found) prevs.push(search.prev);
+                return found;
+            };
+            costs = reach(passed, `${key}|${useLocal}`) || reach(new Set(), `${key}|${useLocal}|back`);
+            if (!costs) return null;
+            local = v.kind ? v.kind === 'local' : local;
+            key += `|${v.id}`;
+            if (i < stops.length - 1) {
+                passed = new Set(base.slice(0, -1).concat(unwind(prevs, costs)));
+                v.nodes.forEach(id => passed.delete(id));
+            }
+        }
+        const route = [];
+        base.slice(0, -1).concat(unwind(prevs, costs)).forEach(id => {   // 萬一重複經過同一站，去掉中間繞的那圈
+            const at = route.indexOf(id);
+            if (at >= 0) route.length = at;
+            route.push(id);
+        });
+        return route;
+    }
+
+    function unwind(prevs, costs) {
+        let keys = [cheapest(costs)[0]];
+        for (let i = prevs.length - 1; i >= 0; i--) keys = traceBack(prevs[i], keys[0]).concat(keys.slice(1));
+        return keys.map(stateNode).filter((id, n, all) => id !== all[n - 1]);
+    }
+
+    // 點到路線（世界座標）的距離，單位為畫面上的 px
+    function distanceTo(p, line) {
+        let best = Infinity;
+        for (let i = 1; i < line.length; i++) {
+            const a = line[i - 1], b = line[i], dx = b.x - a.x, dy = b.y - a.y;
+            const t = Math.min(Math.max(((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1), 0), 1);
+            best = Math.min(best, Math.hypot(a.x + dx * t - p.x, a.y + dy * t - p.y));
+        }
+        return best * view.k;
+    }
+
+    // 先找起點到終點最好的路線；滑過的站若指標其實離這條路線更近（並行的線擦到而已）就不算數，
+    // 否則把離得最遠的那站定為必經、重找，直到沒有滑過的站被漏掉
+    const VIA_APART = 8;   // px，車站與路線在畫面上靠得比這更近就分不出要走哪條
+    function routeVias() {
+        let stops = [vias[0], vias[vias.length - 1]], found = false;
+        for (let n = 0; n < 40; n++) {
+            const route = routeThrough(stops);
+            if (!route) break;
+            found = true;
+            path = route;
+            const line = route.map(id => graph.nodes.get(id)).filter(m => m.x !== null)
+                .flatMap((m, i, all) => (i ? [...(bendsBetween(all[i - 1].id, m.id) || []), m] : [m]));
+            let missed = null, far = 0;
+            vias.forEach(v => {
+                const m = v.at && graph.nodes.get(v.id);
+                if (!m || m.x === null || stops.includes(v) || distanceTo(m, line) <= VIA_APART) return;
+                const off = distanceTo(v.at, line);
+                if (off > far && off > Math.hypot(m.x - v.at.x, m.y - v.at.y) * view.k) { missed = v; far = off; }
+            });
+            if (!missed) break;
+            // 指定走在來線只回溯到前一個滑過的新幹線站：新大阪→東京→小山→仙台，東京以前不受小山影響
+            const anchor = missed.kind !== 'local' ? null : vias.slice(1, vias.indexOf(missed)).reverse()
+                .find(v => v.kind !== 'local' && v.nodes.some(id => route.includes(id)));
+            stops = vias.filter(v => stops.includes(v) || v === missed || v === anchor);
+        }
+        return found;
+    }
+
+    // 拖曳經過車站 id 時更新路徑；回傳路徑是否有變。pos = 指標在畫面上的位置，省略時視為正好在車站上
+    function extendTo(id, pos = null) {
+        const last = path[path.length - 1], node = graph.nodes.get(id);
+        const at = pos ? { x: (pos.x - view.tx) / view.k, y: (pos.y - view.ty) / view.k } : { x: node.x, y: node.y };
+        if (id === last || (net && sameSpot(id, last))) {
+            const v = vias[vias.length - 1], off = (p) => Math.hypot(p.x - node.x, p.y - node.y);
+            if (v.at && off(at) < off(v.at)) v.at = at;
+            return false;
+        }
 
         if (isClosed()) {
             // 已成環：只有退回成環前那一站才解開，其餘忽略，避免手一滑把整圈收掉
             if (id !== path[path.length - 2]) return false;
             path.pop();
+            startVias();
             return true;
         }
 
-        if (id === path[0] && path.length >= 3) {
+        const spot = net ? spotOf(id) : [id];
+        if (spot.includes(path[0]) && path.length >= 3) {
             // 繞回起點：不走回頭路的接回距離比已走的短很多，才當成畫了一圈；否則視為拖回起點
-            const back = shortestPath(last, id, new Set(path));
+            const back = shortestPath(last, path[0], new Set(path));
             if (back && back.km < pathKm() * 0.5) {
                 path.push(...back.ids.slice(1));
                 return true;
             }
         }
 
-        // 一般情況：走最短路徑接過去；若這條路往回經過已選的車站，就先收回到那一站再接
-        // （拖回頭 = 收回；在竹南後改往海線拖 = 收回到竹南再走海線）
-        const route = shortestPath(last, id);
-        if (!route) return false;
-        // 頭尾的轉乘沒有意義（最後停在哪一家的站都一樣），去掉
-        const trimTail = (ids) => { while (net && ids.length > 1 && isTransferHop(ids[ids.length - 2], ids[ids.length - 1])) ids.pop(); };
-        trimTail(route.ids);
-        let m = route.ids.length - 1;
-        while (m > 0 && !path.includes(route.ids[m])) m--;
-        const keep = m > 0 ? path.indexOf(route.ids[m]) + 1 : path.length;
-        path = path.slice(0, keep).concat(route.ids.slice(m + 1));
-        trimTail(path);
-        while (net && path.length > 1 && isTransferHop(path[0], path[1])) path.shift();
-        return true;
+        // 滑到已選或滑過的車站 = 收回到那一站。其餘往前接；只有往回走近很多時才先收回到分岔的那一站
+        // （在竹南後改往海線拖 = 收回到竹南再走海線）
+        const old = path, oldBase = base, oldVias = vias;
+        const again = vias.findIndex((v, i) => i && v.nodes.some(x => spot.includes(x)));
+        let keep = path.findIndex(x => spot.includes(x));
+        const rewind = keep >= 0;
+        if (again > 0) {
+            vias = vias.slice(0, again);
+        } else {
+            if (!rewind) {
+                keep = path.length - 1;
+                const from = startState([last]);
+                const free = stopSearch(from, new Set(), false), ends = free.reach(spot);
+                if (!ends) return false;
+                const [end, cost] = cheapest(ends);
+                const joint = traceBack(free.prev, end).map(stateNode).slice(1).reverse().find(x => path.includes(x));
+                if (joint !== undefined) {
+                    const ahead = stopSearch(from, new Set(path), false).reach(spot);
+                    if (!ahead || cheapest(ahead)[1] > cost * 2) keep = path.indexOf(joint);
+                }
+            }
+            if (keep < base.length - 1 || (rewind && keep === base.length - 1)) {
+                path = path.slice(0, keep + 1);
+                startVias();
+                if (rewind) return true;
+            } else {
+                const drop = vias.findIndex((v, i) => {
+                    const n = path.findIndex(x => v.nodes.includes(x));
+                    return i && (rewind ? n >= keep : n > keep);
+                });
+                if (drop > 0) vias = vias.slice(0, drop);
+                else vias = vias.slice();
+            }
+        }
+        addVia(id, at);
+        if (routeVias()) return true;
+        path = old; base = oldBase; vias = oldVias;
+        return false;
+    }
+
+    // 起訖之間的其他走法（山線／海線、JR／阪急／京阪、在來線／新幹線），供使用者直接挑。
+    // 走過的區間逐次加成本再找一次，就會依序換到別條路；第一個固定是目前的路徑。
+    // 停靠站完全相同的並行路線（山手線與京浜東北線）不必分：運行圖依車站畫，兩線的車都會出現
+    const MAX_OPTIONS = 5;
+    function findOptions() {
+        options = [];
+        if (path.length < 2 || isClosed() || pickCallback) return;
+        const from = path[0], to = path[path.length - 1];
+        const hopKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+        const used = new Map();
+        const routes = [];
+        // 沿途路線 → 里程。同一條線分段收錄的（東海道本線(熱海-豊橋)）合併；只叫「本線」的加上公司名
+        const segById = new Map(graph.topology.segments.map(s => [s.id, s]));
+        const lineName = (seg) => {
+            const name = seg.name.replace(/[(（][^()（）]*[)）]$/, '');
+            return name === '本線' && seg.member ? `${seg.member.name}本線` : name;
+        };
+        const linesOf = (ids) => {
+            const lines = new Map();
+            const slices = pathToSlices(ids);
+            slices.forEach(sl => {
+                const seg = segById.get(sl.id), name = lineName(seg);
+                const km = Math.abs(seg.stations[sl.to].km - seg.stations[sl.from].km);
+                lines.set(name, (lines.get(name) || 0) + km);
+            });
+            return { lines, legs: slices.length };
+        };
+        const add = (ids) => {
+            trimTail(ids);
+            trimHead(ids);
+            const hops = new Set();
+            ids.slice(1).forEach((id, n) => {
+                const key = hopKey(ids[n], id);
+                hops.add(key);
+                used.set(key, (used.get(key) || 0) + 1);
+            });
+            if (ids.length > 1) routes.push({ ids, hops, km: pathKm(ids), ...linesOf(ids) });
+        };
+        const search = (cost) => { const p = shortestPath(from, to, null, cost); if (p) add(p.ids); };
+
+        add(path.slice());
+        search((e) => stopCost(e, false));
+        if (net) search((e) => kmCost(e, 0.5));
+        search((e) => kmCost(e));
+        for (let n = 0; n < 8; n++) search((e, id) => kmCost(e) * 1.5 ** (used.get(hopKey(id, e.to)) || 0));
+
+        // 太繞的、換太多條線的、與前面的走法只差一小段的不列
+        const limit = Math.min(...routes.map(o => o.km)) * 1.8;
+        const maxLines = Math.min(...routes.map(o => o.lines.size)) + 5;
+        const ownKm = (a, b) => a.ids.slice(1).reduce((s, id, n) =>
+            s + (b.hops.has(hopKey(a.ids[n], id)) || (net && isTransferHop(a.ids[n], id)) ? 0 : hopKm(a.ids[n], id)), 0);
+        const kept = [];
+        routes.forEach((o, n) => {
+            if (kept.length >= MAX_OPTIONS || (n && (o.km > limit || o.lines.size > maxLines))) return;
+            // 粗略拖曳容易擦到別條線的車站（新富士），混進一小段新幹線：換線較少的走法即使很像也要列出來
+            if (kept.every(k => ownKm(o, k) >= o.km * 0.2 || (k === routes[0] && o.legs < k.legs))) kept.push(o);
+        });
+        if (kept.length < 2) return;
+
+        // 標籤：只寫各走法不同的部分，取里程最長的兩條路線
+        const weights = (net ? net.weights : window.globalStationWeights) || {};
+        options = kept.map(o => {
+            const names = [...o.lines.keys()];
+            const own = names.filter(name => !kept.every(k => k.lines.has(name)));
+            const top = [...own].sort((a, b) => o.lines.get(b) - o.lines.get(a)).slice(0, 2);
+            const ends = [from, to].map(nodeName);
+            const via = o.ids.filter(id => !ends.includes(nodeName(id)) && !kept.some(k => k !== o && k.ids.includes(id)))
+                .reduce((a, b) => (a === null || (weights[b] || 0) > (weights[a] || 0) ? b : a), null);
+            return { ids: o.ids, km: o.km, title: names.join('、'), via,
+                label: own.filter(name => top.includes(name)).join('・') };
+        });
+        // 路線名分不出來時（同一條線的不同支線）改用只有這個走法才經過的車站
+        const count = (label) => options.filter(o => o.label === label).length;
+        const vague = options.filter(o => !o.label || count(o.label) > 1);
+        vague.forEach(o => { if (o.via !== null) o.label = `${o.label ? o.label + ' ' : ''}經 ${nodeName(o.via)}`; });
+        options.forEach(o => { o.label = o.label || o.title; });
     }
 
     // 車站序列 → view preset 的 lines 切片 [{id, from, to}]
-    function pathToSlices() {
+    function pathToSlices(ids = path) {
         // 同一段鐵軌可能屬於多條路段（如山手線與東北本線），以 DP 挑出切片數最少的組合
         const continues = (p, e) => p.segId === e.segId && p.j === e.i && (p.j - p.i) === (e.j - e.i);
         let layer = null;
-        for (let n = 1; n < path.length; n++) {
-            const cands = graph.nodes.get(path[n - 1]).edges.filter(e => e.to === path[n]);
+        for (let n = 1; n < ids.length; n++) {
+            const cands = graph.nodes.get(ids[n - 1]).edges.filter(e => e.to === ids[n]);
             layer = cands.map(e => {
                 if (!layer) return { e, cost: 1, prev: null };
                 let best = null, bestCost = Infinity;
@@ -6636,11 +6909,11 @@ const NetworkMap = (() => {
         for (let cur = layer.reduce((a, b) => (b.cost < a.cost ? b : a)); cur; cur = cur.prev) hops.unshift(cur.e);
 
         const lines = [];
-        const gap = Math.max(pathKm() * 0.04, 0.5);
+        const gap = Math.max(pathKm(ids) * 0.04, 0.5);
         let renamed = false;            // 剛換到站名不同的車站：兩段之間留空白，兩個站名才都印得出來
         hops.forEach((e, n) => {
             if (e.transfer) {           // 轉乘：前後各自成一個切片
-                renamed = renamed || nodeName(path[n]) !== nodeName(path[n + 1]);
+                renamed = renamed || nodeName(ids[n]) !== nodeName(ids[n + 1]);
                 return;
             }
             const last = lines[lines.length - 1];
@@ -6823,6 +7096,7 @@ const NetworkMap = (() => {
             visible.push({ n, sx, sy, dot: !net || n.hop * view.k >= 7 });
         });
         const ends = path.length ? [path[0], path[path.length - 1]] : [];
+        if (focus) ends.push(focus);
 
         // 4. 站名：起訖、滑鼠、路徑上的站、轉乘站、停靠次數多的站依序搶位置，撞到就不印
         const weights = (net ? net.weights : window.globalStationWeights) || {};
@@ -6927,19 +7201,22 @@ const NetworkMap = (() => {
         });
     }
 
+    const sub = (text) => {
+        const e = document.createElement('span');
+        e.className = 'sub';
+        e.textContent = text;
+        return e;
+    };
+
     function updateSummary() {
         summaryEl.replaceChildren();
-        if (browsing()) return updateNetworkSummary();
+        // 畫線途中不動版面：按鈕列出現會改變地圖高度，車站就從指標底下移開了
+        if (gesture !== 'draw') modal.classList.toggle('browse', browsing() && (!!focus || !path.length));
+        if (focus) return updateNetworkSummary();
         applyBtn.disabled = path.length < 2 || (!!pickCallback && isClosed());
         transferBtn.disabled = path.length < 2 || isClosed();
-        const sub = (text) => {
-            const s = document.createElement('span');
-            s.className = 'sub';
-            s.textContent = text;
-            return s;
-        };
         if (!path.length) {
-            summaryEl.append(sub('尚未選擇路徑'));
+            summaryEl.append(sub(browsing() ? '點車站看經過的路線，或從車站拖曳選線' : '尚未選擇路徑'));
             return;
         }
         if (path.length === 1) {
@@ -6958,6 +7235,25 @@ const NetworkMap = (() => {
         const stationCount = isClosed() ? path.length - 1 : path.length;
         summaryEl.append(title, document.createElement('br'),
             sub(`${pathKm().toFixed(1)} km · ${stationCount} 站 · 經 ${segNames.join('、')}`));
+        if (options.length > 1) {
+            const row = document.createElement('div');
+            row.className = 'network-lines';
+            row.append(sub('走法'));
+            options.forEach(o => {
+                const btn = document.createElement('button');
+                btn.className = 'pill-btn';
+                btn.classList.toggle('active', o.ids.length === path.length && o.ids.every((id, n) => id === path[n]));
+                btn.textContent = `${o.label}　${Math.round(o.km)} km`;
+                btn.title = o.title;
+                btn.addEventListener('click', () => {
+                    path = o.ids.slice();
+                    updateSummary();
+                    requestDraw();
+                });
+                row.append(btn);
+            });
+            summaryEl.append(row);
+        }
     }
 
     // ---------- 互動 ----------
@@ -6972,16 +7268,65 @@ const NetworkMap = (() => {
             const end = [path[path.length - 1], path[0]].find(x => sameSpot(id, x));
             if (end) id = end;
         }
-        const last = path[path.length - 1];
         if (path.length === 1 && id !== path[0]) {
+            startVias();
             extendTo(id);            // 先點起點、再點終點
-        } else if (id === last) {
-            // 從終點接著拖（環狀時只能拖回上一站解開）
-        } else if (id === path[0]) {
-            path.reverse();          // 從起點接著拖：反轉後起點變終點
-        } else {
-            path = [id];             // 從別的車站開始新的路徑
+            return;
         }
+        // 按到終點就從終點接著拖（環狀時只能拖回上一站解開）
+        if (id !== path[path.length - 1]) {
+            if (id === path[0]) path.reverse();      // 從起點接著拖：反轉後起點變終點
+            else path = [id];                        // 從別的車站開始新的路徑
+        }
+        startVias();
+    }
+
+    const TAP_SLOP = 6;   // px，手指微晃不算拖曳
+
+    // 按在車站上開始移動：畫線。全國路網圖車站密，離圓點有點距離就當成要平移地圖
+    function startDrag(e) {
+        const n = graph.nodes.get(pressHit), [sx, sy] = toScreen(n);
+        const isEnd = path.length > 1 && [path[0], path[path.length - 1]].some(id => sameSpot(id, pressHit));
+        if (net && !isEnd && Math.hypot(sx - tapStart.x, sy - tapStart.y) > (e.pointerType === 'touch' ? 14 : 9)) {
+            gesture = 'pan';
+            hovered = null;
+            mapCanvas.style.cursor = 'grabbing';
+        } else {
+            gesture = 'draw';
+            footerEl.style.minHeight = `${footerEl.offsetHeight}px`;
+            focus = null;
+            options = [];
+            beginDrawAt(pressHit);
+            updateSummary();
+        }
+        tapStart = null;
+    }
+
+    function finishDraw() {
+        gesture = null;
+        footerEl.style.minHeight = '';
+        if (browsing() && path.length === 1) path = [];   // 拖回起點 = 取消
+        findOptions();
+        updateSummary();
+    }
+
+    function tapStation(id) {
+        if (browsing() && (path.length !== 1 || path[0] === id)) {
+            focus = id;
+            if (path.length === 1) path = [];
+        } else {
+            focus = null;
+            beginDrawAt(id);         // 先點起點、再點終點
+            findOptions();
+        }
+        updateSummary();
+    }
+
+    function tapBlank() {
+        if (!browsing()) return;
+        if (focus) focus = null;
+        else if (path.length === 1) path = [];
+        updateSummary();
     }
 
     mapCanvas.addEventListener('pointerdown', (e) => {
@@ -6992,22 +7337,18 @@ const NetworkMap = (() => {
         if (pointers.size === 2) {
             const [a, b] = [...pointers.values()];
             tapStart = null;
+            if (gesture === 'draw') finishDraw();
             gesture = 'pinch';
             pinchPrev = { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
             return;
         }
         if (pointers.size > 2) return;
-        const hit = browsing() ? null : hitTestPress(pos.x, pos.y, e.pointerType);
-        tapStart = browsing() ? pos : null;    // 瀏覽全國路網圖：拖曳一律平移，點一下才是選站
-        if (hit) {
-            gesture = 'draw';
-            beginDrawAt(hit);
-            hovered = hit;
-            updateSummary();
-        } else {
-            gesture = 'pan';
-            mapCanvas.style.cursor = 'grabbing';
-        }
+        // 按在車站上先不決定：放開 = 點選，移動 = 畫線
+        pressHit = hitTestPress(pos.x, pos.y, e.pointerType);
+        tapStart = pos;
+        gesture = pressHit ? 'press' : 'pan';
+        if (pressHit) hovered = pressHit;
+        else mapCanvas.style.cursor = 'grabbing';
         lastPos = pos;
         requestDraw();
     });
@@ -7017,6 +7358,12 @@ const NetworkMap = (() => {
         const pos = localPos(e);
         if (pointers.has(e.pointerId)) pointers.set(e.pointerId, pos);
 
+        if (tapStart && (gesture === 'press' || gesture === 'pan')) {
+            if (Math.hypot(pos.x - tapStart.x, pos.y - tapStart.y) < TAP_SLOP) return;
+            if (gesture === 'press') startDrag(e);
+            tapStart = null;
+        }
+
         if (gesture === 'pinch' && pointers.size === 2) {
             const [a, b] = [...pointers.values()];
             const cur = { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
@@ -7025,10 +7372,6 @@ const NetworkMap = (() => {
             if (pinchPrev.d > 0) zoomAt(cur.x, cur.y, cur.d / pinchPrev.d);
             pinchPrev = cur;
         } else if (gesture === 'pan' && lastPos) {
-            if (tapStart) {
-                if (Math.hypot(pos.x - tapStart.x, pos.y - tapStart.y) < 6) return;   // 手指微晃不算拖曳
-                tapStart = null;
-            }
             view.tx += pos.x - lastPos.x;
             view.ty += pos.y - lastPos.y;
         } else if (gesture === 'draw') {
@@ -7066,7 +7409,7 @@ const NetworkMap = (() => {
         const hit = hitTest(x, y, drawPointerType);
         if (!hit) return;
         hovered = hit;
-        if (extendTo(hit)) updateSummary();
+        if (extendTo(hit, { x, y })) updateSummary();
     }
 
     function edgeScrollTick() {
@@ -7096,10 +7439,10 @@ const NetworkMap = (() => {
             gesture = 'pan';
             lastPos = [...pointers.values()][0];
         } else if (pointers.size === 0) {
-            if (tapStart && e.type === 'pointerup') {
-                const hit = hitTest(tapStart.x, tapStart.y, e.pointerType);
-                path = hit ? [hit] : [];
-                updateSummary();
+            if (gesture === 'draw') finishDraw();
+            else if (tapStart && e.type === 'pointerup') {
+                if (gesture === 'press') tapStation(pressHit);
+                else tapBlank();
             }
             tapStart = null;
             gesture = null;
@@ -7136,6 +7479,7 @@ const NetworkMap = (() => {
         modal.style.display = 'flex';
         resizeCanvas();
         if (!view) fitView();
+        findOptions();
         updateSummary();
         draw();
     }
@@ -7146,6 +7490,9 @@ const NetworkMap = (() => {
         gesture = null;
         hovered = null;
         tapStart = null;
+        focus = null;
+        options = [];
+        footerEl.style.minHeight = '';
         const done = pickCallback;
         if (net || saved) leaveNetwork();
         if (done) {
@@ -7171,7 +7518,7 @@ const NetworkMap = (() => {
     }
 
     function apply() {
-        if (browsing() || path.length < 2) return;
+        if (focus || path.length < 2) return;
         const closed = isClosed();
         if (pickCallback) {
             if (!closed) close([String(path[0]), String(path[path.length - 1])]);
@@ -7273,47 +7620,13 @@ const NetworkMap = (() => {
         }
         geo = net.coords;
         if (net.state) ({ graph, view, fitK, path } = net.state);   // 再次開啟時停在上次看的地方
-        if (onPick) { tool = 'draw'; path = []; }
-        syncTool();
+        if (onPick) path = [];
+        hintEl.textContent = (onPick ? PICK_HINT : NET_HINT) + (net.failed.length ? `（未能載入：${net.failed.join('、')}）` : '');
         open();
     }
 
-    const TOOL_HINT = {
-        browse: '拖曳移動、滾輪或雙指縮放，放大會顯示更多車站；點車站可看經過的路線',
-        draw: '從車站按住拖曳畫出路徑，也可以先點起點、再點終點；可以跨公司。拖曳空白處移動地圖，想走別條路就放大後沿著那條線拖',
-    };
-
+    const NET_HINT = '點車站看經過的路線；從車站按住拖曳選線，可以跨公司。拖曳空白處或雙指移動地圖，滾輪或雙指縮放，放大會顯示更多車站';
     const PICK_HINT = '先點起站、再點迄站；路線由轉乘查詢決定，不必畫出路徑';
-
-    function syncTool() {
-        modal.classList.toggle('browse', tool === 'browse');
-        toolBtns.forEach(b => b.classList.toggle('active', b.dataset.tool === tool));
-        preferBtns.forEach(b => b.classList.toggle('active', b.dataset.prefer === prefer));
-        hintEl.textContent = (pickCallback ? PICK_HINT : TOOL_HINT[tool]) + (net.failed.length ? `（未能載入：${net.failed.join('、')}）` : '');
-    }
-
-    function setTool(newTool) {
-        if (!net || newTool === tool) return;
-        tool = newTool;
-        path = tool === 'draw' && path.length === 1 ? path : [];   // 瀏覽時點選的站直接當起點
-        syncTool();
-        updateSummary();
-        requestDraw();
-    }
-
-    function setPrefer(value) {
-        if (!net || value === prefer) return;
-        prefer = value;
-        // 只指定過起訖（沒有中途自己拖出來的路）時無從分辨，一律依新的偏好重找整條路
-        if (path.length > 1 && !isClosed()) {
-            const end = path[path.length - 1];
-            path = [path[0]];
-            extendTo(end);
-        }
-        syncTool();
-        updateSummary();
-        requestDraw();
-    }
 
     // 選好的路徑 → 運行圖。只經過一家公司就開那家的系統；跨公司則臨時組合成一個系統（settings.compose）
     async function applyNetworkPath() {
@@ -7429,25 +7742,30 @@ const NetworkMap = (() => {
 
     // 點選的車站（含可轉乘的鄰站）：依公司列出路線，點路線開啟該系統的運行圖
     function updateNetworkSummary() {
-        const sub = (text) => {
-            const e = document.createElement('span');
-            e.className = 'sub';
-            e.textContent = text;
-            return e;
-        };
-        if (!path.length) return summaryEl.append(sub('尚未選擇車站'));
-        const group = [path[0]];
+        const group = [focus];
         for (let i = 0; i < group.length; i++)
             graph.nodes.get(group[i]).edges.forEach(e => { if (e.transfer && !group.includes(e.to)) group.push(e.to); });
         const title = document.createElement('b');
-        title.textContent = nodeName(path[0]);
-        summaryEl.append(title);
+        title.textContent = nodeName(focus);
+        const head = document.createElement('div');
+        head.className = 'network-lines';
+        const action = (text, onClick) => {
+            const btn = document.createElement('button');
+            btn.className = 'pill-btn';
+            btn.textContent = text;
+            btn.addEventListener('click', () => { onClick(); focus = null; updateSummary(); requestDraw(); });
+            head.append(btn);
+        };
+        head.append(title);
+        action('從這站出發', () => { path = [focus]; options = []; });   // 接著點終點：距離遠時不必一路拖過去
+        if (path.length > 1) action('回到已選路徑', () => {});
+        summaryEl.append(head);
         group.forEach(id => {
             const lines = net.at.get(id);
             const member = lines[0].seg.member;
             const row = document.createElement('div');
             row.className = 'network-lines';
-            const label = sub(member.name + (nodeName(id) !== nodeName(path[0]) ? `（${nodeName(id)}）` : ''));
+            const label = sub(member.name + (nodeName(id) !== nodeName(focus) ? `（${nodeName(id)}）` : ''));
             const dot = document.createElement('i');
             dot.style.background = member.color ? member.color[isDarkMode ? 0 : 1] : 'var(--panel-text-main)';
             label.prepend(dot);
@@ -7481,11 +7799,9 @@ const NetworkMap = (() => {
         TransferUI.openNation(netCountry, ...ends);
     });
     openBtn.addEventListener('click', () => (geo || !netCountry ? open() : openNetwork(netCountry)));
-    toolBtns.forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
-    preferBtns.forEach(b => b.addEventListener('click', () => setPrefer(b.dataset.prefer)));
     applyBtn.addEventListener('click', apply);
     modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
-    clearBtn.addEventListener('click', () => { path = []; updateSummary(); requestDraw(); });
+    clearBtn.addEventListener('click', () => { path = []; options = []; updateSummary(); requestDraw(); });
     modal.querySelector('.info-modal-close').addEventListener('click', () => close());
     modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
     window.addEventListener('keydown', (e) => {

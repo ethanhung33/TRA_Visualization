@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <link id="flatpickr-theme" rel="stylesheet" type="text/css" href="https://npmcdn.com/flatpickr/dist/themes/dark.css">
     <link rel="preload" href="fonts/GlowSans-subset.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css?v=12">
+    <link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 
@@ -117,7 +117,8 @@
                 <ul>
                     <li>從首頁「日本」下方進入，一次看全國各公司的路線；放大會顯示更多車站</li>
                     <li><b>點車站</b>：列出該站與可轉乘鄰站的所有路線，點路線名稱就會開啟那條線的運行圖</li>
-                    <li><b>選線</b>：切到「選線」後拖曳畫出路徑，或先點起點再點終點，可以跨公司；按「顯示運行圖」會把沿線各公司的列車畫在同一張圖，跨公司直通車會接成同一班。自動找路可選在來線或新幹線優先，想走別條路就放大後沿著那條線拖</li>
+                    <li><b>選線</b>：從車站按住拖曳畫出路徑，或點車站後按「從這站出發」再點終點，可以跨公司；按「顯示運行圖」會把沿線各公司的列車畫在同一張圖，跨公司直通車會接成同一班</li>
+                    <li><b>走法</b>：起訖之間有多條路時，下方會列出幾種走法（在來線、新幹線、其他公司），點一下就換；預設走經過車站最少的路，想走站多的線就滑過它的中間站；兩條線在畫面上貼在一起時分不出來，請放大再拖，或直接選走法</li>
                 </ul>
                 <h3>瀏覽運行圖</h3>
                 <ul>
@@ -138,7 +139,7 @@
                     <li><b>路線</b>：切換不同路段或視角</li>
                     <li><b>車種</b>：點按鈕顯示或隱藏該車種，也可以全選或全部不選</li>
                     <li><b>🚉 停站圖</b>：比較各車種在這條路線停哪些站，由當天時刻表統計；符號分全停、幾乎停（八成以上）、部分停、幾乎不停（不到兩成），沒有圓是通過</li>
-                    <li><b>🗺️ 從路網圖選線</b>：在路網圖上從車站按住拖曳畫出路徑（拖回頭可收回），或先點起點再點終點，按「顯示運行圖」就會畫出沿線的運行圖；拖曳空白處平移、滾輪或雙指縮放</li>
+                    <li><b>🗺️ 從路網圖選線</b>：在路網圖上從車站按住拖曳畫出路徑（拖回頭可收回），或先點起點再點終點；有多條路可走時在下方選走法，按「顯示運行圖」就會畫出沿線的運行圖；拖曳空白處平移、滾輪或雙指縮放</li>
                     <li><b>🔁 轉乘查詢</b>：選起訖站與時間，列出直達與轉乘方案（可在「更多條件」限制轉乘次數），可選擇優先顯示最早抵達（查抵達時間時為最晚出發）、轉乘少或時間短；點方案看各段車次，按「在運行圖顯示」會標出整段行程與轉乘等待，也可以再按「顯示其他列車」一起看。日本各系統的視窗上方可切換「這個系統／全日本」；全日本查詢也能從首頁或全日本路網圖的「查轉乘」進入，會跨公司找方案，當天到不了就接到隔天，需要載入沿途各公司的時刻表，第一次要等幾秒；未收錄的公司（如地下鐵）不會出現在方案裡</li>
                     <li>🏠 回系統選單、🌞 切換深淺色主題</li>
                     <li><b>手機</b>：點一下側欄按鈕或下方面板標題可開關；上下拖曳則可自由調整伸出的高度</li>
@@ -173,14 +174,8 @@
                     <div class="network-map-mode" role="group" aria-label="路網圖樣式">
                         <button data-mode="schematic">示意圖</button><button data-mode="geo">地理</button>
                     </div>
-                    <div class="network-map-mode network-only" role="group" aria-label="操作模式">
-                        <button data-tool="browse">瀏覽</button><button data-tool="draw">選線</button>
-                    </div>
-                    <div class="network-map-mode network-only draw-only" role="group" aria-label="找路偏好">
-                        <button data-prefer="local">在來線優先</button><button data-prefer="rail">新幹線優先</button>
-                    </div>
                 </div>
-                <div class="network-map-hint">從車站按住拖曳畫出路徑，拖回頭可收回、拖到邊緣地圖會跟著移動；按住路徑兩端可接著延伸；也可以先點起點、再點終點</div>
+                <div class="network-map-hint">從車站按住拖曳畫出路徑，拖回頭可收回、拖到邊緣地圖會跟著移動；按住路徑兩端可接著延伸；也可以先點起點、再點終點；有多條路可走時在下方選走法</div>
                 <button class="info-modal-close" title="關閉">✕</button>
             </div>
             <div class="network-map-canvas-wrap">
@@ -190,7 +185,7 @@
                 <div id="network-map-summary"></div>
                 <div class="network-map-actions">
                     <button class="pill-btn" id="network-map-clear">清除</button>
-                    <button class="pill-btn network-only draw-only" id="network-map-transfer" disabled>🔁 查轉乘</button>
+                    <button class="pill-btn network-only" id="network-map-transfer" disabled>🔁 查轉乘</button>
                     <button class="pill-btn network-map-apply" id="network-map-apply" disabled>顯示運行圖</button>
                 </div>
             </div>
@@ -264,6 +259,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="core.js?v=20261226e1"></script>
-    <script src="main.js?v=20261226e1"></script>
+    <script src="main.js?v=20261226h1"></script>
 </body>
 </html>
