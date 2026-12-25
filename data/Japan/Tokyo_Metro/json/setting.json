@@ -1,0 +1,45 @@
+{
+  "system_id": "Tokyo_Metro",
+  "system_name": "東京メトロ",
+
+  "data_fetch_strategy": "WEEKEND_FILE",
+
+  "calendar_type": "WEEKDAY_BITMAP",
+
+  "holiday_calendar": "data/Japan/holidays_yearend.json",
+
+  "time_stretch_ratio": 0.2,
+
+  "show_train_id": true,
+
+  "timezone_offset": 9,
+
+  "map_transfers": [["TM_005", "TM_112"], ["TM_006", "TM_032"], ["TM_052", "TM_114"], ["TM_009", "TM_115"], ["TM_057", "TM_123"], ["TM_054", "TM_116"], ["TM_007", "TM_051"], ["TM_036", "TM_091"], ["TM_015", "TM_060"]],
+
+  "view_presets": {
+    "ginza": {"name": "銀座線 (渋谷-浅草)", "lines": ["ginza"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#FFAA33", "#FF9500"]},
+    "marunouchi": {"name": "丸ノ内線 (荻窪-池袋)", "lines": ["marunouchi"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#FF5C63", "#F62E36"]},
+    "marunouchi_branch": {"name": "丸ノ内線分岐線 (方南町-中野坂上-池袋)", "lines": ["marunouchi_branch", {"id": "marunouchi", "start": "中野坂上", "end": "池袋"}], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#FF5C63", "#F62E36"]},
+    "hibiya": {"name": "日比谷線 (中目黒-北千住)", "lines": ["hibiya"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#A9ADA9", "#8E928E"]},
+    "tozai": {"name": "東西線 (中野-西船橋)", "lines": ["tozai"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#2FB9DE", "#009BBF"]},
+    "chiyoda": {"name": "千代田線 (代々木上原-北綾瀬)", "lines": ["chiyoda"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#2FCB86", "#00A35A"]},
+    "yurakucho": {"name": "有楽町線 (和光市-新木場)", "lines": ["wako_kotake", "yurakucho"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#D9BE86", "#B08F4F"]},
+    "hanzomon": {"name": "半蔵門線 (渋谷-押上)", "lines": ["hanzomon"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#AC9BE0", "#7F68BE"]},
+    "namboku": {"name": "南北線 (目黒-赤羽岩淵)", "lines": ["namboku"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#22CDB6", "#009E8B"]},
+    "fukutoshin": {"name": "副都心線 (和光市-渋谷)", "lines": ["wako_kotake", "fukutoshin"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#C98A5C", "#9C5E31"]}
+  },
+
+  "train_color": {
+    "各駅停車": ["#B0B0B0", "#969696"],
+    "準急": ["#86D98A", "#2E7D32"],
+    "通勤準急": ["#86D98A", "#2E7D32"],
+    "快速": ["#5BD1C4", "#00796B"],
+    "通勤快速": ["#4FC3F7", "#0277BD"],
+    "急行": ["#FF9472", "#D84315"],
+    "通勤急行": ["#FFCA5F", "#EF6C00"],
+    "Fライナー": ["#FF6E9C", "#AD1457"],
+    "特急ロマンスカー": ["#FF7B7B", "#C62828"],
+    "THライナー": ["#B98EFF", "#6A1B9A"],
+    "S-TRAIN": ["#8FC9FF", "#1565C0"]
+  }
+}

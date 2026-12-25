@@ -1,0 +1,280 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+convert_timetable.py — 東京メトロ 各站時刻表 → 「車次為中心」格式
+
+1. 同一 (平日/休日, id) 的各站發車紀錄依時刻串成一段。
+2. 官網在 綾瀬、小竹向原、中野坂上 等處會換 id，但列車番号不變 → 以番号＋時刻接回同一班車。
+3. 各站時刻表沒有到達時刻：終點（或直通他社的邊界站）的到達時刻＝前一站發車＋該區間的行駛分鐘，
+   行駛分鐘由 arrivals.py 抽查實際列車取得（raw_arrivals.json）。中間站只有發車時刻，到達＝發車。
+4. 種別在途中改變的車（東西線快速過東陽町後顯示各駅停車、副都心線急行在有楽町線內各停）取優等種別。
+"""
+import json
+import re
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools"))
+from interpolate_passes import PassInterpolator   # noqa: E402
+
+try:
+    sys.stdout.reconfigure(encoding="utf-8")
+except Exception:
+    pass
+
+JSON_DIR = Path(__file__).parent.parent / "json"
+METRO, TOEI = 113, 121
+LOCAL = "各駅停車"
+MERGE_GAP = 15      # 同番号的兩段相隔幾分鐘以內視為同一班車
+
+# 直通他社的邊界站：(線, 方向) → 站名。有楽町線/副都心線往和光市方向另依行先判斷（西武在小竹向原分出）
+BORDER = {("C", "1"): "代々木上原", ("C", "0"): "綾瀬", ("T", "1"): "中野", ("T", "0"): "西船橋",
+          ("H", "0"): "北千住", ("Z", "0"): "押上", ("Z", "1"): "渋谷", ("N", "0"): "赤羽岩淵",
+          ("N", "1"): "目黒", ("F", "0"): "渋谷", ("Y", "0"): "渋谷", ("I", "0"): "白金高輪"}
+# 站號開頭 → 該線的 segment（依優先順序）
+SEGS = {"G": ["ginza"], "M": ["marunouchi", "marunouchi_branch"], "Mb": ["marunouchi_branch", "marunouchi"],
+        "H": ["hibiya"], "T": ["tozai"], "C": ["chiyoda"], "Y": ["wako_kotake", "yurakucho", "fukutoshin"],
+        "F": ["wako_kotake", "fukutoshin", "yurakucho"], "Z": ["hanzomon"], "N": ["namboku"], "I": ["namboku"]}
+
+
+def clean(name):
+    return re.sub(r"（.*?）|〈.*?〉", "", name).replace("麴", "麹")
+
+
+def letter(code):
+    return re.sub(r"\d", "", code)
+
+
+def family(code):
+    """会互相直通的線：列車番号只在同一組內唯一（銀座線與丸ノ内線會用到相同番号）。"""
+    return {"F": "Y", "I": "N"}.get(code[0], code[0])
+
+
+def digits(no):
+    m = re.match(r"[AB]?(\d+)", no)
+    return int(m[1]) if m else None
+
+
+class JRThrough:
+    """東西線直通 JR（中野⇄三鷹、西船橋⇄津田沼）的 JR 區間，取自本專案的 JR_East 班表。
+
+    JR 端番号的數字相同、英文字不同（B485S → 485Y），以數字＋邊界站時刻配對
+    （JR 上行用偶數，會比 Metro 少 1）。
+    千代田線⇄常磐緩行線不用補：JR_East 已記有 Metro 區間與綾瀬的直通標記，再補會讓組合系統配到錯的那一筆。
+    """
+    BORDERS = ("中野", "西船橋")
+
+    def __init__(self, schedule):
+        jr = JSON_DIR.parents[1] / "JR_East" / "json"
+        self.starts, self.ends = defaultdict(list), defaultdict(list)
+        if not jr.exists():
+            return
+        topo = json.loads((jr / "topology.json").read_text(encoding="utf-8"))
+        names = {s["id"]: s["name"] for g in topo["segments"] for s in g["stations"]}
+        for t in json.loads((jr / "timetable" / f"timetable_{schedule}.json").read_text(encoding="utf-8")):
+            if t.get("dates") or any(g.get("is_other") for g in t["segments"]):
+                continue
+            stops = []
+            for g in t["segments"]:
+                for i, s in enumerate(g["s"]):
+                    if g["v"][i] != 2 and (not stops or stops[-1][0] != names[s]):
+                        stops.append((names[s], g["t"][2 * i], g["t"][2 * i + 1]))
+            n = digits(t["no"])
+            if n is None or len(stops) < 2:
+                continue
+            if stops[0][0] in self.BORDERS:
+                self.starts[stops[0][0], n].append(stops)
+            if stops[-1][0] in self.BORDERS:
+                self.ends[stops[-1][0], n].append(stops)
+
+    @staticmethod
+    def segment(stops, border, border_id):
+        return {"id": "other_JR東日本", "s": [border_id if n == border else n for n, _, _ in stops],
+                "t": [x for _, a, d in stops for x in (a, d)],
+                "v": [0] + [1] * (len(stops) - 2) + [3],
+                "is_other": True, "system_name": "JR東日本", "system_path": "data/Japan/JR_East/"}
+
+    def after(self, no, border, arr):
+        n = digits(no)
+        return next((s for k in (n, n - 1) for s in self.starts[border, k] if 0 <= s[0][2] - arr <= 4), None)
+
+    def before(self, no, border, dep):
+        n = digits(no)
+        return next((s for k in (n, n - 1) for s in self.ends[border, k] if 0 <= dep - s[-1][1] <= 4), None)
+
+
+class Data:
+    def __init__(self):
+        self.topo = json.loads((JSON_DIR / "topology.json").read_text(encoding="utf-8"))
+        self.seg = {s["id"]: {st["name"]: st["id"] for st in s["stations"]} for s in self.topo["segments"]}
+        self.raw = json.loads((JSON_DIR / "raw_timetable.json").read_text(encoding="utf-8"))
+        self.seibu = {clean(o[5]) for r in self.raw if r["code"] == "F06"
+                      for b in r["boards"] if b["company"] not in (METRO, TOEI, 120, 123) for o in b["ops"]}
+
+    def fragments(self):
+        """→ {schedule: [{no, id, dir, stops:[(分, 站名, 站號, 種別, 列車名, 行先)]}]}"""
+        base = {}
+        for r in self.raw:
+            for b in r["boards"]:
+                for o in b["ops"]:
+                    base[b["schedule"]] = min(base.get(b["schedule"], "9"), o[2][:10])
+        frag = {}
+        for r in self.raw:
+            mita = r["code"][0] == "I"
+            for b in r["boards"]:
+                if b["company"] != (TOEI if mita else METRO) or (mita and b["dir"][0] != "0"):
+                    continue
+                for op in b["ops"]:
+                    t = int(op[2][11:13]) * 60 + int(op[2][14:16]) + (1440 if op[2][:10] > base[b["schedule"]] else 0)
+                    f = frag.setdefault((b["schedule"], op[0]), {"no": op[1], "id": op[0], "dir": b["dir"][0][-1], "origin": 0, "stops": {}})
+                    f["origin"] |= op[6]      # 本站始發（否則是他社直通進來的）
+                    # 和光市〜小竹向原 的車同時列在 Y、F 兩個站號，只留一筆
+                    f["stops"].setdefault((t, clean(r["name"])), (t, clean(r["name"]), r["code"], re.sub(r"\d+号$", "", op[3]) or LOCAL, op[4], clean(op[5])))
+        out = defaultdict(list)
+        for (sch, _), f in frag.items():
+            f["stops"] = sorted(f["stops"].values())
+            if f["stops"][0][2][0] == "I" and len(f["stops"]) == 1:
+                continue      # 白金高輪始發往三田線，沒有行駛 Metro 區間
+            out[sch].append(f)
+        return out
+
+    @staticmethod
+    def join(frags):
+        """同番号、時刻相接的段接成一班車。"""
+        by_no = defaultdict(list)
+        for f in frags:
+            by_no[family(f["stops"][0][2]), f["no"], f["dir"]].append(f)
+        trains, joined = [], 0
+        for group in by_no.values():
+            group.sort(key=lambda f: f["stops"][0][0])
+            cur = None
+            for f in group:
+                if cur and 0 <= f["stops"][0][0] - cur["stops"][-1][0] <= MERGE_GAP \
+                        and f["stops"][0][1] not in {s[1] for s in cur["stops"]}:
+                    cur["stops"] += f["stops"]
+                    cur["last_id"] = f["id"]
+                    joined += 1
+                else:
+                    cur = dict(f, stops=list(f["stops"]), last_id=f["id"])
+                    trains.append(cur)
+        return trains, joined
+
+    def end_station(self, tr):
+        """最後一筆發車之後還要到達的站；None＝無法判斷。"""
+        _, name, code, _, _, dest = tr["stops"][-1]
+        line, d = letter(code), tr["dir"]
+        names = {n for s in SEGS[line] for n in self.seg[s]}
+        if dest in names and dest not in {s[1] for s in tr["stops"]}:
+            return dest
+        if line in "FY" and d == "1":
+            end = "小竹向原" if dest in self.seibu else "和光市"
+        else:
+            end = BORDER.get((line, d))
+        return end
+
+    @staticmethod
+    def local_run(trains, runs, a, end):
+        """a 發車 → end 到達的一般行駛分鐘（其他有停靠的車的中位數）。邊界站不停車、抽查不到的特急用。"""
+        vals = []
+        for tr in trains:
+            at = {s[1]: s[0] for s in tr["stops"]}
+            _, last, _, kind, _, _ = tr["stops"][-1]
+            if a in at and end in at and at[end] > at[a]:
+                vals.append(at[end] - at[a])
+            elif a in at and f"{last}|{end}|{kind}" in runs:
+                vals.append(at[last] - at[a] + runs[f"{last}|{end}|{kind}"])
+        return sorted(vals)[len(vals) // 2] if vals else None
+
+    def seg_of(self, a, b, line):
+        for s in SEGS[line]:
+            if a in self.seg[s] and b in self.seg[s]:
+                return s
+        return None
+
+
+def main():
+    data = Data()
+    runs = json.loads((JSON_DIR / "raw_arrivals.json").read_text(encoding="utf-8"))
+    ip = PassInterpolator(data.topo)
+    out_dir = JSON_DIR / "timetable"
+    out_dir.mkdir(exist_ok=True)
+    problems = Counter()
+    for sch, frags in data.fragments().items():
+        trains, joined = data.join(frags)
+        jr = JRThrough(sch)
+        through = Counter()
+        result, types, guessed = [], Counter(), Counter()
+        for tr in trains:
+            stops = [(s[0], s[1], letter(s[2])) for s in tr["stops"]]
+            end = data.end_station(tr)
+            kinds = [s[3] for s in tr["stops"]]
+            typ = next((k for k in kinds if k != LOCAL), LOCAL)
+            if end is None:
+                problems["無法判斷終點", tr["stops"][-1][1], tr["stops"][-1][5]] += 1
+            elif end != stops[-1][1]:
+                run = runs.get(f"{stops[-1][1]}|{end}|{kinds[-1]}")
+                if run is None:
+                    run = data.local_run(trains, runs, stops[-1][1], end)
+                    if run is not None:
+                        guessed[stops[-1][1], end, typ, run] += 1
+                if run is None:
+                    problems["缺行駛分鐘", stops[-1][1], end, kinds[-1]] += 1
+                else:
+                    stops.append((stops[-1][0] + run, end, stops[-1][2]))
+            if len(stops) < 2:
+                problems["只有一站", stops[0][1]] += 1
+                continue
+            segments = []
+            for i, ((t1, a, line), (t2, b, _)) in enumerate(zip(stops, stops[1:])):
+                seg = data.seg_of(a, b, line) or data.seg_of(a, b, stops[i + 1][2])
+                if seg is None:     # 跨段（跳站通過 小竹向原 等）→ 交給 PassInterpolator 找路
+                    seg = next(s for s in SEGS[line] if a in data.seg[s])
+                    nxt = next(s for s in SEGS[line] if b in data.seg[s])
+                    if not segments or segments[-1]["id"] != seg:
+                        segments.append({"id": seg, "s": [data.seg[seg][a]], "t": [t1, t1], "v": [1]})
+                    segments.append({"id": nxt, "s": [data.seg[nxt][b]], "t": [t2, t2], "v": [1]})
+                    continue
+                if not segments or segments[-1]["id"] != seg or segments[-1]["s"][-1] != data.seg[seg][a]:
+                    segments.append({"id": seg, "s": [data.seg[seg][a]], "t": [t1, t1], "v": [1]})
+                segments[-1]["s"].append(data.seg[seg][b])
+                segments[-1]["t"] += [t2, t2]
+                segments[-1]["v"].append(1)
+            for g in segments:
+                g["v"][0], g["v"][-1] = 0, 3
+            train = {"no": tr["no"], "fam": family(tr["stops"][0][2]), "type": typ, "segments": segments}
+            ip.process_train(train)
+            if tr["stops"][0][2][0] == "T":
+                (t0, first, code, *_), (t9, last, _) = tr["stops"][0], stops[-1]
+                sid = data.seg["tozai"]
+                if last in jr.BORDERS and tr["stops"][-1][5] != last:      # 行先在 Metro 之外
+                    nxt = jr.after(tr["no"], last, t9)
+                    if nxt:
+                        train["segments"].append(jr.segment(nxt, last, sid[last]))
+                    through[f"{last}→{tr['stops'][-1][5]}", bool(nxt)] += 1
+                if first in jr.BORDERS and not tr["origin"]:
+                    prv = jr.before(tr["no"], first, t0)
+                    if prv:
+                        train["segments"].insert(0, jr.segment(prv, first, sid[first]))
+                    through[f"→{first}", bool(prv)] += 1
+            result.append(train)
+            types[typ] += 1
+        count = Counter(t["no"] for t in result)
+        for t in result:          # 番号重複者加「|線」後綴，前端只顯示 | 之前
+            fam = t.pop("fam")
+            if count[t["no"]] > 1:
+                t["no"] += f"|{fam}"
+        result.sort(key=lambda t: t["segments"][0]["t"][0])
+        path = out_dir / f"timetable_{sch}.json"
+        path.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        print("  東西線直通 JR（是否配到）：", dict(through))
+        print("  推算到達時刻：", dict(guessed))
+        dup = sum(n - 1 for n in Counter(t["no"] for t in result).values())
+        print(f"{sch}: {len(result)} 班（接回 {joined} 段，番号重複 {dup}）{dict(types)}")
+    for k, n in problems.most_common(40):
+        print("  ⚠️", k, n)
+    ip.report() if hasattr(ip, "report") else None
+
+
+if __name__ == "__main__":
+    main()

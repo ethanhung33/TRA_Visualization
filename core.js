@@ -367,7 +367,10 @@ function mergeComposedTrains(lists, stationName) {
                 .forEach(s => {
                     // 不比 segment id：同一段鐵軌可能在兩個成員各有一份拓樸（七尾–和倉温泉 在
                     // JR 七尾線與のと鉄道都有），站已被涵蓋就是重複
-                    const dup = ownSegs.some(k => s.s.every(x => k.s.includes(x)));
+                    // 站 id 只在路徑上換公司的站才統一，其餘以「同名且時刻相差 2 分內」認定是同一站
+                    const time = (seg, i) => seg.t[2 * i + 1] ?? seg.t[2 * i];
+                    const dup = ownSegs.some(k => s.s.every((x, i) => k.s.includes(x) ||
+                        k.s.some((y, j) => nameOf(y) === nameOf(x) && Math.abs(time(k, j) - time(s, i)) <= 2)));
                     if (!dup) ownSegs.push(s);
                 });
             const covered = new Set(ownSegs.flatMap(s => s.s.map(nameOf)));
@@ -804,6 +807,9 @@ const TransferSearch = (() => {
             for (let i = 0; i < count(trip); i++) if (sidAt(trip, i) === n) return i;
             return -1;
         };
+        // 同一個站：id 相同，或兩家公司各自的同名轉乘站（直通車在邊界站換公司，前後車各記自己的站 id）
+        const samePlace = (x, y) => x >= 0 && y >= 0 &&
+            (x === y || (list[x].group === list[y].group && list[x].name === list[y].name));
         const link = (a, i, b, j) => {
             const gap = S.dep[start[b.n] + j] - S.arr[start[a.n] + i];
             if (i < 1 || j >= count(b) - 1 || gap < 0 || gap > 60) return;
@@ -818,7 +824,7 @@ const TransferSearch = (() => {
             for (const b of byNo.get(String(c.train_id)) || []) {
                 if (b === a || dayOf(a.train) !== dayOf(b.train)) continue;
                 const end = count(a) - 1;
-                if (sidAt(a, end) >= 0 && sidAt(a, end) === sidAt(b, 0)) { link(a, end, b, 0); continue; }
+                if (samePlace(sidAt(a, end), sidAt(b, 0))) { link(a, end, b, 0); continue; }
                 if (c.action !== 'split' && c.action !== 'merge') continue;
                 const id = String(c.station_id);
                 const i = at(a, id), j = at(b, id);
