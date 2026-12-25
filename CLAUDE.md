@@ -82,7 +82,12 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 **全國路網圖**：`data/global.json` 國家層級的 `network`（名稱＋`network.json` 路徑）→ 首頁顯示入口。前端直接讀各系統的
 `topology.json`、`stations_geo.json`，不複製；`network.json` 只有線色、跨系統轉乘站、車站重要度，由 `tools/build_network.py`
 依手寫的 `data/Japan/network_spec.json` 產生。站 id 一律加前綴「系統目錄名/原 id」，因為不同公司的站碼會重複（叡山與近鉄都有 E01）。
-異名或距離較遠的轉乘站手寫在 `extra_transfers`；同名且 0.5 km 內的自動配對。
+異名或距離較遠的轉乘站手寫在 `extra_transfers`；同名且 0.5 km 內的自動配對。`detour` 是找路成本倍率（班次少的路線較高）。
+**全國路網圖選線**（`NetworkMap.applyNetworkPath`）：路徑只經過一家公司就直接開該系統；跨公司則臨時產生一份組合設定交給 `init(path, given)`，
+不存檔。與北陸那種固定組合的差別是 `prefix_ids: true`（站 id 加系統前綴，`station_links` 只連路徑上換公司的同名站）。
+**跨公司直通車合併**（`mergeComposedTrains`）：先比車次＋同站同時刻；車次不同的（近鉄↔阪神↔山陽）由 `joinByForeignStops` 以他社區間的停靠時刻配對，
+所以轉換腳本的 is_other 段要有 `system_path` 與正確的站名、時刻。
+**`gap`**（view preset 的 lines 元素，km，選用）：與前一段之間留白，換到不同名的車站時兩個站名才都印得出來。
 **共用工具**：`tools/ekitan.py`（駅探爬蟲＋轉換，日本線）、`tools/wiki_topology.py`（單線系統的維基拓樸）、`tools/opday.py`（「運転日」文字 → 實際行駛日）。
 
 ### 前端層（`main.js`，單檔 ~5400 行）
@@ -100,7 +105,7 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 | 互動事件（click/mousemove/touch） | 列車/車站選取、拖曳、縮放 |
 | 搜尋系統 | 關鍵字搜尋列車與車站、SearchHistoryManager |
 | 底部面板 | 選取列車/車站後的詳細資訊面板 |
-| `NetworkMap` | 路網圖選線：拖出的車站路徑 → `{id, from, to}` 索引切片 → 動態 preset `__custom_path` → `handleRouteSwitch`。`openNetwork()` 是全國路網圖（只瀏覽；點站列出路線、點路線開啟該系統） |
+| `NetworkMap` | 路網圖選線：拖出的車站路徑 → `{id, from, to}` 索引切片 → 動態 preset `__custom_path` → `handleRouteSwitch`。`openNetwork()` 是全國路網圖（瀏覽：點站列出路線、點路線開啟該系統；選線：可跨公司） |
 | `TransferSearch` | 轉乘搜尋演算法：從迄站反向 profile Connection Scan，得到全天各轉乘次數（不限時最多算到 20 次）的最佳方案；`coupled_with` 視為不必下車，`map_transfers` 相連的站可步行轉乘，略過 `is_other` 段 |
 | `TransferUI` | 轉乘查詢視窗；「在運行圖顯示」共用 `__custom_path` preset，並由 `redrawAll` 呼叫 `drawOverlay()` 標出搭乘區間與轉乘點 |
 | `StopPattern` | 停站圖：由當天時刻表統計目前視圖各車種的停靠比例，畫成車種×車站的對照圖 |

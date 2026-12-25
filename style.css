@@ -1331,7 +1331,10 @@ body.light-mode .search-item.search-item-active {
 }
 /* 全國路網圖（首頁進入，只瀏覽不選線） */
 .network-entry-btn { border-color: #F9A825; }
+.network-map-modal:not(.network) .network-only,
+.network-map-modal.browse .draw-only,
 .network-map-modal.browse .network-map-actions { display: none; }
+.network-map-title-row { flex-wrap: wrap; }
 .network-map-modal.browse #network-map-summary { max-height: 30dvh; overflow-y: auto; }
 .network-lines { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
 .network-lines .sub { margin-right: 4px; }

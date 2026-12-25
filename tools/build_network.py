@@ -9,6 +9,7 @@ network.json 只放跨系統才有的資訊：
   transfers  跨系統轉乘站（同名且距離 AUTO_KM 內自動配對 ＋ spec 的 extra_transfers）
   weights    車站重要度，決定縮小時先印哪些站名：新幹線站 RAIL_BONUS ＋ 平日始發終到班次 × END_WEIGHT ＋ 停靠班次
              （只看停靠班次會讓大城市近郊的小站排在稚内、高知前面）。同名的轉乘站合計，異名的各算各的
+  detour     各路段的找路成本倍率（1～2），班次越少越高：只看里程的話，名古屋→京都會選關西本線＋草津線
   geo_extra  借用組合系統座標檔時對不到的站（該站在組合系統已併入別站，見 station_links）
 站 id 一律是「系統目錄名/原 id」，因為不同公司的站碼會重複（叡山與近鉄都有 E01）。
 
@@ -40,11 +41,11 @@ def km(p, q):
 
 
 def daily_weight(jdir):
-    """平日每站的重要度（不含通過、他社區間、非每日行駛的車；直通他社的交界站不算始發終到）"""
+    """平日每站的重要度與每段的平均班次（不含他社區間、非每日行駛的車；直通他社的交界站不算始發終到）"""
     tdir = jdir / "timetable"
     f = next((tdir / n for n in ("timetable_weekday.json", "timetable_all.json") if (tdir / n).exists()), None)
     f = f or max(tdir.glob("timetable_*.json"), default=None)
-    n = defaultdict(int)
+    n, hops = defaultdict(int), defaultdict(int)
     for t in load(f) if f else []:
         if t.get("operation") == "irregular":
             continue
@@ -53,25 +54,34 @@ def daily_weight(jdir):
             continue
         for s in {s for g in segs for s, v in zip(g["s"], g["v"]) if v != 2}:
             n[s] += 1
+        for g in segs:
+            for a, b in zip(g["s"], g["s"][1:]):
+                hops[frozenset((a, b))] += 1
         other = {s for g in t["segments"] if g.get("is_other") for s in g["s"]}
         for s in (segs[0]["s"][0], segs[-1]["s"][-1]):
             if s not in other:
                 n[s] += END_WEIGHT
-    return n
+    return n, hops
 
 
 def build(country):
     base = ROOT / "data" / country
     spec = load(base / "network_spec.json")
-    members, geo, name, extra, stops, rail = [], {}, {}, {}, {}, set()
+    members, geo, name, extra, stops, rail, detour = [], {}, {}, {}, {}, set(), {}
     for m in spec["members"]:
         key = m["system"]
         jdir = base / key / "json"
         src = base / m.get("geo", key) / "json"
         g = load(src / "stations_geo.json")["stations"]
         links = load(src / "setting.json").get("station_links", {}) if "geo" in m else {}
-        cnt = daily_weight(jdir)
+        cnt, hops = daily_weight(jdir)
         for seg in load(jdir / "topology.json")["segments"]:
+            pairs_ = list(zip(seg["stations"], seg["stations"][1:]))
+            # 每個站間的雙向班次取中位數（不停靠的車已由各系統內插成通過站，也算在內）
+            mid = sorted(hops[frozenset((a["id"], b["id"]))] for a, b in pairs_)[len(pairs_) // 2] if pairs_ else 0
+            # 新幹線在找路時另有「優先」選項，且多為逐日列車、班次不具可比性
+            if m.get("style") != "rail":
+                detour[f"{key}/{seg['id']}"] = round(1 + min(1, 20 / max(mid, 1)), 2)
             for st in seg["stations"]:
                 gid = f"{key}/{st['id']}"
                 name[gid] = st["name"]
@@ -142,7 +152,7 @@ def build(country):
     out = base / "network.json"
     dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
     out.write_text("{\n" + ",\n".join(f'"{k}":{dump(v)}' for k, v in (
-        ("members", members), ("transfers", sorted(pairs)), ("geo_extra", extra), ("weights", weights))) + "\n}\n",
+        ("holiday_calendar", spec.get("holiday_calendar")), ("members", members), ("transfers", sorted(pairs)), ("geo_extra", extra), ("detour", detour), ("weights", weights))) + "\n}\n",
         encoding="utf-8")
     print(f"✅ {out}：{len(members)} 系統、{len(name)} 站、轉乘 {len(pairs)} 對（自動 {auto}）、{out.stat().st_size/1000:.0f} KB")
 

@@ -1,5 +1,6 @@
 {
   "_comment": "全國路網圖的手寫設定。改完或新增系統後執行 py tools/build_network.py Japan 產生 network.json（前端讀的是產生檔）。color = [深色模式, 淺色模式]；style rail = 新幹線的黑白相間線；geo = 自己沒有 stations_geo.json 時借用哪個系統的座標；extra_transfers = 站名不同或距離較遠、但實際上可以轉乘的站",
+  "holiday_calendar": "data/Japan/holidays.json",
   "members": [
     {"system": "JR_Hokkaido", "color": ["#7ED957", "#2E9E1F"]},
     {"system": "JR_East", "color": ["#3FAE5A", "#1E7A36"]},
