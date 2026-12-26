@@ -1,0 +1,85 @@
+{
+  "system_id": "Tobu",
+  "system_name": "東武鉄道",
+  "short_name": "東武",
+
+  "data_fetch_strategy": "WEEKEND_FILE",
+
+  "calendar_type": "WEEKDAY_BITMAP",
+
+  "holiday_calendar": "data/Japan/holidays_yearend.json",
+
+  "time_stretch_ratio": 0.2,
+
+  "show_train_id": true,
+
+  "timezone_offset": 9,
+
+  "search_example": "浅草~東武日光",
+
+  "view_presets": {
+    "skytree": {"name": "スカイツリーライン (浅草-東武動物公園)", "lines": ["skytree"], "view_type": "LINEAR", "time_stretch_ratio": 0.35, "button_color": ["#64B5F6", "#1565C0"]},
+    "skytree_oshiage": {"name": "スカイツリーライン (押上-東武動物公園)", "lines": ["oshiage", {"id": "skytree", "start": "曳舟", "end": "東武動物公園"}], "view_type": "LINEAR", "time_stretch_ratio": 0.35, "button_color": ["#4DD0E1", "#00838F"]},
+    "isesaki": {"name": "スカイツリーライン・伊勢崎線 (浅草-伊勢崎)", "lines": ["skytree", "isesaki"], "view_type": "LINEAR", "time_stretch_ratio": 0.6, "button_color": ["#FF8A80", "#C62828"]},
+    "ryomo": {"name": "桐生線・りょうもう (浅草-太田-赤城)", "lines": ["skytree", {"id": "isesaki", "start": "東武動物公園", "end": "太田"}, "kiryu"], "view_type": "LINEAR", "time_stretch_ratio": 0.6, "button_color": ["#CE93D8", "#7B1FA2"]},
+    "asakusa_nikko": {"name": "日光線・けごん (浅草-東武日光)", "lines": ["skytree", "nikko"], "view_type": "LINEAR", "time_stretch_ratio": 0.7, "button_color": ["#FFA726", "#BF5000"]},
+    "asakusa_kinugawa": {"name": "鬼怒川線・きぬ (浅草-新藤原)", "lines": ["skytree", {"id": "nikko", "start": "東武動物公園", "end": "下今市"}, "kinugawa"], "view_type": "LINEAR", "time_stretch_ratio": 0.7, "button_color": ["#FFD180", "#BF6D00"]},
+    "utsunomiya": {"name": "宇都宮線 (新栃木-東武宇都宮)", "lines": ["utsunomiya"], "view_type": "LINEAR", "time_stretch_ratio": 0.35, "button_color": ["#FFCC80", "#A65B00"]},
+    "noda": {"name": "野田線 (大宮-船橋)", "lines": ["noda"], "view_type": "LINEAR", "time_stretch_ratio": 0.35, "button_color": ["#4DD0E1", "#00838F"]},
+    "tojo": {"name": "東上線 (池袋-寄居)", "lines": ["tojo"], "view_type": "LINEAR", "time_stretch_ratio": 0.4, "button_color": ["#9FA8DA", "#3949AB"]},
+    "ogose": {"name": "越生線 (坂戸-越生)", "lines": ["ogose"], "view_type": "LINEAR", "button_color": ["#AED581", "#558B2F"]},
+    "sano": {"name": "佐野線 (館林-葛生)", "lines": ["sano"], "view_type": "LINEAR", "time_stretch_ratio": 0.35, "button_color": ["#EF9A9A", "#D32F2F"]},
+    "koizumi": {"name": "小泉線 (館林-西小泉)", "lines": ["koizumi"], "view_type": "LINEAR", "button_color": ["#F48FB1", "#AD1457"]},
+    "koizumi_kiryu": {"name": "小泉線・桐生線 (東小泉-太田-赤城)", "lines": ["koizumi_ota", "kiryu"], "view_type": "LINEAR", "time_stretch_ratio": 0.35, "button_color": ["#F8A5C2", "#C2185B"]},
+    "kameido": {"name": "亀戸線 (曳舟-亀戸)", "lines": ["kameido"], "view_type": "LINEAR", "button_color": ["#90CAF9", "#1976D2"]},
+    "daishi": {"name": "大師線 (西新井-大師前)", "lines": ["daishi"], "view_type": "LINEAR", "button_color": ["#B0BEC5", "#546E7A"]}
+  },
+
+  "through_color": {
+    "各駅停車": ["#B0B0B0", "#969696"],
+    "通勤急行": ["#FFCA5F", "#EF6C00"],
+    "通勤特急": ["#FFCA5F", "#EF6C00"],
+    "特急": ["#FF7B7B", "#C62828"]
+  },
+
+  "train_color": {
+    "特急": {
+      "特急スペーシアX": ["#F5D76E", "#9A7B00"],
+      "特急けごん": ["#FF7B7B", "#C62828"],
+      "特急きぬ": ["#FF9E80", "#BF360C"],
+      "特急リバティけごん": ["#FF80AB", "#AD1457"],
+      "特急リバティきぬ": ["#FFAB91", "#D84315"],
+      "特急リバティ会津": ["#4DD0C4", "#00796B"],
+      "特急りょうもう": ["#EA80FC", "#8E24AA"],
+      "特急リバティりょうもう": ["#B39DFF", "#5E35B1"],
+      "特急スペーシア日光": ["#FF8A65", "#C9400A"],
+      "特急きぬがわ": ["#FFB38A", "#A84300"],
+      "特急スカイツリーライナー": ["#82B1FF", "#2962FF"],
+      "特急アーバンパークライナー": ["#80DEEA", "#006064"]
+    },
+    "座席指定": {
+      "THライナー": ["#B98EFF", "#6A1B9A"],
+      "TJライナー": ["#9FA8FF", "#303F9F"],
+      "SL大樹": ["#BCAAA4", "#5D4037"],
+      "SL大樹ふたら": ["#D7B899", "#795548"],
+      "DL大樹": ["#A1C4B5", "#37665A"],
+      "快速AIZUマウントエクスプレス": ["#5BD1C4", "#00796B"]
+    },
+    "快速急行・Fライナー": {
+      "Fライナー": ["#FF6E9C", "#C2185B"],
+      "川越特急": ["#7FA8FF", "#2F55C8"],
+      "快速急行": ["#FFCA5F", "#EF6C00"]
+    },
+    "急行": {
+      "急行": ["#FF9472", "#D84315"],
+      "区間急行": ["#8FC9FF", "#1565C0"]
+    },
+    "準急": {
+      "準急": ["#86D98A", "#2E7D32"],
+      "区間準急": ["#C5E1A5", "#689F38"]
+    },
+    "普通": {
+      "普通": ["#B0B0B0", "#969696"]
+    }
+  }
+}

@@ -95,6 +95,11 @@
                             "id": "Odakyu",
                             "chinese_name": "小田急電鐵",
                             "is_active": true
+                        },
+                        {
+                            "id": "Tobu",
+                            "chinese_name": "東武鐵道",
+                            "is_active": true
                         }
                     ]
                 },

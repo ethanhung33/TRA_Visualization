@@ -9,7 +9,7 @@
   "holiday_calendar": "data/Japan/holidays.json",
   "view_presets": {
     "hokuto": {
-      "name": "特急北斗 (函館-東室蘭-札幌)",
+      "name": "函館本線・特急北斗 (函館-東室蘭-札幌)",
       "lines": [
         {
           "id": "hakodate",
@@ -125,22 +125,6 @@
       ],
       "time_stretch_ratio": 0.35
     },
-    "hakodate_s": {
-      "name": "函館本線 (函館-大沼公園-長万部)",
-      "lines": [
-        {
-          "id": "hakodate",
-          "start": "函館",
-          "end": "長万部"
-        }
-      ],
-      "view_type": "LINEAR",
-      "button_color": [
-        "#EF5350",
-        "#C62828"
-      ],
-      "time_stretch_ratio": 0.94
-    },
     "hakodate_sawara": {
       "name": "函館本線 砂原支線 (函館-渡島砂原-森)",
       "lines": [
@@ -157,6 +141,28 @@
         "#8E0000"
       ],
       "time_stretch_ratio": 0.52
+    },
+    "hakodate_fujishiro": {
+      "name": "函館本線 藤城支線 (函館-七飯-大沼-森)",
+      "lines": [
+        {
+          "id": "hakodate",
+          "start": "函館",
+          "end": "七飯"
+        },
+        "fujishiro",
+        {
+          "id": "hakodate",
+          "start": "大沼",
+          "end": "森"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FFAB91",
+        "#D84315"
+      ],
+      "time_stretch_ratio": 0.41
     },
     "hakodate_m": {
       "name": "函館本線 山線 (長万部-倶知安-小樽)",
@@ -226,7 +232,7 @@
       "time_stretch_ratio": 1.0
     },
     "nemuro": {
-      "name": "根室本線 (新得-釧路-根室)",
+      "name": "根室本線・花咲線 (新得-釧路-根室)",
       "lines": [
         "nemuro_e"
       ],
@@ -234,22 +240,6 @@
       "button_color": [
         "#4CAF50",
         "#1B5E20"
-      ],
-      "time_stretch_ratio": 1.0
-    },
-    "hanasaki": {
-      "name": "花咲線 (釧路-根室)",
-      "lines": [
-        {
-          "id": "nemuro_e",
-          "start": "釧路",
-          "end": "根室"
-        }
-      ],
-      "view_type": "LINEAR",
-      "button_color": [
-        "#F06292",
-        "#AD1457"
       ],
       "time_stretch_ratio": 1.0
     },
@@ -277,20 +267,8 @@
       ],
       "time_stretch_ratio": 0.46
     },
-    "soya": {
-      "name": "宗谷本線 (旭川-稚内)",
-      "lines": [
-        "soya"
-      ],
-      "view_type": "LINEAR",
-      "button_color": [
-        "#9C27B0",
-        "#6A1B9A"
-      ],
-      "time_stretch_ratio": 1.0
-    },
     "soya_ltd": {
-      "name": "特急宗谷 (札幌-旭川-稚内)",
+      "name": "宗谷本線・特急宗谷 (札幌-旭川-稚内)",
       "lines": [
         {
           "id": "hakodate",
@@ -306,25 +284,8 @@
       ],
       "time_stretch_ratio": 1.0
     },
-    "sekihoku": {
-      "name": "石北本線 (旭川-北見-網走)",
-      "lines": [
-        {
-          "id": "soya",
-          "start": "旭川",
-          "end": "新旭川"
-        },
-        "sekihoku"
-      ],
-      "view_type": "LINEAR",
-      "button_color": [
-        "#FF9800",
-        "#E65100"
-      ],
-      "time_stretch_ratio": 1.0
-    },
     "okhotsk": {
-      "name": "特急オホーツク (札幌-旭川-網走)",
+      "name": "石北本線・特急オホーツク (札幌-旭川-網走)",
       "lines": [
         {
           "id": "hakodate",

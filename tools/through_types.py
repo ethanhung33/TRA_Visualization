@@ -24,10 +24,10 @@ except Exception:
     pass
 
 ROOT = Path(__file__).resolve().parents[1] / "data/Japan"
-SYSTEMS = ["Toei", "Tokyo_Metro", "Tokyu", "Keikyu", "Keisei", "Keio", "Odakyu"]
+SYSTEMS = ["Toei", "Tokyo_Metro", "Tokyu", "Keikyu", "Keisei", "Keio", "Odakyu", "Tobu"]
 ANNOUNCES = {"Toei", "Tokyo_Metro"}           # 時刻表標的是下一家公司的種別
 LOCAL = "各駅停車"
-# JR 的普通車細分成「常磐線各駅停車」等線名，不是種別；接到 Metro 的都是各停
+# JR 的普通車細分成「常磐線各駅停車」等線名，不是種別；接到 Metro 的都是各停（特急與有列車名的快速照原樣）
 FIXED = {"JR_East": LOCAL}
 # 沒有 setting.json 的公司，標題上的簡稱（省略＝去掉「電鉄／鉄道」）
 SHORT = {"JR東日本": "JR", "JR東海": "JR", "相模鉄道": "相鉄"}
@@ -76,7 +76,7 @@ class System:
     def own_kind(self, t):
         """→ (自家區間的種別, 時刻表標的種別)"""
         label = t.get("label", t["type"])
-        if self.key in FIXED:
+        if self.key in FIXED and not re.match("特急|快速.", label):
             return FIXED[self.key], None
         stops_all = not any(2 in g["v"] for g in t["segments"] if not g.get("is_other"))
         return (LOCAL if self.key in ANNOUNCES and stops_all else label), label

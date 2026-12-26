@@ -7,6 +7,7 @@ convert_timetable.py — raw_timetable.json＋raw_dates.json（駅探）→ time
 
 用法：py data/Japan/JR_Hokkaido/script/convert_timetable.py
 """
+import json
 import sys
 from pathlib import Path
 
@@ -41,9 +42,43 @@ def label_of(t):
     return typ
 
 
+def via_fujishiro(seg, ids):
+    """下行、不停新函館北斗的車走藤城支線（七飯–大沼）：共用轉換把它派到本線、內插成「通過」新函館北斗，
+    這裡在 七飯、大沼 切開，中間換成 fujishiro 段。"""
+    a, hub, b = ids
+    s = seg["s"]
+    if seg["id"] != "hakodate" or hub not in s or seg["v"][s.index(hub)] != 2:
+        return [seg]
+    i = s.index(hub)
+    if s[i - 1:i + 2] != [a, hub, b]:        # 上行（大沼→七飯）一律經新函館北斗
+        return [seg]
+
+    def piece(sid, idx):
+        v = [2 if seg["v"][k] == 2 else 0 if n == 0 else 3 if n == len(idx) - 1 else 1 for n, k in enumerate(idx)]
+        return {"id": sid, "s": [s[k] for k in idx], "t": [x for k in idx for x in seg["t"][2 * k:2 * k + 2]], "v": v}
+    parts = [("hakodate", list(range(0, i))), ("fujishiro", [i - 1, i + 1]), ("hakodate", list(range(i + 1, len(s))))]
+    return [piece(sid, idx) for sid, idx in parts if len(idx) > 1]
+
+
+def apply_fujishiro():
+    topo = json.load(open(JSON_DIR / "topology.json", encoding="utf-8"))
+    id_of = {st["name"]: st["id"] for seg in topo["segments"] for st in seg["stations"]}
+    ids = [id_of[n] for n in ("七飯", "新函館北斗", "大沼")]
+    for path in sorted((JSON_DIR / "timetable").glob("timetable_*.json")):
+        trains, moved = json.load(open(path, encoding="utf-8")), []
+        for t in trains:
+            segs = [p for seg in t["segments"] for p in via_fujishiro(seg, ids)]
+            if any(p["id"] == "fujishiro" for p in segs):
+                moved.append(t["no"])
+            t["segments"] = segs
+        json.dump(trains, open(path, "w", encoding="utf-8"), ensure_ascii=False)
+        print(f"🛤️  {path.name}：走藤城支線 {moved}")
+
+
 if __name__ == "__main__":
     ekitan.configure(other_operators=OTHER_OPERATORS, other_paths={},
                      generic_types=GENERIC_TYPES, skip_types={"はやぶさ", "はやて"}, label_fn=label_of)
     ekitan.convert_system(JSON_DIR, link=True)
+    apply_fujishiro()
     if UNKNOWN:
         print(f"⚠️ 未分類的愛稱，請加進 RAPID／LIMITED：{sorted(UNKNOWN)}")

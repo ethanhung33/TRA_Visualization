@@ -131,7 +131,8 @@ class TokyuThrough:
     收錄後在 PATHS 填上路徑再重跑即可。與下一家公司的交界站在兩段各記一次。
     """
     NEXT = {"新横浜": "相模鉄道", "横浜": "横浜高速鉄道"}     # 東急區間到這站為止 → 之後的公司
-    PATHS = {"東急電鉄": "data/Japan/Tokyu/", "小田急電鉄": "data/Japan/Odakyu/", "箱根登山鉄道": "data/Japan/Odakyu/"}
+    PATHS = {"東急電鉄": "data/Japan/Tokyu/", "小田急電鉄": "data/Japan/Odakyu/", "箱根登山鉄道": "data/Japan/Odakyu/",
+             "東武鉄道": "data/Japan/Tobu/"}
 
     def __init__(self, schedule):
         path = JSON_DIR / "raw_through.json"

@@ -116,8 +116,8 @@ OTHER_OPERATORS["JR東日本 BRT"] = {        # 気仙沼線・大船渡線 改�
 STATION_TO_OPERATOR = {st: op for op, sts in OTHER_OPERATORS.items() for st in sts}
 # 已收錄的公司：面板可點過去；站名沒列在上面的，查該系統的拓樸
 OTHER_PATHS = {"東京メトロ": "data/Japan/Tokyo_Metro/", "JR東海": "data/Japan/JR_Central/", "JR西日本": "data/Japan/JR_West/",
-               "小田急電鉄": "data/Japan/Odakyu/"}
-for _op in ("JR東海", "JR西日本", "小田急電鉄"):
+               "小田急電鉄": "data/Japan/Odakyu/", "東武鉄道": "data/Japan/Tobu/"}
+for _op in ("JR東海", "JR西日本", "小田急電鉄", "東武鉄道"):
     _topo = json.loads((ROOT / OTHER_PATHS[_op] / "json/topology.json").read_text(encoding="utf-8"))
     for _g in _topo["segments"]:
         for _s in _g["stations"]:
@@ -146,6 +146,21 @@ _odakyu = {s["name"] for g in json.loads((ROOT / OTHER_PATHS["小田急電鉄"] 
            for s in g["stations"]}
 _shared = {"登戸", "町田", "海老名", "厚木"}
 AMBIGUOUS.update({n: ("小田急電鉄", _odakyu - _shared - {"新宿", "藤沢", "小田原", "大和"}) for n in _shared})
+# 直通東武日光線的特急停的是東武的 栃木，不是両毛線的
+AMBIGUOUS["栃木"] = ("東武鉄道", {"新鹿沼"})
+# 大宮 起到 栗橋 的里程 ÷ 大宮→栗橋（JR）→栃木（東武）
+KURIHASHI, KURIHASHI_SHARE = "栗橋", 26.9 / (26.9 + 31.0)
+
+
+def via_kurihashi(stops):
+    """直通東武日光線的特急在 栗橋 換到東武的線路，只換乘務員、不載客，官網沒列 → 補一個通過點當邊界站，時刻依里程推算"""
+    for i in range(1, len(stops)):
+        a, b = stops[i - 1], stops[i]
+        if {a["sta"], b["sta"]} == {"大宮", "栃木"} and (a.get("_other_op") or b.get("_other_op")) == "東武鉄道":
+            share = KURIHASHI_SHARE if a["sta"] == "大宮" else 1 - KURIHASHI_SHARE
+            t = round(a["dep"] + (b["arr"] - a["dep"]) * share)
+            stops.insert(i, {"sta": KURIHASHI, "arr": t, "dep": t, "_pass": True})
+            return
 
 
 def resolve_ambiguous(stops):
@@ -316,7 +331,7 @@ def other_segments(stops, name2id):
             s_list.append((x.get("_sid") or name2id[x["sta"]])
                           if is_own(x, name2id) else x["sta"])
             t_list.extend([x["arr"], x["dep"]])
-            v_list.append(0 if k == 0 else (3 if k == len(block) - 1 else 1))
+            v_list.append(2 if x.get("_pass") else 0 if k == 0 else (3 if k == len(block) - 1 else 1))
         out.append({"id": f"other_{op_name}", "s": s_list, "t": t_list,
                     "v": v_list, "is_other": True, "system_name": op_name,
                     **({"system_path": OTHER_PATHS[op_name]} if op_name in OTHER_PATHS else {})})
@@ -648,6 +663,7 @@ def main():
     for t in uniq:
         stops = t["stops"]
         resolve_ambiguous(stops)
+        via_kurihashi(stops)
         runs = assign_segments(stops, name2segs, seg_order)
         if not runs:
             stats["no_segment"] += 1
@@ -664,8 +680,8 @@ def main():
             t_list = []
             for x in sub:
                 t_list.extend([x["arr"], x["dep"]])
-            v_list = [0 if k == 0 else (3 if k == len(sub) - 1 else 1)
-                      for k in range(len(sub))]
+            v_list = [2 if x.get("_pass") else 0 if k == 0 else (3 if k == len(sub) - 1 else 1)
+                      for k, x in enumerate(sub)]
             segments.append({"id": seg_id, "s": s_list, "t": t_list, "v": v_list})
 
         # 沒被任何 run 涵蓋的本系統停靠（多在列車首尾：むさしの号 北朝霞→大宮 的 大宮）

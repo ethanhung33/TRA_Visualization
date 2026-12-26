@@ -50,6 +50,8 @@ SEGMENTS = [
     ("sekihoku", "石北本線", "石北本線", "SH", "新旭川", "網走"),
     ("senmo", "釧網本線", "釧網本線", "SM", "東釧路", "網走"),
 ]
+# 函館本線 藤城支線：下行專用、中間無站，維基的車站表沒有列；營業里程與經新函館北斗相同（七飯–大沼）
+FUJISHIRO = ("fujishiro", "函館本線 藤城支線(七飯-大沼)", "七飯", "大沼")
 VIA = {"hakodate": "大沼公園", "hakodate_sawara": "渡島砂原"}
 SKIP = {"陣屋町", "北旭川", "Fビレッジ"}      # 貨物站；Fビレッジ 尚未開業（預定 2028 年）
 BAD = ("信号場", "操車場", "貨物", "廃止", "分岐")
@@ -144,6 +146,11 @@ def main():
             stations.append({"id": ids[n], "name": n, "km": km})
         segments.append({"id": sid, "name": name, "stations": stations})
         print(f"  {name}: {len(stations)} 站 {stations[-1]['km']} km")
+        if sid == "hakodate":
+            fid, fname, fa, fb = FUJISHIRO
+            km = {s["name"]: s["km"] for s in stations}
+            segments.append({"id": fid, "name": fname, "separate_track": True, "stations": [
+                {"id": ids[fa], "name": fa, "km": 0.0}, {"id": ids[fb], "name": fb, "km": round(km[fb] - km[fa], 1)}]})
     OUT.parent.mkdir(parents=True, exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump({"operator_id": "JR_Hokkaido", "segments": segments}, f, ensure_ascii=False, indent=1)

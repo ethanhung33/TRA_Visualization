@@ -50,7 +50,7 @@ P = [
     ("ueno_tokyo_utsunomiya", "上野東京ライン (熱海-宇都宮)", "LINEAR",
      [{"id": "tokaido_main_line", "start": "熱海", "end": "東京"},
       {"id": "tohoku_main_line_s", "start": "東京", "end": "宇都宮"}], ["#FFA726", "#E65100"]),
-    ("ueno_tokyo_takasaki", "上野東京ライン (熱海-高崎)", "LINEAR",
+    ("ueno_tokyo_takasaki", "上野東京ライン・高崎線 (熱海-高崎)", "LINEAR",
      [{"id": "tokaido_main_line", "start": "熱海", "end": "東京"},
       "takasaki_line"], ["#FFB74D", "#EF6C00"]),
     ("yokosuka", "横須賀線 (東京-久里浜)", "LINEAR",
@@ -61,8 +61,6 @@ P = [
       "yokosuka_line"], ["#4169E1", "#27408B"]),
     ("utsunomiya", "宇都宮線 (東京-黒磯)", "LINEAR",
      ["tohoku_main_line_s"], ["#FF69B4", "#C71585"]),
-    ("takasaki", "高崎線 (東京-高崎)", "LINEAR",
-     ["takasaki_line"], ["#DAA520", "#8B6914"]),
     ("joban", "常磐線 (日暮里-仙台)", "LINEAR",
      # 綠（JR 常磐線線色）。不可用青綠：與「快速」種別色 #5BD1C4 撞色，
      # 取手–土浦 的站站停普通會被看成快速
@@ -231,10 +229,12 @@ SYSTEM_LABEL = {
 }
 # 只用於系統判定、不出現在路線選單的定義（格式同 P）：
 #   東海道線 東京–熱海 已被 上野東京ライン 兩個視圖完整涵蓋，故不另設視圖；但東京發著、
-#   不直通的東海道線普通車仍需判成「東海道線」而非「上野東京ライン」。
+#   不直通的東海道線普通車仍需判成「東海道線」而非「上野東京ライン」。高崎線 東京–高崎 同理。
 SYSTEM_ONLY_PRESETS = [
     ("tokaido", "東海道線 (東京-熱海)", "LINEAR",
      ["tokaido_main_line"], ["#FF7F50", "#CC5A33"]),
+    ("takasaki", "高崎線 (東京-高崎)", "LINEAR",
+     ["takasaki_line"], ["#DAA520", "#8B6914"]),
 ]
 # 不被任何單一 preset 完整包含、但可由路線判定的系統（見 convert_timetable.classify_system）
 EXTRA_SYSTEM_COLOR = {

@@ -270,7 +270,8 @@ function getProcessedSegments(selectedSegments, topology) {
             }
         }
         // gap（選用，km）：與前一段之間留的空白，用在換到不同車站時（岐阜 → 名鉄岐阜）
-        return { segId, stations, userReversed, gap: segInput.gap || 0 };
+        // separateTrack：拓樸路段的 separate_track，只算真的走這段軌道的車（見 CLAUDE.md）
+        return { segId, stations, userReversed, gap: segInput.gap || 0, separateTrack: !!seg.separate_track };
     }).filter(Boolean);
 
 
@@ -384,8 +385,9 @@ function drawGrid(viewKey, layer = 'all') {
             } else if (!lastOpt.slices.includes(sliceIdx)) {
                 lastOpt.slices.push(sliceIdx);
             }
-            // at：[段, 在段內的順位, 里程]，供 canBridge 判斷兩站在圖上是否相鄰
-            lookupY[st.id][lookupY[st.id].length - 1].at.push([sliceIdx, stIdx, st.km]);
+            // at：[段, 在段內的順位, 里程]，供 canBridge 判斷兩站在圖上是否相鄰。
+            // separate_track 的段不記：走別條路的車（經新函館北斗的特急）不可連過藤城支線
+            if (!data.separateTrack) lookupY[st.id][lookupY[st.id].length - 1].at.push([sliceIdx, stIdx, st.km]);
             if (relativeKm > segMaxKm) segMaxKm = relativeKm;
         });
         currentAccumulatedKm += segMaxKm; 
@@ -749,9 +751,8 @@ function drawTrains() {
     // view preset 的 strict_segments：只畫跑在本視圖 segment 上的段。預設（false）依站 id 畫，
     // 同站的他線列車也會出現；組合系統裡新幹線與在來線共用站時，用它讓在來線視圖不混入新幹線。
     const presetObj = settings?.view_presets?.[presetKey];
-    const strictSegIds = presetObj?.strict_segments
-        ? new Set((presetObj.lines || []).map(l => typeof l === 'string' ? l : l.id))
-        : null;
+    const viewSegIds = new Set((presetObj?.lines || []).map(l => typeof l === 'string' ? l : l.id));
+    const strictSegIds = presetObj?.strict_segments ? viewSegIds : null;
 
     const topoSegById = topology ? buildTopoSegIndex(topology) : new Map();   // 首頁階段還沒載入路線
     const drawnCoupledSegments = new Set();
@@ -843,6 +844,8 @@ function drawTrains() {
                 if (own) ctx.strokeStyle = isHovered ? adjustBrightness(own[colorIndex], isDarkMode ? 70 : -50) : own[colorIndex];
             }
             const topoSeg = topoSegById.get(String(seg.id));
+            // separate_track 的段不在本視圖上：斷開，不可穿過它沒經過的站（藤城支線的車穿過新函館北斗）
+            if (topoSeg?.separate_track && !viewSegIds.has(seg.id)) { lastOn = null; return; }
             let unwrappedCoords = [];
             // offView[i]：第 i 站不在圖上，但前後可以直接連線 → 不提筆
             let offView = [];
@@ -9235,9 +9238,12 @@ const StopPattern = (() => {
     function collect(viewKey) {
         const preset = settings.view_presets[viewKey];
         const stations = [];
-        getProcessedSegments(preset.lines || [], topology).forEach(d => d.stations.forEach(st => {
+        const ownOnly = [];            // 第 i～i+1 站之間屬於 separate_track 的段 → 路段 id，只算跑在該段上的車
+        getProcessedSegments(preset.lines || [], topology).forEach(d => d.stations.forEach((st, n) => {
             const last = stations[stations.length - 1];
-            if (!last || last.id !== String(st.id)) stations.push({ id: String(st.id), name: st.name });
+            if (last && last.id === String(st.id)) return;
+            if (n && d.separateTrack) ownOnly[stations.length - 1] = String(d.segId);
+            stations.push({ id: String(st.id), name: st.name });
         }));
         const places = new Map();      // 站 id → 在圖上的位置（環狀線頭尾同站會有兩個）
         stations.forEach((st, i) => {
@@ -9267,7 +9273,7 @@ const StopPattern = (() => {
                     if (!places.has(id)) return;
                     const stops = seg.v[i] !== 2, last = visits[visits.length - 1];
                     if (last && last.id === id) last.stops = last.stops || stops;   // 段與段的交會站
-                    else visits.push({ id, stops });
+                    else visits.push({ id, stops, seg: String(seg.id) });
                 });
             });
             // 只算真的沿著這條路線跑的區間（相鄰兩站都經過）；只是在某站交會的他線列車不列入
@@ -9276,6 +9282,8 @@ const StopPattern = (() => {
                 const a = visits[k - 1], b = visits[k];
                 for (const i of places.get(a.id)) for (const j of places.get(b.id)) {
                     if (Math.abs(i - j) !== 1) continue;
+                    const own = ownOnly[Math.min(i, j)];
+                    if (own && own !== b.seg) continue;
                     links.add(Math.min(i, j));
                     passed.set(i, passed.get(i) || a.stops);
                     passed.set(j, passed.get(j) || b.stops);

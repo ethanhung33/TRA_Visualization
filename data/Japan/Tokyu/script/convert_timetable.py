@@ -36,7 +36,7 @@ PARALLEL = [("toyoko", "meguro"), ("denentoshi", "oimachi")]      # 並行的複
 TYPES = {"Ｆライナー": "Fライナー", "Ｓ−ＴＲＡＩＮ": "S-TRAIN"}
 
 METRO, TOEI, SOTETSU, MM = "東京メトロ", "都営交通", "相模鉄道", "横浜高速鉄道"
-PATHS = {METRO: "data/Japan/Tokyo_Metro/", TOEI: "data/Japan/Toei/"}      # 收錄後補上其他公司
+PATHS = {METRO: "data/Japan/Tokyo_Metro/", TOEI: "data/Japan/Toei/", "東武鉄道": "data/Japan/Tobu/"}      # 收錄後補上其他公司
 FIRST = {"目黒": METRO, "渋谷": METRO, "新横浜": SOTETSU, "横浜": MM}      # 東急邊界站 → 隔壁公司
 # 在這站之後離開東京メトロ（下一站不是 Metro 的站時）；沒停交界站的 S-TRAIN 視為西武
 LEAVE = {"白金高輪": TOEI, "赤羽岩淵": "埼玉高速鉄道", "押上": "東武鉄道", "和光市": "東武鉄道", "小竹向原": "西武鉄道"}
