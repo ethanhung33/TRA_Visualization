@@ -388,6 +388,23 @@
    ]
   },
   {
+   "id": "fujishiro",
+   "name": "函館本線 藤城支線(七飯-大沼)",
+   "separate_track": true,
+   "stations": [
+    {
+     "id": "JRH_HD05",
+     "name": "七飯",
+     "km": 0.0
+    },
+    {
+     "id": "JRH_HD07",
+     "name": "大沼",
+     "km": 13.2
+    }
+   ]
+  },
+  {
    "id": "hakodate_sawara",
    "name": "函館本線 砂原支線(大沼-森)",
    "stations": [

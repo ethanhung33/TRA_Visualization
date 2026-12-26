@@ -3,8 +3,8 @@
 ## 基本資訊
 
 - **calendar_type**: `WEEKDAY_BITMAP`／**data_fetch_strategy**: `WEEKEND_FILE`（weekday / holiday）
-- **view_type**: 全 `LINEAR`；20 個 preset（`build_setting.py::PRESETS`）
-- 規模：15 segment、310 站；每天約 1,150 班
+- **view_type**: 全 `LINEAR`；17 個 preset（`build_setting.py::PRESETS`）
+- 規模：16 segment、310 站；每天約 1,150 班
 - 北海道新幹線不在本系統（見 `Tohoku_Hokkaido_Joetsu_Hokuriku_Shinkansen`）
 
 ## 資料源：駅探 ekitan.com
@@ -24,7 +24,9 @@ py tools/validate_system.py data/Japan/JR_Hokkaido --timetable-sample 0
 - **已廢止、不收錄**：留萌本線、根室本線 富良野–新得、日高本線 鵡川以南、石勝線夕張支線。
 - **拓樸排除的站**（`SKIP`）：陣屋町、北旭川（貨物站）、Fビレッジ（預定 2028 年開業）。
 - **函館本線** 大沼–森 有兩條路：`hakodate` 走大沼公園，`hakodate_sawara` 走渡島砂原（砂原支線）。
-- **藤城支線**（七飯–大沼 下行，不經新函館北斗）沒有獨立路段：走這條線的少數普通車會畫成「通過」新函館北斗。
+- **藤城支線**（`fujishiro`，七飯–大沼，下行專用、中間無站）：不停新函館北斗的下行普通車（823D、825D、5887D）走這條，
+  由 `convert_timetable.py` 的 `via_fujishiro` 從本線切出來；維基車站表沒有這段，寫在 `build_topology.py`。
+  標了 `separate_track`，本線與支線的視圖才不會互相混入對方的車（在七飯、大沼斷開）。
 - **季節性停靠站**：ラベンダー畑、原生花園、細岡 冬季沒有列車，驗證器的 coverage 警告屬正常。
 - **種別**：駅探只給愛稱，特急與快速由 `convert_timetable.py` 的 `LIMITED`／`RAPID` 分類；
   沒列到的愛稱轉換時會印警告。大雪 自 2025-03-15 起是特別快速，不是特急。
