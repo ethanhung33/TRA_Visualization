@@ -23,7 +23,10 @@ async function fetchSystemDay(sysPath, sset, dateOrType, holidays = holidaySet, 
             // 由 available_dates.json 限定可選營運日（公休日於月曆中反灰）。
             targetDateStr = dateOrType;
             todayFileUrl = `${dirc_path}timetable/timetable_all.json`;
-            yestFileUrl = todayFileUrl; // 同一份；無跨夜車故殘影自然為空
+            yestFileUrl = todayFileUrl; // 同一份，由下面的日期過濾分出今天與昨天
+            const yestObj = new Date(dateOrType);
+            yestObj.setDate(yestObj.getDate() - 1);
+            targetYestStr = `${yestObj.getFullYear()}-${String(yestObj.getMonth() + 1).padStart(2, '0')}-${String(yestObj.getDate()).padStart(2, '0')}`;
         } else if (sset.data_fetch_strategy === "DAILY_FILE") {
             // 🚄 情境 2 (台鐵/高鐵)：每日獨立檔案
             targetDateStr = dateOrType;
@@ -68,12 +71,25 @@ async function fetchSystemDay(sysPath, sset, dateOrType, holidays = holidaySet, 
 
     const sameFile = yestFileUrl === todayFileUrl;
     const yestResPromise = sameFile || !withYest ? null : fetch(yestFileUrl, { cache: 'no-cache' }).catch(() => null);
+    // service_calendar（選用）：行駛日很零散、數量又多的系統，各車次以 service 指向共用的行駛日表
+    //   {start: 'YYYY-MM-DD', patterns: ['f3…']}：每個十六進位字代表 4 天，最早的一天是最低位元
+    const servicePromise = sset.service_calendar
+        ? fetch(dirc_path + sset.service_calendar, { cache: 'no-cache' }).then(r => {
+            if (!r.ok) throw new Error(`找不到檔案: ${dirc_path}${sset.service_calendar}`);
+            return r.json();
+        }) : null;
     const timeRes = await fetch(todayFileUrl, { cache: 'no-cache' });
     if (!timeRes.ok) throw new Error(`找不到檔案: ${todayFileUrl}`);
     const todayText = await timeRes.text();
+    const services = await servicePromise;
+    const runsOn = (service, dateStr) => {
+        const day = Math.round((Date.parse(dateStr) - Date.parse(services.start)) / 86400000);
+        return day >= 0 && (parseInt(services.patterns[service][day >> 2] || '0', 16) >> (day & 3) & 1) === 1;
+    };
 
     // WEEKEND_FILE / SINGLE_FILE + WEEKDAY_BITMAP：依實際日期過濾不開的車
     const dayFilter = (dateStr) => (train) => {
+        if (services && train.service !== undefined && !runsOn(train.service, dateStr)) return false;
         // 休日檔裡週六與假日班表不同的車（都電）：落在週六的國定假日跑假日班表
         if (train.day_kind) {
             const saturday = new Date(dateStr).getDay() === 6 && !holidays.has(dateStr);
@@ -90,18 +106,19 @@ async function fetchSystemDay(sysPath, sset, dateOrType, holidays = holidaySet, 
     const useFilter = sset.calendar_type === "WEEKDAY_BITMAP" &&
         (sset.data_fetch_strategy === "WEEKEND_FILE" || sset.data_fetch_strategy === "SINGLE_FILE");
 
-    let today = JSON.parse(todayText);
-    if (useFilter) today = today.filter(dayFilter(targetDateStr));
+    const all = JSON.parse(todayText);
+    const today = useFilter ? all.filter(dayFilter(targetDateStr)) : all;
 
     let yest = null;
     if (withYest) try {
         if (sameFile) {
-            yest = JSON.parse(todayText);   // 重新解析一份乾淨的
+            // 複製一份乾淨的；先過濾再複製，不必把整份大檔案解析兩次
+            yest = JSON.parse(JSON.stringify(useFilter ? all.filter(dayFilter(targetYestStr)) : all));
         } else {
             const yestRes = await yestResPromise;
             if (yestRes && yestRes.ok) yest = await yestRes.json();
         }
-        if (yest && useFilter) yest = yest.filter(dayFilter(targetYestStr));
+        if (yest && useFilter && !sameFile) yest = yest.filter(dayFilter(targetYestStr));
     } catch (e) {
         yest = null;
     }

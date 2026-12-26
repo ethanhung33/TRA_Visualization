@@ -26,6 +26,9 @@ py data/Taiwan/TRA/script/timetable_web.py
 # 高鐵
 py data/Taiwan/HSR/script/fetch_and_transform_hsr.py
 
+# 荷蘭（GTFS，全國鐵路；流程見 data/Netherlands/Rail/CLAUDE.md）
+py data/Netherlands/Rail/script/timetable.py
+
 # 日本各路線
 py data/Japan/<路線>/script/timetable.py
 ```
@@ -75,6 +78,10 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 **`map_color: [深色, 淺色]`**（topology segment 或組合成員，選用）：路網圖上該段的線色（組合系統依營運商上色）。
 **`map_style: "rail"`**（topology segment 或組合成員，選用）：路網圖上畫成黑白相間的鐵路符號。
 **國定假日**：`setting.json` 的 `holiday_calendar`（如 `data/Japan/holidays.json`）列出的日期讀休日檔。年末年始跑土休日班表的公司用 `holidays_yearend.json`。
+**`service_calendar`**（setting.json，選用）：行駛日零散、車次又多的系統，把全年的車放在一份 `timetable_all.json`（`SINGLE_FILE`），
+各車次以 `service` 指向這個檔案裡的行駛日位元表（範例 `data/Netherlands/Rail/`，全年 7 MB；逐日存檔會是數百 MB）。
+**`area`**（topology 車站，選用）：有畫在運行圖上、但屬於別的地區的站（如「境外」的 Antwerpen）；列車面板用藍框、直達圖用「以下 ○○」標出，與同名的 `is_other` 段併在同一框。
+**`timezone`**（setting.json，選用）：IANA 時區名稱，給有夏令時間的地區；載入時換算成 `timezone_offset`，「今天」也改用當地日期。
 **行駛日**：`dates`／`exclude_dates` 只在 `calendar_type: WEEKDAY_BITMAP` 生效，`WEEKEND_SELECT` 會忽略。
 **`day_kind`**（車次，選用）：`"saturday"`／`"holiday"`，給週六與假日班表不同、但同放在休日檔的車（範例 `data/Japan/Toei/`）。國定假日落在週六時算 `holiday`。
 **快取**：`index.html` 以 `core.js?v=…`、`main.js?v=…`、`style.css?v=…` 引用；改了哪個就換哪個的版本號（改 `transfer_worker.js` 則換 `core.js` 的，worker 沿用它），

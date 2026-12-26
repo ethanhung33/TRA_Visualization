@@ -259,6 +259,17 @@
                     ]
                 }
             ]
+        },
+        {
+            "id": "Netherlands",
+            "chinese_name": "荷蘭",
+            "systems": [
+                {
+                    "id": "Rail",
+                    "chinese_name": "荷蘭鐵路",
+                    "is_active": true
+                }
+            ]
         }
     ]
 }
