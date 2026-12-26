@@ -104,7 +104,7 @@ worker 只載入那些、用 `prefix_ids` 組合成一份班表再查；符合�
 `network_spec.json` 的 `transfer_filters` 定義可排除的車種大類，新系統若有需要特急券的車種要補進去。
 **`gap`**（view preset 的 lines 元素，km，選用）：與前一段之間留白，換到不同名的車站時兩個站名才都印得出來。
 **`tools/neighbour.py`**：直通車的他社區間若對方已收錄，就從對方的成品班表取（JR_East⇄Tokyo_Metro、JR_East←Odakyu、近鉄←阪神）；對方重轉後要跟著重跑。
-**`tools/through_types.py`**：直通車各區間的種別（都營、Metro、東急、京急、京成、京王、小田急、東武；任一家重轉後都要最後再跑一次，可重複執行）。
+**`tools/through_types.py`**：直通車各區間的種別（都營、Metro、東急、京急、京成、京王、小田急、東武、西武；任一家重轉後都要最後再跑一次，可重複執行）。
 都營、Metro 標的是下一家公司的種別，自家區間每站都停的改成 `type: "各駅停車"`、原標示留在 `label`；沿途種別不只一種時把 `[種別, 公司簡稱]` 依序寫進 `_types`（面板標題「各駅停車 908K – 急行（東急）」），畫線與篩選仍看 `type`。
 簡稱取自 setting.json 的 `short_name`；自家班表沒有的種別，標題顏色寫在 `through_color`（不會出現在車種篩選）。
 **共用工具**：`tools/ekitan.py`（駅探爬蟲＋轉換，日本線）、`tools/wiki_topology.py`（單線系統的維基拓樸）、`tools/opday.py`（「運転日」文字 → 實際行駛日）。

@@ -47,7 +47,7 @@ py ../../../tools/through_types.py   # 直通車各區間的種別，任一相�
 - **直通 JR**（`jr_ends`）：東西線（中野⇄三鷹、西船橋⇄津田沼）與千代田線（綾瀬⇄取手）的 JR 區間從本專案的 `JR_East` 班表補成 `is_other` 段，
   以邊界站時刻＋番号配對。JR_East 把常磐緩行線的同一班車在綾瀬記成兩筆（往北千住的那筆要排除），跨公司合併靠兩筆互標的 `direct` 認出是同一班。
 - **直通其他公司**（`other_ends`）：小田急、東武、西武、東葉高速、埼玉高速，停靠時刻取自 `raw_through.json`（整班車），
-  邊界站與公司的對應在 `OTHER`。除了小田急（與箱根登山，同在 `Odakyu`）與東武，都還沒收錄，段上沒有 `system_path`，收錄後填進 `TokyuThrough.PATHS`。
+  邊界站與公司的對應在 `OTHER`。除了小田急（與箱根登山，同在 `Odakyu`）、東武、西武，都還沒收錄，段上沒有 `system_path`，收錄後填進 `TokyuThrough.PATHS`。
 - **重轉順序**：Tokyo_Metro 與 JR_East 互相讀對方的成品班表（只讀自家段），任一方重爬後依序跑
   `Tokyo_Metro` → `JR_East` 的 `convert_timetable.py`；若重爬的是 JR_East，先轉 JR_East 再跑這兩步。
 - **直通東急**（`TokyuThrough`）：目黒／渋谷 以遠的停靠時刻來自 `raw_through.json`，新横浜以遠記為相模鉄道、横浜以遠記為横浜高速鉄道。

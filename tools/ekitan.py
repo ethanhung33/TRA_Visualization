@@ -878,7 +878,7 @@ def uniquify(out):
         n += 1
         seen = Counter()
         for it in items:
-            own = [s for s in it["segments"] if not s.get("is_other")]
+            own = [s for s in it["segments"] if not s.get("is_other")] or it["segments"]   # 只剩他社區間的車
             first = min(own, key=lambda s: s["t"][0])
             k = f"{no}|{first['s'][0]}"
             seen[k] += 1

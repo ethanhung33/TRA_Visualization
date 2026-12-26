@@ -100,6 +100,11 @@
                             "id": "Tobu",
                             "chinese_name": "東武鐵道",
                             "is_active": true
+                        },
+                        {
+                            "id": "Seibu",
+                            "chinese_name": "西武鐵道",
+                            "is_active": true
                         }
                     ]
                 },
