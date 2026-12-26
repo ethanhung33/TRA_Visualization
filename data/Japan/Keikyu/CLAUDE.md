@@ -36,5 +36,6 @@
 py data/Japan/Keikyu/script/timetable.py [PDF 路徑]     # 省略路徑則自動下載
 py data/Japan/Keikyu/script/build_topology.py
 py data/Japan/Keikyu/script/convert_timetable.py
+py tools/through_types.py   # 直通車各區間的種別，任一相關系統重轉後都要最後再跑
 py tools/validate_system.py data/Japan/Keikyu --timetable-sample 0
 ```

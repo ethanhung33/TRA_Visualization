@@ -1,6 +1,7 @@
 {
   "system_id": "Tokyu",
   "system_name": "東急電鉄",
+  "short_name": "東急",
 
   "data_fetch_strategy": "WEEKEND_FILE",
 
@@ -38,5 +39,8 @@
     "特急": ["#FF7B7B", "#C62828"],
     "Fライナー": ["#FF6E9C", "#AD1457"],
     "S-TRAIN": ["#8FC9FF", "#1565C0"]
+  },
+  "through_color": {
+    "通勤急行": ["#FFCA5F", "#EF6C00"]
   }
 }

@@ -1,6 +1,7 @@
 {
   "system_id": "Tokyo_Metro",
   "system_name": "東京メトロ",
+  "short_name": "メトロ",
 
   "data_fetch_strategy": "WEEKEND_FILE",
 
@@ -41,5 +42,9 @@
     "特急ロマンスカー": ["#FF7B7B", "#C62828"],
     "THライナー": ["#B98EFF", "#6A1B9A"],
     "S-TRAIN": ["#8FC9FF", "#1565C0"]
+  },
+  "through_color": {
+    "通勤特急": ["#FFCA5F", "#EF6C00"],
+    "特急": ["#FF7B7B", "#C62828"]
   }
 }

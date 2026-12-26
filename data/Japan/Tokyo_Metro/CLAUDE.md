@@ -24,6 +24,7 @@ py script/arrivals.py            # 抽查終點到達時刻，約 200 次 → ra
 py script/through.py             # 直通東急的車逐班查，約 2,900 次、間隔 0.5 秒、半小時 → raw_through.json（中斷後重跑只補沒查過的）
 py script/limited.py             # 座席指定列車整班車（官網停靠頁＋駅探小田急、西武站頁），約 50 次、一分鐘 → raw_limited.json
 py script/convert_timetable.py   # → timetable_weekday.json / timetable_holiday.json
+py ../../../tools/through_types.py   # 直通車各區間的種別，任一相關系統重轉後都要最後再跑
 ```
 
 爬蟲一律單線程、間隔 2 秒（`through.py` 只在改點後跑一次，用 0.5 秒）；遇到 403／429 就停，不要重試或換方式繞過。
