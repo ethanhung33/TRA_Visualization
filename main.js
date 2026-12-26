@@ -4236,7 +4236,6 @@ function updateBottomPanel(train) {
     let rawNo = train.no || train.train_no || train.id || "未知";
     let trainNo = String(rawNo).split('|')[0];
     let trainType = train.type || "";
-    const typeLabel = train._types ? train._types.join('→') : trainType;   // 跨公司直通、各家車種名稱不同
     
     let trainColor = "#888888"; 
     let _typeColors = getTrainColorValue(trainType);
@@ -4259,9 +4258,9 @@ function updateBottomPanel(train) {
 
     let displayTitle = "";
     if (showType && showId) {
-        displayTitle = `${typeLabel} ${trainNo}`;
+        displayTitle = `${trainType} ${trainNo}`;
     } else if (showType && !showId) {
-        displayTitle = `${typeLabel}`; // 👈 南海模式：只顯示「区間急行」
+        displayTitle = `${trainType}`; // 👈 南海模式：只顯示「区間急行」
     } else if (!showType && showId) {
         displayTitle = `${trainNo}`;   // 只顯示車次
     } else {
@@ -4289,6 +4288,25 @@ function updateBottomPanel(train) {
     const _pColor = (pTrain) => {
         let c = getTrainColorValue(pTrain.type);
         return c ? c[0] : "#888888";
+    };
+
+    // 跨公司直通、各區間種別不同的車（_types：依行駛順序的 [種別, 公司簡稱]）→ 標題前後接上他社區間的種別
+    const _withThrough = (t, chip) => {
+        if (!t._types || !showType) return chip;
+        const member = composeMembers.find(m => m.key === t._member);
+        const mine = (member ? member.settings : settings).short_name;
+        let at = t._types.findIndex(([, company]) => company === mine);
+        if (at < 0) at = Math.max(0, t._types.findIndex(([type]) => type === t.type));
+        const line = `<div style="width:8px; height:2px; background:#888; flex-shrink:0; margin:0 4px;"></div>`;
+        const part = ([type, company]) => {
+            const c = getTrainColorValue(type) || settings.through_color?.[type];
+            const color = c ? (isDarkMode ? c[0] : c[1] || c[0]) : '#888888';
+            return `<div style="white-space:nowrap; font-size:18px; font-weight:700; color:${color}; opacity:0.85;">${type}<span style="font-size:13px;">（${company}）</span></div>`;
+        };
+        const row = (html, wrap) => `<div style="display:flex; align-items:center;${wrap}">${html}</div>`;
+        // 太長時整段換到下一行，不從中間切斷
+        return row(t._types.slice(0, at).map(x => row(part(x) + line, '')).join('') + chip +
+            t._types.slice(at + 1).map(x => row(line + part(x), '')).join(''), ' flex-wrap:wrap;');
     };
 
     if (train.coupled_with && train.coupled_with.length > 0) {
@@ -4789,7 +4807,7 @@ function updateBottomPanel(train) {
         const renderNodeToHtml = (node) => {
             if (!node) return '';
 
-            let chipHtml = mkChip(node.train);
+            let chipHtml = _withThrough(node.train, mkChip(node.train));
             let lineColor = '#888'; 
 
             const getStartSta = (t) => {
@@ -4852,7 +4870,7 @@ function updateBottomPanel(train) {
             let gridRows = parallelGroup.map((pNode, idx) => {
                 let isFirst = idx === 0;
                 let isLast = idx === parallelGroup.length - 1;
-                let pChipHtml = (pNode === node) ? chipHtml : mkChip(pNode.train);
+                let pChipHtml = (pNode === node) ? chipHtml : _withThrough(pNode.train, mkChip(pNode.train));
 
                 // 🌟 核心修正 3：分離左、右括弧的渲染邏輯，移除不必要的 transform
                 let leftLineHtml = '';
@@ -4961,7 +4979,7 @@ function updateBottomPanel(train) {
     const familyRowHtml = _buildFamilyRow();
     const mainTitleHtml = familyRowHtml
         ? ''  // 有家族 row 時，主標題已包含在裡面
-        : `<span style="font-size:clamp(20px,5vw,26px);font-weight:900;color:${trainColor};letter-spacing:1px;">${displayTitle}</span>`;
+        : _withThrough(train, `<span style="white-space:nowrap;font-size:clamp(20px,5vw,26px);font-weight:900;color:${trainColor};letter-spacing:1px;">${displayTitle}</span>`);
 
     panel.innerHTML = `
         <div class="bottom-panel-wrapper">

@@ -1,6 +1,7 @@
 {
   "system_id": "Odakyu",
   "system_name": "小田急電鉄",
+  "short_name": "小田急",
 
   "data_fetch_strategy": "WEEKEND_FILE",
 

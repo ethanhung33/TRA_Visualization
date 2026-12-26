@@ -53,5 +53,6 @@
 py data/Japan/Toei/script/timetable.py          # 下載原始資料
 py data/Japan/Toei/script/build_topology.py     # 重建拓樸（改站時才需要）
 py data/Japan/Toei/script/convert_timetable.py
+py tools/through_types.py   # 直通車各區間的種別，任一相關系統重轉後都要最後再跑
 py tools/validate_system.py data/Japan/Toei --timetable-sample 0
 ```

@@ -1,6 +1,7 @@
 {
   "system_id": "Toei",
   "system_name": "都営交通",
+  "short_name": "都営",
   "data_fetch_strategy": "WEEKEND_FILE",
   "calendar_type": "WEEKDAY_BITMAP",
   "holiday_calendar": "data/Japan/holidays_yearend.json",
@@ -121,5 +122,9 @@
       "#FFB74D",
       "#E65100"
     ]
+  },
+  "through_color": {
+    "区間急行": ["#8FC9FF", "#1565C0"],
+    "快速特急": ["#FF6E9C", "#AD1457"]
   }
 }

@@ -15,6 +15,7 @@ py script/build_topology.py      # 維基「駅一覧」→ topology.json
 py script/timetable.py           # 約 3,300 頁、每秒最多兩頁、約 30 分鐘 → raw_timetable.json（中斷後三天內重跑會接續）
 py script/convert_timetable.py   # → timetable_weekday.json / timetable_holiday.json
 py ../JR_East/script/convert_timetable.py   # 常磐線直通車的小田急停站取自本系統，重爬後要重跑
+py ../../../tools/through_types.py   # 直通車各區間的種別，任一相關系統重轉後都要最後再跑
 ```
 
 爬蟲一律單線程；一遇到 403／429 就停，隔一段時間再重跑，不要換方式繞過。

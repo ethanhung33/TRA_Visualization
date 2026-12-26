@@ -1,6 +1,7 @@
 {
   "system_id": "Keio",
   "system_name": "京王電鉄",
+  "short_name": "京王",
 
   "data_fetch_strategy": "WEEKEND_FILE",
 

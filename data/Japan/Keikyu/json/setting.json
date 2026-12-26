@@ -1,6 +1,7 @@
 {
   "system_id": "Keikyu",
   "system_name": "京急電鉄",
+  "short_name": "京急",
   "data_fetch_strategy": "WEEKEND_FILE",
   "calendar_type": "WEEKDAY_BITMAP",
   "holiday_calendar": "data/Japan/holidays_yearend.json",
@@ -57,5 +58,12 @@
     "普通": ["#B0B0B0", "#666666"],
     "モーニング・ウィング号": ["#B98EFF", "#6A1B9A"],
     "イブニング・ウィング号": ["#D7A8FF", "#8E24AA"]
+  },
+  "through_color": {
+    "各駅停車": ["#B0B0B0", "#969696"],
+    "アクセス特急": ["#FFA45C", "#E65100"],
+    "快速": ["#5BD1C4", "#00796B"],
+    "快速特急": ["#FF6E9C", "#AD1457"],
+    "通勤特急": ["#FFCA5F", "#EF6C00"]
   }
 }

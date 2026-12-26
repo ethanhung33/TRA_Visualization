@@ -180,6 +180,7 @@ async function setupComposite(cset) {
         }
         composeMembers.push({ key, path, settings: mset, keep, trim, holidays, names, sid, prefixed: !!cset.prefix_ids, name: mset.system_name || key });
 
+        if (mset.through_color) cset.through_color = { ...mset.through_color, ...(cset.through_color || {}) };
         // 車種顏色：組合系統沒寫的種別沿用成員的設定
         //   組合一律用分組格式；扁平格式的成員（如新幹線系統）整組放在以成員名稱命名的分組下
         if (mset.train_color) {
@@ -213,6 +214,12 @@ function buildComposeIndex() {
 
 // 各公司對同一站的寫法不同（鳩ケ谷／鳩ヶ谷、瓢箪山／瓢簞山）→ 跨公司比對站名前先統一。只用於比對，不影響顯示
 const plainName = (n) => n.replace(/ヶ/g, 'ケ').replace(/簞/g, '箪');
+
+// 依序的車種名稱去掉相鄰重複的。每站都停的車各公司叫法不同（普通／各駅停車），視為同一種
+const distinctTypes = (kinds, name = (k) => k) => {
+    const plain = (k) => (name(k) === '普通' ? '各駅停車' : name(k));
+    return kinds.filter((k, i) => i === 0 || plain(k) !== plain(kinds[i - 1]));
+};
 
 function adaptMemberTrains(trains, m, links, cidx, stationName) {
     const out = [];
@@ -353,13 +360,31 @@ function mergeComposedTrains(lists, stationName) {
             if (cl.length === 1) { out.push(cl[0].train); continue; }
             const base = cl[0].train;
             cl.slice(1).forEach(o => alias.set(String(o.train.no), String(base.no)));
-            // 各家的車種名稱不同（京急的特急進了都営是各駅停車）→ 各區間記自己的車種，依行駛順序列在 _types。
+            // 各家的車種名稱不同（京急的特急進了都営是各駅停車）→ 各區間記自己的車種，依行駛順序把 [種別, 公司簡稱] 列在 _types。
             // 頭尾同名、只有中間那家不同的不算換車種（サンライズ瀬戸・出雲 併結區間的記法）
             const start = (o) => Math.min(...o.train.segments.filter(s => !s.is_other).map(s => s.t[1]));
-            const kinds = [...cl].sort((a, b) => start(a) - start(b)).map(o => o.train.type);
-            if (kinds[0] !== kinds[kinds.length - 1]) {
-                cl.forEach(o => o.train.segments.forEach(s => { if (!s.is_other) s._type = o.train.type; }));
-                base._types = kinds.filter((k, i) => k !== kinds[i - 1]);
+            const company = (o) => {
+                const m = composeMembers.find(x => x.key === o.train._member);
+                return m ? m.settings.short_name || m.name : o.train._member;
+            };
+            const kinds = distinctTypes([...cl].sort((a, b) => start(a) - start(b)).map(o => [o.train.type, company(o)]), k => k[0]);
+            // 班表裡已有整趟的種別（tools/through_types.py，含沒載入的公司）→ 用最完整的那份
+            const told = cl.map(o => o.train._types || []).sort((a, b) => b.length - a.length)[0];
+            if (told.length || kinds[0][0] !== kinds[kinds.length - 1][0]) {
+                // 一家代列的他社區間（_foreign）以那家自己的種別為準；那家途中換種別而有兩筆時，取時刻有重疊的那筆
+                const clock = (s) => s.t.filter(x => typeof x === 'number');
+                const overlap = (o, s) => {
+                    const ts = clock(s), lo = Math.min(...ts), hi = Math.max(...ts);
+                    return Math.max(0, ...o.train.segments.filter(k => !k.is_other && !k._foreign).map(k =>
+                        Math.min(hi, Math.max(...clock(k))) - Math.max(lo, Math.min(...clock(k)))));
+                };
+                cl.forEach(o => o.train.segments.forEach(s => {
+                    if (s.is_other) return;
+                    const theirs = typeof s._foreign !== 'string' ? [] : cl.filter(x => s._foreign.endsWith(`/${x.train._member}/`))
+                        .map(x => [overlap(x, s), x]).sort((x, y) => y[0] - x[0]);
+                    s._type = (theirs.length ? theirs[0][1] : o).train.type;
+                }));
+                base._types = told.length ? told : kinds;
             }
             const couples = cl.flatMap(o => o.train.coupled_with || []);
             if (couples.length) base.coupled_with = couples;

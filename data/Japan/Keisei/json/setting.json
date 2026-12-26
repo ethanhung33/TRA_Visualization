@@ -1,6 +1,7 @@
 {
   "system_id": "Keisei",
   "system_name": "京成電鉄",
+  "short_name": "京成",
 
   "data_fetch_strategy": "WEEKEND_FILE",
 
@@ -39,5 +40,11 @@
     "モーニングライナー": ["#B98EFF", "#6A1B9A"],
     "イブニングライナー": ["#D3A5FF", "#8E24AA"],
     "臨時ライナー": ["#FFB3E6", "#B0268C"]
+  },
+  "through_color": {
+    "快特": ["#FF6E9C", "#AD1457"],
+    "各駅停車": ["#B0B0B0", "#969696"],
+    "急行": ["#FF9472", "#D84315"],
+    "エアポート快特": ["#8FC9FF", "#1565C0"]
   }
 }

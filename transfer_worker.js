@@ -97,7 +97,7 @@ function describe(train, segs) {
     const typed = segs && segs.filter(s => s._type);
     if (typed && typed.length) {
         const { _info, ...rest } = train;
-        const kinds = typed.map(s => s._type).filter((k, i, all) => k !== all[i - 1]);
+        const kinds = distinctTypes(typed.map(s => s._type));
         const info = describe({ ...rest, type: typed[0]._type, _label: kinds.join('→'), _member: typed[0].id.split('/')[0] });
         return { ...info, type: train.type };
     }
