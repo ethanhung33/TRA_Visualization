@@ -5029,7 +5029,11 @@ function updateBottomPanelStation(st_id) {
         
         while (true) {
             let advanced = false;
-            
+
+            // 繞圈的車（山手線、大阪環状線）會一圈接一圈跑到深夜，終點只看到這一圈
+            let endSeg = curr.segments && curr.segments[curr.segments.length - 1];
+            if (endSeg && String(curr.segments[0].s[0]) === String(endSeg.s[endSeg.s.length - 1])) break;
+
             let dInfo = curr.coupled_with ? curr.coupled_with.find(cx => cx.action === "direct") : null;
             if (dInfo) {
                 let nxt = timetable.find(tx => String(tx.no || tx.train_no || tx.id) === String(dInfo.train_id));
@@ -5430,7 +5434,7 @@ function updateBottomPanelStation(st_id) {
                 <div style="width: 100%; overflow-x: auto; white-space: nowrap; scrollbar-width: none; text-align: left;">
                     <div style="font-size: clamp(20px, 5vw, 26px); font-weight: 900; color: ${theme.textMain}; letter-spacing: 1px; display: inline-block;">${stName}</div>
                 </div>
-                <div style="font-size: clamp(13px, 3.5vw, 16px); color: ${theme.textSub}; margin-top: 4px; font-weight: bold;">即將發車</div>
+                <div style="font-size: clamp(13px, 3.5vw, 16px); color: ${theme.textSub}; margin-top: 4px; font-weight: bold;">即將發車<button type="button" class="direct-map-btn" onclick="event.stopPropagation(); DirectMap.open('${st_id}')">🌳 直達圖</button></div>
                 <div class="mobile-drag-handle"></div>
             </div>
 
@@ -9139,6 +9143,48 @@ loadSystemMenu();
 })();
 
 // ==========================================
+// 🔗 併結：班表把併結區間只記在主車次上（はやぶさ 東京～新青森、こまち 只有 盛岡～秋田），
+//   這裡算出被併結的那班車（guest）掛在主車次（host）上走的區間，給停站圖與直達圖用
+//   → [{ guest, host, at: 併結／分割站名, after: 在 at 之後（併入）或之前（拆出）, segments: 主車次的那一段 }]
+// ==========================================
+const CoupledRuns = (() => {
+    const noOf = (t) => String(t.no || t.train_no || t.id);
+    const placeOf = (id) => plainName(getStationName(id));
+    const flat = (train) => train.segments.flatMap((seg, k) => seg.s.map((id, i) => ({ k, i, name: placeOf(id), t: seg.t[i * 2] })));
+
+    function list(trains) {
+        const byNo = new Map(), found = [];
+        const linked = trains.filter(t => t.segments && t.segments.length && (t.coupled_with || []).some(c => c.action === 'split' || c.action === 'merge'));
+        linked.forEach(t => byNo.set(noOf(t), { train: t, path: flat(t) }));
+        byNo.forEach(({ train: guest, path: mine }) => guest.coupled_with.forEach(c => {
+            const other = (c.action === 'split' || c.action === 'merge') && byNo.get(String(c.train_id));
+            if (!other || other.train === guest) return;
+            const at = placeOf(c.station_id), path = other.path, here = path.findIndex(x => x.name === at);
+            const after = mine[mine.length - 1].name === at;
+            if (here <= 0 || path[path.length - 1].name === at || (!after && mine[0].name !== at)) return;
+            // 有些車（つばさ）自己就記了併結區間
+            const own = new Set(mine.map(x => `${x.name}|${x.t}`));
+            if (path.filter(x => own.has(`${x.name}|${x.t}`)).length > 1) return;
+            found.push({ guest, host: other.train, at, after, here, path });
+        }));
+        // 主車次途中先併入、後來又拆出一組車時，掛著走的只有兩站之間
+        found.forEach(r => {
+            const rest = found.filter(x => x.host === r.host && x.after !== r.after && (r.after ? x.here > r.here : x.here < r.here)).map(x => x.here);
+            r.until = !rest.length ? (r.after ? r.path.length - 1 : 0) : r.after ? Math.min(...rest) : Math.max(...rest);
+            const [a, b] = r.after ? [r.here, r.until] : [r.until, r.here];
+            r.segments = r.host.segments.map((seg, k) => {
+                const part = r.path.slice(a, b + 1).filter(x => x.k === k).map(x => x.i);
+                if (!part.length) return null;
+                const [i, j] = [part[0], part[part.length - 1] + 1];
+                return { ...seg, s: seg.s.slice(i, j), t: seg.t.slice(i * 2, j * 2), v: (seg.v || []).slice(i, j) };
+            }).filter(Boolean);
+        });
+        return found;
+    }
+    return { list };
+})();
+
+// ==========================================
 // 🚉 停站圖：各車種在目前路線上停哪些站（由當天時刻表統計，不需另外維護）
 //   符號分四級（全停／幾乎停／部分停／幾乎不停）；沒有圓＝通過；細線＝只有少數班次行駛
 // ==========================================
@@ -9201,11 +9247,20 @@ const StopPattern = (() => {
         const strict = preset.strict_segments
             ? new Set(preset.lines.map(l => typeof l === 'string' ? l : l.id)) : null;
 
+        // 併結中的車跟著主車次停的站，也算進它自己的車種（同車種的已算在主車次）
+        const today = timetable.filter(t => !t._isYesterday), coupled = new Map();
+        CoupledRuns.list(today).forEach(r => {
+            if (r.guest.type === r.host.type) return;
+            const own = coupled.get(r.guest) || { before: [], after: [] };
+            own[r.after ? 'after' : 'before'].push(...r.segments);
+            coupled.set(r.guest, own);
+        });
+
         const rows = new Map();
-        timetable.forEach(train => {
-            if (train._isYesterday) return;
+        today.forEach(train => {
             const visits = [];         // 依序行經的圖上車站
-            (train.segments || []).forEach(seg => {
+            const more = coupled.get(train) || { before: [], after: [] };
+            [...more.before, ...(train.segments || []), ...more.after].forEach(seg => {
                 if (seg.is_other || (strict && !strict.has(seg.id))) return;
                 seg.s.forEach((raw, i) => {
                     const id = String(raw);
@@ -9343,5 +9398,698 @@ const StopPattern = (() => {
         e.stopImmediatePropagation();   // 不要連運行圖的選取一起清掉
     }, true);
 
-    return { open, collect };
+    return { open, collect, levelOf, inkOn };
+})();
+
+// ==========================================
+// 🌳 直達圖：從某個車站不換車能到哪些站（車站面板「直達圖」按鈕）
+//   每班車從本站往後的行經站疊成一棵樹，依出發方向分頁；分岔的支線拉到右欄和主線並排，
+//   繞一段又會合的（台鐵山線／海線）接回主線。各站時刻是指定時刻以後出發、最早抵達的那班直達車。
+//   班表省略的通過站用拓樸補上，快車與慢車才會疊在同一條路上；他社區間讀對方的拓樸，
+//   沒有收錄的公司則以停站最多的列車當站序。
+// ==========================================
+const DirectMap = (() => {
+    const $ = (id) => document.getElementById(id);
+    const modal = $('direct-map-modal'), body = $('direct-map-body'), timeInput = $('direct-map-time');
+    const infoEl = $('direct-map-info'), dirsEl = $('direct-map-dirs'), typesEl = $('direct-map-types');
+    const NEW_DAY = 120;        // 這個時刻以前算前一個營運日的深夜（與車站面板一致）
+    const REJOIN_MIN = 4;       // 支線與主線會合後還有這麼多站才接回去；更短的（成田空港）各走各的
+    const MAX_DETOUR = 2;       // 只差這麼幾站的繞行（福井鉄道進出福井駅前）不另外分岔
+    const MAX_LINK_GAP = 60;    // 直通、拆解、併結時前後車最多隔幾分鐘
+    const RARE = 0.05;          // 班次低於這個方向的這個比例 → 細線
+    const MAX_WAIT = 110;       // 右欄快空出來時，主線最多留白幾 px 等它
+    const MIN_COLUMN = 20;      // 車種多時停站欄最窄縮到幾 px
+
+    const isOpen = () => modal.style.display !== 'none';
+    const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const noOf = (t) => String(t.no || t.train_no || t.id);
+    const colorOf = (type) => {
+        const c = getTrainColorValue(type);
+        return c ? getColor(c) : isDarkMode ? '#BBBBBB' : '#666666';
+    };
+
+    let opened = 0;             // 開啟編號：等拓樸時又開了別站，就放棄舊的
+    let root = null;            // { id, name, key }
+    let rides = [];             // 每次從本站搭車：{ id, type, train, dep, seq: 之後依序行經的站 }
+    let pick = null, dir = null, tree = null, tips = [], chosen = null;
+    let hidden = [];            // 停站欄放不下而沒列出的車種
+
+    // ---- 他社區間的站序 ----
+    const graphs = new Map();   // system_path → Promise<站名 → (相鄰站名 → km)>
+    function loadGraph(path) {
+        if (!graphs.has(path)) graphs.set(path, (async () => {
+            try {
+                const res = await fetch(`${path}json/topology.json`, { cache: 'no-cache' });
+                if (!res.ok) return null;
+                const graph = new Map();
+                const join = (a, b, km) => {
+                    if (!graph.has(a)) graph.set(a, new Map());
+                    graph.get(a).set(b, Math.min(km, graph.get(a).get(b) ?? Infinity));
+                };
+                (await res.json()).segments.forEach(seg => seg.stations.forEach((st, i, all) => {
+                    if (!i) return;
+                    const a = plainName(all[i - 1].name), b = plainName(st.name);
+                    const km = Math.abs(st.km - all[i - 1].km) || 0.5;
+                    join(a, b, km);
+                    join(b, a, km);
+                }));
+                return graph;
+            } catch (e) {
+                graphs.delete(path);    // 下次開啟再試
+                return null;
+            }
+        })());
+        return graphs.get(path);
+    }
+
+    // 兩站之間最短路上的站（不含頭尾）；到不了傳回 null
+    function between(graph, a, b) {
+        if (!graph.has(a) || !graph.has(b)) return null;
+        if (graph.get(a).has(b)) return [];
+        const cost = new Map([[a, 0]]), prev = new Map(), done = new Set();
+        for (;;) {
+            let at = null;
+            cost.forEach((c, n) => { if (!done.has(n) && (at === null || c < cost.get(at))) at = n; });
+            if (at === null) return null;
+            if (at === b) break;
+            done.add(at);
+            graph.get(at).forEach((km, n) => {
+                if (cost.get(at) + km >= (cost.get(n) ?? Infinity)) return;
+                cost.set(n, cost.get(at) + km);
+                prev.set(n, at);
+            });
+        }
+        const path = [];
+        for (let n = prev.get(b); n !== a; n = prev.get(n)) path.unshift(n);
+        return path;
+    }
+
+    // ---- 列車 → 依序行經的站 ----
+    // 傳回 (train) → [{ key, name, co, stop, board, arr, dep }]；通過站只有 key、name、co
+    function createReader(loaded) {
+        const names = new Map(), order = new Map();
+        topology.segments.forEach(seg => {
+            const idx = new Map();
+            seg.stations.forEach((st, i) => {
+                if (!names.has(String(st.id))) names.set(String(st.id), st.name);
+                if (!idx.has(String(st.id))) idx.set(String(st.id), i);
+            });
+            if (!order.has(String(seg.id))) order.set(String(seg.id), { stations: seg.stations, idx });
+        });
+        const nameOf = (id) => names.get(String(id)) || String(id);
+        const companyOf = (seg) => {
+            if (seg.is_other) return seg.system_name || String(seg.id).replace(/^other_/, '');
+            const member = composeMembers.find(m => String(seg.id).startsWith(`${m.key}/`));
+            return member ? member.name : settings.system_name || '';
+        };
+
+        // 沒有拓樸可查的他社區間：兩站之間停最多站的那班車怎麼走
+        const observed = new Map();
+        timetable.forEach(train => (train.segments || []).forEach(seg => {
+            if (!seg.is_other || loaded.get(seg.system_path)) return;
+            const list = seg.s.map(id => plainName(nameOf(id)));
+            for (let i = 0; i < list.length; i++) for (let j = i + 2; j < list.length; j++) {
+                const mid = list.slice(i + 1, j);
+                if ((observed.get(`${list[i]}|${list[j]}`) || []).length < mid.length) observed.set(`${list[i]}|${list[j]}`, mid);
+                if ((observed.get(`${list[j]}|${list[i]}`) || []).length < mid.length) observed.set(`${list[j]}|${list[i]}`, [...mid].reverse());
+            }
+        }));
+
+        const routes = new Map();
+        function skipped(seg, i) {      // 第 i-1 與第 i 站之間省略的站名
+            const a = seg.s[i - 1], b = seg.s[i];
+            const key = `${seg.is_other ? seg.system_path || '' : seg.id}|${a}|${b}`;
+            if (routes.has(key)) return routes.get(key);
+            let list = [];
+            if (seg.is_other) {
+                const x = plainName(nameOf(a)), y = plainName(nameOf(b)), graph = loaded.get(seg.system_path);
+                list = (graph && between(graph, x, y)) || observed.get(`${x}|${y}`) || [];
+            } else {
+                const line = order.get(String(seg.id));
+                const from = line ? line.idx.get(String(a)) : undefined, to = line ? line.idx.get(String(b)) : undefined;
+                if (from !== undefined && to !== undefined) {
+                    const st = line.stations, last = st.length - 1;
+                    // 環狀線（山手線）頭尾是同一站 → 走比較近的那一邊
+                    const loop = last > 2 && String(st[0].id) === String(st[last].id) ? last : 0;
+                    const step = Math.sign(to - from) * (loop && Math.abs(to - from) > loop / 2 ? -1 : 1);
+                    const next = (k) => (loop ? (k + step + loop) % loop : k + step);
+                    if (from !== to) for (let k = next(from); k !== to; k = next(k)) list.push(st[k].name);
+                }
+            }
+            routes.set(key, list);
+            return list;
+        }
+
+        const cache = new Map();
+        return (train) => {
+            if (cache.has(train)) return cache.get(train);
+            const out = [];
+            (train.segments || []).forEach(seg => {
+                const co = companyOf(seg), last = out[out.length - 1];
+                // 跨午夜的車換到下一段時，時刻可能又從 0 起算 → 接續前一段
+                const shift = last && seg.t[0] < last.arr - 300 ? 1440 : 0;
+                seg.s.forEach((id, i) => {
+                    const mid = i ? skipped(seg, i) : [];
+                    mid.forEach(name => out.push({ key: plainName(name), name, co, stop: false }));
+                    const jump = i > 0 && !!seg.is_other && !mid.length;    // 中間可能還有查不到的站
+                    const name = nameOf(id), key = plainName(name), v = seg.v ? seg.v[i] : 0;
+                    const arr = seg.t[i * 2] + shift, dep = seg.t[i * 2 + 1] + shift;
+                    const prev = out[out.length - 1];
+                    if (!i && prev && prev.key === key) {       // 段與段的交會站
+                        prev.stop = prev.stop || v !== 2;
+                        prev.board = prev.board || (v !== 2 && v !== 3);
+                        prev.dep = Math.max(prev.dep, dep);
+                    } else out.push({ key, name, co, stop: v !== 2, board: v !== 2 && v !== 3, arr, dep, jump });
+                });
+            });
+            cache.set(train, out);
+            return out;
+        };
+    }
+
+    // ---- 從本站出發的每一次搭乘 ----
+    function collect(loaded) {
+        const read = createReader(loaded), byNo = new Map();
+        const trains = timetable.filter(t => !t._isYesterday && t.segments);
+        trains.forEach(t => { if (!byNo.has(noOf(t))) byNo.set(noOf(t), t); });
+
+        // 不必下車就能坐到的下一班：{ i: 本車第幾站, next, j: 接到對方第幾站 }
+        const linksOf = (train) => {
+            const mine = read(train), end = mine.length - 1, out = [];
+            (train.coupled_with || []).forEach(c => {
+                const next = byNo.get(String(c.train_id));
+                if (!next || next === train || c.action === 'direct_from') return;
+                const theirs = read(next);
+                if (theirs.length < 2) return;
+                // 兩班都記了併結區間（つばさ 與 やまびこ）：是並排在走，不是接續
+                if (c.action !== 'direct') {
+                    const times = new Set(theirs.filter(x => x.stop).map(x => `${x.key}|${x.arr}`));
+                    if (mine.filter(x => x.stop && times.has(`${x.key}|${x.arr}`)).length > 1) return;
+                }
+                let i = end, j = 0;
+                if (mine[end].key !== theirs[0].key) {
+                    if (c.action !== 'split' && c.action !== 'merge') return;
+                    const at = plainName(getStationName(c.station_id));
+                    i = mine.findIndex(x => x.key === at);
+                    j = theirs.findIndex(x => x.key === at);
+                    if (i < 0 || j < 0 || (i !== end && j !== 0)) return;    // 併入別車，或由本車拆出
+                }
+                const gap = theirs[j].dep - mine[i].arr;
+                if (gap >= 0 && gap <= MAX_LINK_GAP && j < theirs.length - 1) out.push({ i, next, j });
+            });
+            return out;
+        };
+
+        const joined = new Map();       // 主車次 → 途中併入、一起走到終點的別種車
+        CoupledRuns.list(trains).forEach(r => {
+            if (!r.after || r.until < r.path.length - 1 || r.guest.type === r.host.type) return;
+            joined.set(r.host, [...(joined.get(r.host) || []), r]);
+        });
+
+        const list = [];
+        let id = 0;
+        // who：{ type, train: 在本站上的車, as: 坐的那一節自己的車次, guest: 併結中不是主車次的那班 }
+        function follow(who, train, from, seq, seen) {
+            const stops = read(train), links = linksOf(train).filter(l => !seen.has(l.next));
+            for (let i = from; i < stops.length; i++) {
+                if (stops[i].key === root.key) {        // 繞一圈回到本站：後面的下次再搭
+                    if (seq.length) list.push({ ...who, id, seq, looped: true });
+                    return;
+                }
+                seq.push(stops[i]);
+                const here = links.filter(l => l.i === i);
+                const last = i === stops.length - 1;
+                here.forEach((l, k) => {
+                    if (last && k === 0) return;
+                    // 途中拆出去的車：坐在那幾節車廂，車種算它自己的
+                    follow(activeTrainTypes.has(l.next.type) ? { ...who, type: l.next.type, as: l.next, guest: true } : who, l.next, l.j + 1, [...seq], new Set([...seen, l.next]));
+                });
+                if (last && here.length) {
+                    follow(who, here[0].next, here[0].j + 1, seq, new Set([...seen, here[0].next]));
+                    return;
+                }
+            }
+            if (seq.length) list.push({ ...who, id, seq });
+        }
+        for (const train of trains) {
+            const active = activeTrainTypes.has(train.type);
+            if (!active && !(train.coupled_with || []).some(c => c.action === 'split' || c.action === 'merge')) continue;
+            if (!train.segments.some(seg => seg.s.some(s => String(s) === root.id))) continue;
+            const stops = read(train), who = { type: train.type, train, as: train };
+            stops.forEach((st, i) => {
+                if (st.key !== root.key || !st.board) return;
+                const before = list.length;
+                id++;
+                if (i === stops.length - 1) {           // 本站是換車次的地方，直通後段才是要坐的
+                    const l = linksOf(train).find(x => x.i === i);
+                    // 後段若自己也停本站，會以它自己的車次列入
+                    if (!l || read(l.next)[l.j].board) return;
+                    follow(who, l.next, l.j + 1, [], new Set([train, l.next]));
+                } else {
+                    follow(who, train, i + 1, [], new Set([train]));
+                    (joined.get(train) || []).forEach(({ guest, at }) => {
+                        if (!activeTrainTypes.has(guest.type) || stops.findIndex(x => x.key === at) > i) return;
+                        id++;
+                        follow({ type: guest.type, train, as: guest, guest: true }, train, i + 1, [], new Set([train, guest]));
+                    });
+                }
+                for (let k = before; k < list.length; k++) list[k].dep = Math.floor(st.dep);
+                // 主車次的車種沒勾選：只留掛在它上面、有勾選的車
+                if (!active) list.push(...list.splice(before).filter(r => r.guest));
+            });
+        }
+        return list;
+    }
+
+    // ---- 疊成樹 ----
+    const total = (counts) => Object.values(counts).reduce((a, b) => a + b, 0);
+    const add = (counts, type, n = 1) => { counts[type] = (counts[type] || 0) + n; };
+    const settle = (node) => { while (node.to) node = node.to; return node; };
+    const byRuns = (node) => node.k.sort((a, b) => total(b.r) - total(a.r));
+
+    function buildTree(list) {
+        const make = (st, p) => ({ key: st.key, name: st.name, co: st.co, p, k: [], r: {}, s: {}, e: 0, jump: true });
+        const top = make({ key: root.key, name: root.name, co: '' }, null);
+        list.forEach(ride => {
+            let node = top;
+            const tag = `${ride.id}|${ride.type}`;      // 途中拆開的車，共同走的區間只算一次
+            ride.at = [];
+            ride.seq.forEach((st, i) => {
+                let next = node.k.find(c => c.key === st.key);
+                if (!next) node.k.push(next = make(st, node));
+                node = next;
+                node.jump = node.jump && !!st.jump;
+                const fresh = node.tag !== tag;
+                node.tag = tag;
+                if (fresh) add(node.r, ride.type);
+                if (st.stop && fresh) add(node.s, ride.type);
+                if (st.stop) ride.at.push([node, Math.floor(st.arr)]);
+                if (i === ride.seq.length - 1 && !ride.looped) node.e++;
+            });
+        });
+        rejoin(top, true);
+        flat(top).forEach(n => { if (n.join) (n.join = settle(n.join)).keep = true; });
+        top.k.forEach(c => { c.way = c.key; });      // 方向以緊鄰本站的站為準；那站通過不停時會被 tidy 略去
+        tidy(top);
+        return top;
+    }
+
+    function absorb(node, other) {      // other 併入同名的 node
+        other.to = node;
+        Object.entries(other.r).forEach(([t, n]) => add(node.r, t, n));
+        Object.entries(other.s).forEach(([t, n]) => add(node.s, t, n));
+        node.e += other.e;
+        node.join = node.join || other.join;
+        node.keep = node.keep || other.keep;
+        other.k.forEach(c => {
+            const same = node.k.find(x => x.key === c.key);
+            if (same) absorb(same, c);
+            else { c.p = node; node.k.push(c); }
+        });
+    }
+    const flat = (node, out = []) => {      // 整棵子樹，班次多的路先走
+        out.push(node);
+        byRuns(node).forEach(c => flat(c, out));
+        return out;
+    };
+    const heightOf = (node) => 1 + Math.max(0, ...node.k.map(heightOf));
+
+    // 兩條路在 a、b（同一站）相遇後是不是走同一條路。只是交叉（中央線與山手線在代々木、新宿）
+    // 或反向繞圈的，後面沒有共同的站，不算會合
+    function sameWay(a, b) {
+        const mine = new Set(flat(a).map(x => x.key)), theirs = new Set(flat(b).map(x => x.key));
+        const shared = [...mine].filter(k => theirs.has(k)).length;
+        return heightOf(b) >= REJOIN_MIN && (shared > 1 || mine.size === 1);
+    }
+
+    // 同一個分岔點的兩條路後來又會合 → 會合站以後併成一條，支線末端以 join 指向會合站
+    function rejoin(node, isRoot) {
+        const merge = (main, side) => {
+            const line = new Map();
+            flat(main).forEach(x => { if (!line.has(x.key)) line.set(x.key, x); });
+            for (const meet of flat(side)) {
+                const target = line.get(meet.key);
+                if (!target) continue;
+                if (meet === side) {
+                    const skipped = [];
+                    for (let x = target.p; x !== node; x = x.p) skipped.push(x);
+                    // 站序不明、只少繞一小段，或之後走同一條路的快車（高崎線從東京直接到上野）→ 中間算通過。
+                    // 其他情況是真的相鄰站（環狀線的另一個方向），各走各的
+                    if (!side.jump && (isRoot || skipped.length > MAX_DETOUR) && !sameWay(meet, target)) continue;
+                    skipped.forEach(x => Object.entries(side.r).forEach(([t, n]) => add(x.r, t, n)));
+                } else {
+                    if (isRoot || !sameWay(meet, target)) continue;
+                    if (target === main) return false;      // main 才是直接跳到會合站的那條 → 對調再併
+                    // 支線在會合站之前還有別的分岔時，主幹仍是往會合站的那條
+                    meet.p.join = target;
+                    target.keep = true;
+                }
+                meet.p.k.splice(meet.p.k.indexOf(meet), 1);
+                absorb(target, meet);
+                return true;
+            }
+            return false;
+        };
+        const once = () => {
+            byRuns(node);
+            for (let i = 0; i < node.k.length; i++) for (let j = i + 1; j < node.k.length; j++) {
+                if (merge(node.k[i], node.k[j]) || merge(node.k[j], node.k[i])) return true;
+            }
+            return false;
+        };
+        while (once());
+        node.k.forEach(c => rejoin(c, false));
+    }
+
+    // 沒有車停、也不是分岔或會合點的站不列
+    function tidy(node) {
+        node.k = node.k.map(c => {
+            const way = c.way;
+            while (!total(c.s) && c.k.length === 1 && !c.keep && !c.join) c = c.k[0];
+            c.way = way;
+            c.p = node;
+            return c;
+        });
+        byRuns(node).forEach(tidy);
+    }
+
+    // ---- 時刻 ----
+    function startTime() {
+        const [h, m] = (timeInput.value || '0:0').split(':').map(Number);
+        const t = h * 60 + m;
+        return t < NEW_DAY ? t + 1440 : t;
+    }
+    // 各站最早抵達的一班；同時抵達取晚出發的，併結中的兩班取主車次
+    function earliest(list) {
+        const from = startTime(), best = new Map();
+        list.forEach(ride => {
+            if (ride.dep < from) return;
+            ride.at.forEach(([node, arr]) => {
+                node = settle(node);
+                const b = best.get(node);
+                if (!b || arr < b.arr || (arr === b.arr && (ride.dep > b.dep || (ride.dep === b.dep && b.ride.guest && !ride.guest)))) best.set(node, { arr, dep: ride.dep, ride });
+            });
+        });
+        return best;
+    }
+
+    // ---- 畫面 ----
+    const isMajor = (n, all) => n.e >= Math.max(5, all * RARE);
+    // 班次最多的終點＋最遠的主要終點。繞圈後從另一頭也到得了的終點（山手線的大崎）分不出方向，
+    // 有別的主要終點可用時就不用它
+    function labelOf(section, _, sections) {
+        const all = total(section.r), ends = new Map(), others = new Map();
+        const pathTo = (n) => { const keys = []; for (let x = n.p; x && x.p; x = x.p) keys.push(x.key); return keys; };
+        sections.forEach(s => { if (s !== section) flat(s).forEach(n => { if (n.e) others.set(n.name, [...(others.get(n.name) || []), ...pathTo(n)]); }); });
+        // 沿途有共同的站（山線與海線往基隆）就不是從另一頭繞來的
+        const isOwn = (n) => !others.has(n.name) || pathTo(n).some(k => others.get(n.name).includes(k));
+        (function walk(n, depth) {
+            if (n.e) {
+                const end = ends.get(n.name) || { name: n.name, runs: 0, far: 0, own: isOwn(n) };
+                end.runs += n.e;
+                if (isMajor(n, all)) end.far = Math.max(end.far, depth);
+                ends.set(n.name, end);
+            }
+            n.k.forEach(c => walk(c, depth + 1));
+        })(section, 1);
+        const ranked = [...ends.values()].sort((a, b) => b.runs - a.runs), own = ranked.filter(e => e.own);
+        const list = own.length && own[0].runs >= Math.max(5, all * 0.1) ? own : ranked;
+        const far = list.reduce((a, b) => (b.far >= a.far ? b : a), { far: 1, name: '' });
+        return [...new Set([list[0] && list[0].name, far.name].filter(Boolean))].join('・') || section.name;
+    }
+
+    function mark(x, y, stop, run, color, big = 7.5) {
+        const level = StopPattern.levelOf(stop, run);
+        if (level === 'pass') return '';
+        const dot = (r, w) => `<circle cx="${x}" cy="${y}" r="${r}" class="stop-pattern-dot" stroke="${color}" stroke-width="${w}"/>`;
+        if (level === 'seldom') return dot(3.5, 2);
+        return dot(big, 3) + (level === 'mostly' ? `<circle cx="${x}" cy="${y}" r="${big > 7 ? 2.6 : 2}" fill="${color}"/>`
+            : level === 'part' ? `<path d="M${x - big} ${y}h${big * 2}" stroke="${color}" stroke-width="3"/>` : '');
+    }
+
+    // 各站的位置。支線從分岔處拉到右欄；右欄正被佔用，或支線自己再分岔時，縮排列在下面。
+    // 右欄讓給主要的支線（車次×站數）：被較小的支線佔住時，那條改成縮排再排一次，要接回主線的改用文字註明
+    const weightOf = (node) => flat(node).reduce((sum, n) => sum + total(n.r), 0);
+    function arrange(section) {
+        const inline = new Set(), noted = new Set();
+        for (;;) {
+            const plan = tryArrange(section, inline, noted);
+            if (!plan.demote) return plan;
+            inline.add(plan.demote);
+            flat(plan.demote).forEach(n => { if (n.join) noted.add(n); });
+        }
+    }
+    function tryArrange(section, inline, noted) {
+        const all = total(section.r), items = [], placed = new Map(), depth = [0, 0];
+        let right = 0, bottom = 0, holder = null, demote = null;
+        (function place(n, col, lane, y, from, gap) {
+            for (;;) {
+                const cap = n.co && n.co !== (from ? from.n.co : root.co);
+                const joins = items.filter(it => it.n.join === n && !noted.has(it.n));
+                if (joins.length) y = Math.max(y, ...joins.map(it => it.y + it.h / 2)) + 18;
+                if (col === 0 && joins.some(it => it.col)) right = y;      // 支線接回來了，右欄空出來
+                if (cap) y += 20;
+                const h = isMajor(n, all) ? 34 : 26;
+                const it = { n, col, lane, from, h, y: y + h / 2, gap, cap, joins };
+                items.push(it);
+                placed.set(n, it);
+                depth[col] = Math.max(depth[col], lane);
+                y += h;
+                bottom = Math.max(bottom, y);
+                const sides = n.k.slice(1);
+                const lead = col ? null : sides.filter(s => !inline.has(s)).sort((a, b) => weightOf(b) - weightOf(a))[0];
+                if (lead) {
+                    if (right > y && right - y <= Math.min(MAX_WAIT, flat(lead).length * 26)) y = right;
+                    if (right <= y) {
+                        holder = lead;
+                        right = place(lead, 1, 0, y + 18, it, y + 9) + 14;
+                        // 還要接回主線的支線，接回去之前右欄都留給它
+                        if (items.some(x => x.col && x.n.join && !noted.has(x.n) && !placed.has(x.n.join))) right = Infinity;
+                        sides.splice(sides.indexOf(lead), 1);
+                        y += 18;
+                    } else if (weightOf(holder) < weightOf(lead)) demote = demote || holder;
+                }
+                for (const side of sides) y = place(side, col, lane + 1, y, it, 0);
+                if (n.join && (placed.has(n.join) || noted.has(n))) {
+                    it.note = y;
+                    y += 20;
+                    bottom = Math.max(bottom, y);
+                }
+                if (!n.k.length) return y;
+                from = it;
+                n = n.k[0];
+                gap = 0;
+            }
+        })(section, 0, 0, 6, null, 0);
+        return { items, depth, bottom, demote };
+    }
+
+    function draw(section, best) {
+        const all = total(section.r), narrow = window.innerWidth < 600;
+        const { items, depth, bottom } = arrange(section);
+
+        const two = items.some(it => it.col), avail = body.clientWidth;
+        const x0 = narrow ? 16 : 28, step = narrow ? 12 : 20, off = narrow ? 11 : 18;
+        // 站名欄依最長的站名，有上限；太長的字會縮小或折行
+        const sizeOf = (n) => (isMajor(n, all) ? 19 : n.e ? 16 : 14);
+        const nameMax = narrow ? (two ? 74 : 134) : 180;
+        const nameWs = [0, 1].map(c => Math.min(nameMax, Math.max(60, ...items.filter(it => it.col === c).map(it => Math.ceil([...it.n.name].length * sizeOf(it.n) * 0.96)))));
+        const depW = narrow ? (two ? 37 : 42) : 52, timeW = depW + (narrow ? (two ? 42 : 46) : 52);
+        const kinds = pick ? [] : Object.keys(section.r).sort((a, b) => section.r[b] - section.r[a]);
+        let types = [0, 1].map(c => kinds.filter(t => items.some(it => it.col === c && it.n.r[t])));
+        let colW = narrow ? 24 : 30;
+        const width = (c) => x0 + depth[c] * step + off + nameWs[c] + timeW + 10 + types[c].length * colW;
+        const need = () => (two ? width(0) + width(1) + (narrow ? 0 : 24) : width(0) + 4);
+        // 停站欄放不下：先縮窄，再從班次最少的車種開始不列（手機沒有餘地，只留時刻）
+        while (!narrow && need() > avail && colW > MIN_COLUMN) colW--;
+        hidden = [];
+        if (narrow && need() > avail) types = [[], []];
+        while (types.flat().length && need() > avail) {
+            const least = kinds.filter(t => types.flat().includes(t)).pop();
+            hidden.unshift(least);
+            types = types.map(list => list.filter(t => t !== least));
+        }
+        const base = (c) => (c ? Math.max(narrow ? avail / 2 : 0, width(0) + (narrow ? -6 : 24)) : 0);
+        // 手機上支線縮排較多時，收窄站名欄（字跟著縮小）
+        while (narrow && two && base(1) + width(1) - 8 > avail && nameWs[1] > 46) {
+            nameWs[1]--;
+            if (width(0) - 6 > avail / 2) nameWs[0]--;
+        }
+        const laneX = (c, l) => base(c) + x0 + l * step, nameX = (c) => laneX(c, depth[c]) + off;
+        const depX = (c) => nameX(c) + nameWs[c] + depW, arrX = (c) => nameX(c) + nameWs[c] + timeW;
+        const typeX = (c, j) => arrX(c) + 10 + colW * (j + 0.5);
+        const W = Math.ceil(two ? base(1) + width(1) - (narrow ? 8 : 0) : width(0) + 4);
+        const track = pick ? colorOf(pick) : 'var(--direct-track)';
+        const sub = 'class="direct-map-sub"';
+
+        // 欄名固定在上緣；車種名稱超過兩個字就直排
+        const longest = Math.min(6, Math.max(0, ...types.flat().map(t => [...t].length)));
+        const headH = longest > 2 ? longest * 12 + 14 : 28;
+        let head = '', texts = '', lines = '', rows = '';
+        (two ? [0, 1] : [0]).forEach(c => {
+            head += `<text ${sub} x="${depX(c)}" y="${headH - 8}" text-anchor="end" font-size="12">上車</text><text ${sub} x="${arrX(c)}" y="${headH - 8}" text-anchor="end" font-size="12">抵達</text>`;
+            types[c].forEach((t, j) => {
+                const color = colorOf(t), label = [...t].slice(0, 6).join('');
+                const at = longest > 2 ? `x="${typeX(c, j)}" y="7" style="writing-mode:vertical-rl;fill:${StopPattern.inkOn(color)}"`
+                    : `x="${typeX(c, j)}" y="19" text-anchor="middle" style="fill:${StopPattern.inkOn(color)}"`;
+                head += `<rect x="${typeX(c, j) - colW / 2 + 1}" y="3" width="${colW - 2}" height="${headH - 6}" rx="4" fill="${color}"/><text ${at} font-size="${narrow ? 10.5 : 12}" font-weight="bold">${esc(label)}</text>`;
+            });
+        });
+
+        const link = (d, node) => `<path d="${d}" fill="none" stroke="${track}" stroke-width="${total(node.r) < all * RARE ? 2.5 : 6}"/>`;
+        items.forEach(it => {
+            const { n, col, from, y, h } = it, x = laneX(col, it.lane), g = it.gap;
+            const px = from ? laneX(from.col, from.lane) : x, py = from ? from.y : 0, across = from && from.col !== col;
+            lines += link(across ? `M${px} ${py}V${g - 8}Q${px} ${g} ${px + 8} ${g}H${x - 8}Q${x} ${g} ${x} ${g + 8}V${y}`
+                : px === x ? `M${x} ${py}V${y}` : `M${px} ${py}V${y - 26}C${px} ${y - 10} ${x} ${y - 20} ${x} ${y}`, n);
+            it.joins.forEach(j => {        // 支線接回主線
+                const jx = laneX(j.col, j.lane), jy = y - h / 2 - (it.cap ? 20 : 0) - 9;
+                lines += link(`M${jx} ${j.y}V${jy - 8}Q${jx} ${jy} ${jx - 8} ${jy}H${x + 8}Q${x} ${jy} ${x} ${jy + 8}V${y}`, j.n);
+            });
+            types[col].forEach((t, j) => {
+                if (!n.r[t] || across || (from && !from.n.r[t])) return;
+                const apart = from && y - py > 70;      // 中間隔著縮排的支線
+                lines += `<path d="M${typeX(col, j)} ${py}V${y}" stroke="${colorOf(t)}" stroke-width="${apart ? 1.5 : 5}" ${apart ? 'stroke-dasharray="2 4"' : ''}/>`;
+            });
+            if (it.note) texts += `<text ${sub} x="${nameX(col)}" y="${it.note + 13}" font-size="12">之後接 ${esc(n.join.name)}</text>`;
+            if (it.cap) texts += `<text ${sub} x="${nameX(col)}" y="${y - h / 2 - 5}" font-size="12">以下 ${esc(n.co)}</text>`;
+
+            const b = best.get(n), major = isMajor(n, all), chars = [...n.name], half = Math.ceil(chars.length / 2);
+            const nameW = nameWs[col], fit = Math.min(sizeOf(n), nameW / chars.length * 1.06), cut = fit < 11;
+            const size = cut ? Math.min(12, nameW / half) : fit;
+            const stops = total(n.s);
+            let s = pick && !n.e ? mark(x, y, stops, total(n.r), track)
+                : `<circle cx="${x}" cy="${y}" r="${major ? 8 : n.e ? 6 : 4.5}" fill="${n.e ? track : 'var(--panel-bg)'}" stroke="${track}" stroke-width="2.5"/>`;
+            s += `<text x="${nameX(col)}" y="${cut ? y - 2 : y + size * 0.36}" font-size="${size}" ${n.e ? 'font-weight="bold"' : sub}>` +
+                (cut ? `${esc(chars.slice(0, half).join(''))}<tspan x="${nameX(col)}" dy="${size}">${esc(chars.slice(half).join(''))}</tspan>` : esc(n.name)) + '</text>';
+            if (b) {
+                const color = colorOf(b.ride.type);
+                s += `<text x="${depX(col)}" y="${y + 5}" text-anchor="end" font-size="${narrow ? 13 : 14}" style="fill:${color}">${formatTimeDisplay(b.dep)}</text>` +
+                    `<text x="${arrX(col)}" y="${y + 5}" text-anchor="end" font-size="${narrow ? 14 : 15}" font-weight="bold" style="fill:${color}">${formatTimeDisplay(b.arr)}</text>`;
+            } else s += `<text ${sub} x="${arrX(col)}" y="${y + 5}" text-anchor="end" font-size="14">${stops ? '—' : '通過'}</text>`;
+            types[col].forEach((t, j) => { s += mark(typeX(col, j), y, n.s[t] || 0, n.r[t] || 0, colorOf(t), Math.min(7.5, colW * 0.29)); });
+            tips.push({ n, b });
+            const left = base(col), right = two && !col ? base(1) : W;
+            rows += `<g class="direct-map-row${b ? '' : ' off'}${chosen === n.key ? ' chosen' : ''}" data-i="${tips.length - 1}"><rect x="${left}" y="${y - h / 2}" width="${right - left}" height="${h}"/>${s}</g>`;
+        });
+        return `<div class="direct-map-head" style="width:${W}px"><svg width="${W}" height="${headH}">${head}</svg></div>` +
+            `<svg width="${W}" height="${bottom + 12}" role="img" aria-label="直達車站">${lines}${texts}${rows}</svg>`;
+    }
+
+    const button = (text, pressed, onClick, color) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = text;
+        b.setAttribute('aria-pressed', String(pressed));
+        if (color) { b.style.setProperty('--c', color); b.style.setProperty('--k', StopPattern.inkOn(color)); }
+        b.addEventListener('click', onClick);
+        return b;
+    };
+
+    const shown = () => (pick ? rides.filter(r => r.type === pick) : rides);
+    function rebuild() {                // 換車種時重疊一次：只剩那個車種走的路
+        tree = buildTree(shown());
+        render();
+    }
+    function render(keepScroll) {
+        tips = [];
+        infoEl.textContent = '';
+        const sections = tree.k;
+        if (!sections.length) {
+            dirsEl.replaceChildren();
+            typesEl.replaceChildren();
+            body.innerHTML = '<div class="stop-pattern-empty">這一天沒有從這裡出發的列車</div>';
+            return;
+        }
+        const now = sections.find(s => s.way === dir) || sections[0];     // 這個車種不走選定的方向時，暫時看第一個
+        if (!dir) dir = now.way;
+        const labels = sections.map(labelOf);
+        dirsEl.replaceChildren(...sections.map((s, i) => button(
+            // 終點相同的方向（並行的兩條線）加上第一站分辨
+            labels.filter(l => l === labels[i]).length > 1 && labels[i] !== s.name ? `${labels[i]}（經 ${s.name}）` : `${labels[i]} 方面`,
+            s === now, () => { dir = s.way; chosen = null; render(); })));
+        const runs = {};
+        rides.forEach(r => add(runs, r.type));
+        const all = Object.keys(runs).sort((a, b) => runs[b] - runs[a]);
+        typesEl.replaceChildren(...(all.length < 2 ? [] : [
+            button('全部車種', !pick, () => { pick = null; rebuild(); }),
+            ...all.map(t => button(t, pick === t, () => { pick = t; rebuild(); }, colorOf(t))),
+        ]));
+        const top = body.scrollTop, left = body.scrollLeft;
+        body.innerHTML = draw(now, earliest(shown()));
+        body.scrollTop = keepScroll ? top : 0;
+        body.scrollLeft = keepScroll ? left : 0;
+        const at = tips.findIndex(t => t.n.key === chosen);
+        if (at >= 0) explain(at);
+        else infoEl.textContent = '點車站可看搭哪一班車' + (hidden.length ? `（停站欄放不下：${hidden.join('、')}）` : '');
+    }
+
+    function explain(i) {
+        const { n, b } = tips[i];
+        chosen = n.key;
+        body.querySelectorAll('.direct-map-row').forEach(g => g.classList.toggle('chosen', Number(g.dataset.i) === i));
+        if (!b) {
+            infoEl.textContent = total(n.s) ? `${n.name}：這個時刻以後沒有直達車` : `${n.name}：列車都通過不停`;
+            return;
+        }
+        const { train, as, seq, looped } = b.ride;
+        const label = [settings.show_train_type === false ? '' : b.ride.type,
+            settings.show_train_id === false ? '' : noOf(as).split('|')[0]].filter(Boolean).join(' ') || '列車';
+        const text = document.createElement('span');
+        text.textContent = `${n.name}：搭 ${formatTimeDisplay(b.dep)} ${label}（${looped ? '繞行一圈' : `往 ${seq[seq.length - 1].name}`}），${formatTimeDisplay(b.arr)} 到，車程 ${b.arr - b.dep} 分`;
+        infoEl.replaceChildren(text, button('在運行圖顯示', false, () => {
+            close();
+            window.triggerSelectTrain(train.no || train.train_no);
+        }));
+    }
+
+    function setNow() {
+        const m = Math.floor(getCurrentSystemMinutes());
+        timeInput.value = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    }
+
+    async function open(stationId) {
+        if (!topology || !timetable.length) return;
+        const mine = ++opened;
+        const name = getStationName(stationId);
+        root = { id: String(stationId), name, key: plainName(name), co: '' };
+        pick = dir = chosen = null;
+        $('direct-map-title').textContent = `${name} 直達圖`;
+        $('direct-map-date').textContent = `${{ weekday: '平日', holiday: '土休日' }[currentDate] || currentDate} 時刻表，不含換車`;
+        setNow();
+        dirsEl.replaceChildren();
+        typesEl.replaceChildren();
+        infoEl.textContent = '';
+        body.innerHTML = '<div class="stop-pattern-empty">整理時刻表中…</div>';
+        modal.style.display = 'flex';
+
+        const paths = new Set();
+        timetable.forEach(t => (t.segments || []).forEach(seg => { if (seg.is_other && seg.system_path) paths.add(seg.system_path); }));
+        const loaded = new Map(await Promise.all([...paths].map(async p => [p, await loadGraph(p)])));
+        if (mine !== opened || !isOpen()) return;
+        rides = collect(loaded);
+        // 本站所屬公司：第一段就是他社時才需要標「以下 ○○」
+        const seg = topology.segments.find(s => s.stations.some(st => String(st.id) === root.id));
+        const member = seg && composeMembers.find(m => String(seg.id).startsWith(`${m.key}/`));
+        root.co = member ? member.name : settings.system_name || '';
+        rebuild();
+    }
+    const close = () => { modal.style.display = 'none'; opened++; };
+
+    body.addEventListener('click', (e) => {
+        const row = e.target.closest('.direct-map-row');
+        if (row) explain(Number(row.dataset.i));
+    });
+    timeInput.addEventListener('input', () => { if (tree) render(true); });
+    $('direct-map-now').addEventListener('click', () => { setNow(); if (tree) render(true); });
+    modal.querySelector('.info-modal-close').addEventListener('click', close);
+    modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+    window.addEventListener('resize', () => { if (isOpen() && tree) render(true); });
+    window.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || !isOpen()) return;
+        close();
+        e.stopImmediatePropagation();   // 不要連運行圖的選取一起清掉
+    }, true);
+
+    return { open };
 })();

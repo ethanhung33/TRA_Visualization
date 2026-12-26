@@ -526,6 +526,39 @@ def add_odakyu(segs, odakyu, count):
     return segs
 
 
+LOOP_TYPE, LOOP_GAP = "山手線", 6
+
+
+def link_loop(data, osaki):
+    """山手線每繞一圈就在大崎換車次，官網列成兩班，也沒有「直通」標記。車其實照樣往前開，
+    所以把同方向、同運用番号（車次末兩碼＋G）、相隔幾分鐘的前後車次接起來。入庫的車沒有下一班。
+    與 JR_West 的大阪環狀線相同，只在前一班寫 direct：一圈的起訖同站，兩邊都寫會分不出前後。"""
+    path = lambda t: [(sid, sg["t"][2 * i], sg["t"][2 * i + 1])
+                      for sg in t["segments"] for i, sid in enumerate(sg["s"])]
+    unit = lambda t: t["no"].split("|")[0][-3:]
+    trains = [(t, path(t)) for t in data if t["type"] == LOOP_TYPE]
+    trains = [(t, p) for t, p in trains if len(p) > 2]
+    # 大崎兩側的鄰站：一圈的車從一側進、另一側出
+    sides = {p[1][0] for _, p in trains if p[0][0] == osaki}
+    starts = defaultdict(list)
+    for t, p in trains:
+        if p[0][0] == osaki:
+            starts[unit(t)].append((p[0][2], p[1][0], t))
+    n, ends = 0, 0
+    for t, p in trains:
+        if p[-1][0] != osaki:
+            continue
+        ends += 1
+        nxt = [b for dep, side, b in starts[unit(t)]
+               if side in sides and side != p[-2][0] and 0 <= dep - p[-1][1] <= LOOP_GAP]
+        if len(nxt) != 1 or any(c["train_id"] == nxt[0]["no"] for c in t.get("coupled_with", [])):
+            continue
+        t["coupled_with"] = t.get("coupled_with", []) + [
+            {"train_id": nxt[0]["no"], "station_id": osaki, "action": "direct"}]
+        n += 1
+    print(f"🔁 山手線在大崎接續：{n} 班（抵達大崎 {ends} 班，其餘入庫）")
+
+
 def main():
     topo = json.load(open(JSON_DIR / "topology.json", encoding="utf-8"))
     raw = json.load(open(JSON_DIR / "raw_timetable.json", encoding="utf-8"))
@@ -708,6 +741,7 @@ def main():
             segs = add_odakyu(add_metro(item, metro, id2name, through), odakyu, through)
             data.append({**item, "segments": segs, **extra})
             stats[f"{day}:" + ("特定日行駛" if "dates" in extra else "特定日停駛" if extra else "每天")] += 1
+        link_loop(data, seg_name2id["yamanote_line"]["大崎"])
         with open(OUT_DIR / f"timetable_{day}.json", "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False)
         print(f"📄 timetable_{day}.json: {len(data)} 班次｜東西線、小田急直通（有無配到）{dict(through)}")

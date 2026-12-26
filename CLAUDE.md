@@ -121,7 +121,9 @@ worker 只載入那些、用 `prefix_ids` 組合成一份班表再查；符合�
 | `NetworkMap` | 路網圖選線：拖出的車站路徑 → `{id, from, to}` 索引切片 → 動態 preset `__custom_path` → `handleRouteSwitch`。`openNetwork()` 是全國路網圖，不分模式：點站列出路線（點路線開啟該系統），從車站拖曳則選線，可跨公司。`findOptions()` 列出起訖相同的幾種走法。自動找路以經過車站最少優先（`stopCost`），滑過的站記在 `vias`、整段重算（`routeVias`），滑過站多的線的中間站就會改走那條；指標離原路線較近的（並行線擦到）不算 |
 | `TransferSearch`（core.js） | 轉乘搜尋演算法（狀態存在數值陣列，全日本約 60 萬個區間也只要約 0.5 秒）：從迄站反向 profile Connection Scan，得到全天各轉乘次數（不限時最多算到 20 次）的最佳方案；`coupled_with` 視為不必下車，`map_transfers` 相連的站可步行轉乘，略過 `is_other` 段 |
 | `TransferUI` | 轉乘查詢視窗，單一系統與全國（`nation`）共用；「在運行圖顯示」共用 `__custom_path` preset，並由 `redrawAll` 呼叫 `drawOverlay()` 標出搭乘區間與轉乘點 |
+| `CoupledRuns` | 併結：班表把併結區間只記在主車次上（はやぶさ 記全程、こまち 只記 盛岡～秋田），這裡算出另一班掛在主車次上走的區間；停站圖與直達圖都靠它把兩個車種都算進去 |
 | `StopPattern` | 停站圖：由當天時刻表統計目前視圖各車種的停靠比例，畫成車種×車站的對照圖 |
+| `DirectMap` | 直達圖（車站面板的按鈕）：從本站不換車能到的站疊成樹，依出發方向分頁，各站標出指定時刻以後最早抵達的那班車。通過站由拓樸補上（很多系統的班表省略通過站），他社區間讀 `system_path` 的拓樸，沒收錄的公司以停站最多的列車當站序；`rejoin()` 把分開又會合的路（山線／海線）接回主線，環狀線的兩個方向不合併。`coupled_with` 接續的車視為同一班 |
 
 ### 時刻表 JSON 格式
 
