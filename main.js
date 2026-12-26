@@ -9581,7 +9581,9 @@ const DirectMap = (() => {
     }
 
     // ---- 列車 → 依序行經的站 ----
-    // 傳回 (train) → [{ key, name, co, stop, board, arr, dep }]；通過站只有 key、name、co
+    // 傳回 (train) → [{ key, name, co, stop, board, arr, dep }]；通過站只有 key、name、co。
+    // key 是站名；他社區間裡與自家車站同名的另一站加上公司名（池袋@東京メトロ），比對接續點時只看站名
+    const isAt = (x, plain) => plainName(x.name) === plain;
     function createReader(loaded) {
         const names = new Map(), order = new Map(), areas = new Map();     // areas：站名 → 地區（境外…）
         topology.segments.forEach(seg => {
@@ -9637,6 +9639,36 @@ const DirectMap = (() => {
             return list;
         }
 
+        // 他社區間的站與自家車站同名時，預設是另一站（東京メトロ的池袋不是西武池袋、大阪的九条不是橿原線的九条）。
+        // 以下算同一站：該公司的區間有用自家站碼記過它（境界站）；它接著自家區間；
+        // 或連續兩個同名站在自家路線上也相鄰（與北総線共用軌道的成田スカイアクセス）
+        const ownNames = new Set([...names.values()].map(plainName)), adjacent = new Set(), shared = new Set();
+        topology.segments.forEach(seg => seg.stations.forEach((st, i, all) => {
+            if (!i) return;
+            const a = plainName(all[i - 1].name), b = plainName(st.name);
+            adjacent.add(`${a}|${b}`).add(`${b}|${a}`);
+        }));
+        const keyOf = (seg, name) => {
+            const plain = plainName(name), co = seg.is_other ? companyOf(seg) : '';
+            return co && ownNames.has(plain) && !shared.has(`${co}|${plain}`) ? `${plain}@${co}` : plain;
+        };
+        timetable.forEach(train => (train.segments || []).forEach((seg, k, segs) => {
+            if (!seg.is_other) return;
+            const co = companyOf(seg), last = seg.s.length - 1;
+            const same = (name) => shared.add(`${co}|${name}`);
+            const nextTo = (other, end) => other && !other.is_other && plainName(nameOf(other.s[end ? other.s.length - 1 : 0]));
+            let prev = null;
+            seg.s.forEach((id, i) => {
+                const name = plainName(nameOf(id));
+                if (names.has(String(id)) || (i === 0 && nextTo(segs[k - 1], true) === name) || (i === last && nextTo(segs[k + 1], false) === name)) same(name);
+                [...(i ? skipped(seg, i).map(plainName) : []), name].forEach(at => {
+                    if (!ownNames.has(at)) return;
+                    if (prev && adjacent.has(`${prev}|${at}`)) { same(prev); same(at); }
+                    prev = at;
+                });
+            });
+        }));
+
         const cache = new Map();
         return (train) => {
             if (cache.has(train)) return cache.get(train);
@@ -9647,12 +9679,12 @@ const DirectMap = (() => {
                 const shift = last && seg.t[0] < last.arr - 300 ? 1440 : 0;
                 seg.s.forEach((id, i) => {
                     const mid = i ? skipped(seg, i) : [];
-                    mid.forEach(name => out.push({ key: plainName(name), name, co: areas.get(name) || co, stop: false }));
+                    mid.forEach(name => out.push({ key: keyOf(seg, name), name, co: areas.get(name) || co, stop: false }));
                     const jump = i > 0 && !!seg.is_other && !mid.length;    // 中間可能還有查不到的站
-                    const name = nameOf(id), key = plainName(name), v = seg.v ? seg.v[i] : 0;
+                    const name = nameOf(id), key = keyOf(seg, name), v = seg.v ? seg.v[i] : 0;
                     const arr = seg.t[i * 2] + shift, dep = seg.t[i * 2 + 1] + shift;
                     const prev = out[out.length - 1];
-                    if (!i && prev && prev.key === key) {       // 段與段的交會站
+                    if (!i && prev && isAt(prev, plainName(name))) {       // 段與段的交會站
                         prev.stop = prev.stop || v !== 2;
                         prev.board = prev.board || (v !== 2 && v !== 3);
                         prev.dep = Math.max(prev.dep, dep);
@@ -9684,11 +9716,11 @@ const DirectMap = (() => {
                     if (mine.filter(x => x.stop && times.has(`${x.key}|${x.arr}`)).length > 1) return;
                 }
                 let i = end, j = 0;
-                if (mine[end].key !== theirs[0].key) {
+                if (!isAt(mine[end], plainName(theirs[0].name))) {
                     if (c.action !== 'split' && c.action !== 'merge') return;
                     const at = plainName(getStationName(c.station_id));
-                    i = mine.findIndex(x => x.key === at);
-                    j = theirs.findIndex(x => x.key === at);
+                    i = mine.findIndex(x => isAt(x, at));
+                    j = theirs.findIndex(x => isAt(x, at));
                     if (i < 0 || j < 0 || (i !== end && j !== 0)) return;    // 併入別車，或由本車拆出
                 }
                 const gap = theirs[j].dep - mine[i].arr;
@@ -9745,7 +9777,7 @@ const DirectMap = (() => {
                 } else {
                     follow(who, train, i + 1, [], new Set([train]));
                     (joined.get(train) || []).forEach(({ guest, at }) => {
-                        if (!activeTrainTypes.has(guest.type) || stops.findIndex(x => x.key === at) > i) return;
+                        if (!activeTrainTypes.has(guest.type) || stops.findIndex(x => isAt(x, at)) > i) return;
                         id++;
                         follow({ type: guest.type, train, as: guest, guest: true }, train, i + 1, [], new Set([train, guest]));
                     });
