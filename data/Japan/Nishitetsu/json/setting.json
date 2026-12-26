@@ -1,0 +1,42 @@
+{
+  "system_id": "Nishitetsu",
+  "system_name": "西日本鉄道",
+  "short_name": "西鉄",
+
+  "data_fetch_strategy": "WEEKEND_FILE",
+
+  "calendar_type": "WEEKDAY_BITMAP",
+
+  "holiday_calendar": "data/Japan/Nishitetsu/json/holidays.json",
+
+  "time_stretch_ratio": 0.35,
+
+  "show_train_id": true,
+
+  "timezone_offset": 9,
+
+  "search_example": "西鉄福岡~太宰府",
+
+  "view_presets": {
+    "omuta": {"name": "天神大牟田線 (西鉄福岡-大牟田)", "lines": ["omuta"], "view_type": "LINEAR", "button_color": ["#5CB8E6", "#0B6FA4"]},
+    "dazaifu": {"name": "太宰府線 (西鉄福岡-西鉄二日市-太宰府)", "lines": [{"id": "omuta", "start": "西鉄福岡", "end": "西鉄二日市"}, "dazaifu"], "view_type": "LINEAR", "button_color": ["#F48FB1", "#C2185B"]},
+    "amagi": {"name": "甘木線 (甘木-宮の陣-大牟田)", "lines": ["amagi", {"id": "omuta", "start": "宮の陣", "end": "大牟田"}], "view_type": "LINEAR", "button_color": ["#AED581", "#558B2F"]},
+    "kaizuka": {"name": "貝塚線 (貝塚-西鉄新宮)", "lines": ["kaizuka"], "view_type": "LINEAR", "button_color": ["#FFB74D", "#E65100"]}
+  },
+
+  "train_color": {
+    "Nライナー": {
+      "Nライナー": ["#B98EFF", "#6A1B9A"]
+    },
+    "特急": {
+      "特急": ["#FF7B7B", "#C62828"]
+    },
+    "急行": {
+      "急行": ["#FF9472", "#D84315"],
+      "初詣号": ["#FF6E9C", "#AD1457"]
+    },
+    "普通": {
+      "普通": ["#B0B0B0", "#969696"]
+    }
+  }
+}
