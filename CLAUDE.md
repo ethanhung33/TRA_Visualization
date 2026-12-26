@@ -75,6 +75,7 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 **`strict_segments`**（view preset，選用）：只畫跑在本視圖 segment 上的列車段；預設依站 id 畫，同站的他線列車也會出現。
 **`separate_track: true`**（topology segment，選用）：與別的路段起訖站相同、但走不同軌道（藤城支線與經新函館北斗的本線）。運行圖與停站圖在這段只算真的跑在它上面的車，跑在它上面的車也不畫進沒有這段的視圖（兩端斷開）；沒有標記時，里程相近的並行線列車會直接連過去。
 **`map_transfers`**（setting.json，選用）：只在路網圖相連的轉乘站對（虛線），運行圖不受影響。
+相連的站算同一站（選線、查詢都視為同一點）；第三項寫 `"walk"` 則只算步行轉乘：可以換線，但各自是獨立的站，用在同一條線上的兩站（東京↔大手町）。`network.json` 的 `transfers` 格式相同，`walk` 由 `build_network.py` 自動判斷。
 **`map_color: [深色, 淺色]`**（topology segment 或組合成員，選用）：路網圖上該段的線色（組合系統依營運商上色）。
 **`map_style: "rail"`**（topology segment 或組合成員，選用）：路網圖上畫成黑白相間的鐵路符號。
 **國定假日**：`setting.json` 的 `holiday_calendar`（如 `data/Japan/holidays.json`）列出的日期讀休日檔。年末年始跑土休日班表的公司用 `holidays_yearend.json`。

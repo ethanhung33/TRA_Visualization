@@ -1,5 +1,5 @@
 {
-  "_comment": "全國路網圖的手寫設定。改完或新增系統後執行 py tools/build_network.py Japan 產生 network.json（前端讀的是產生檔）。color = [深色模式, 淺色模式]；style rail = 新幹線的黑白相間線；geo = 自己沒有 stations_geo.json 時借用哪個系統的座標；transfer_filters = 全國轉乘查詢可以排除的車種大類（types 是車種名稱的正規表示式，省略＝該系統全部）；extra_transfers = 站名不同或距離較遠、但實際上可以轉乘的站",
+  "_comment": "全國路網圖的手寫設定。改完或新增系統後執行 py tools/build_network.py Japan 產生 network.json（前端讀的是產生檔）。color = [深色模式, 淺色模式]；style rail = 新幹線的黑白相間線；geo = 自己沒有 stations_geo.json 時借用哪個系統的座標；transfer_filters = 全國轉乘查詢可以排除的車種大類（types 是車種名稱的正規表示式，省略＝該系統全部）；extra_transfers = 站名不同或距離較遠、但實際上可以轉乘的站（第一站與其餘各站相連，先寫的優先算同一站；會把同一條線的兩站併在一起的，自動改成只能步行的 walk）",
   "holiday_calendar": "data/Japan/holidays.json",
   "timezone_offset": 9,
   "transfer_filters": [
@@ -89,7 +89,7 @@
     ["JR_East:逗子", "Keikyu:逗子・葉山"],
     ["JR_East:高輪ゲートウェイ", "Toei:泉岳寺"],
     ["JR_East:浜松町", "Toei:大門", "Tokyo_Monorail:モノレール浜松町"],
-    ["Tokyo_Monorail:羽田空港第2ターミナル", "Keikyu:羽田空港第1・第2ターミナル"],
+    ["Keikyu:羽田空港第1・第2ターミナル", "Tokyo_Monorail:羽田空港第2ターミナル", "Tokyo_Monorail:羽田空港第1ターミナル"],
     ["JR_East:田町", "Toei:三田"],
     ["JR_East:御徒町", "Toei:上野御徒町"],
     ["JR_East:有楽町", "Toei:日比谷"],

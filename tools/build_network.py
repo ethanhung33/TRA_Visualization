@@ -6,7 +6,8 @@ build_network.py — 全國路網圖的索引：data/<國家>/network_spec.json�
 前端的「全日本路網圖」直接讀各系統自己的 topology.json 與 stations_geo.json，**這裡不複製它們**；
 network.json 只放跨系統才有的資訊：
   members    路徑、線色、座標檔位置
-  transfers  跨系統轉乘站（同名且距離 AUTO_KM 內自動配對 ＋ spec 的 extra_transfers）
+  transfers  跨系統轉乘站（同名且距離 AUTO_KM 內自動配對 ＋ spec 的 extra_transfers）。相連的站算同一站；
+             若會因此把同一條線上的兩站（東京、大手町）併成一站，那一對改記成 [a, b, "walk"]：可步行轉乘，但不是同一站
   weights    車站重要度，決定縮小時先印哪些站名：新幹線站 RAIL_BONUS ＋ 平日始發終到班次 × END_WEIGHT ＋ 停靠班次
              （只看停靠班次會讓大城市近郊的小站排在稚内、高知前面）。同名的轉乘站合計，異名的各算各的
   detour     各路段的找路成本倍率（1～2），班次越少越高：只看里程的話，名古屋→京都會選關西本線＋草津線
@@ -68,7 +69,7 @@ def build(country):
     base = ROOT / "data" / country
     spec = load(base / "network_spec.json")
     members, geo, name, extra, stops, rail, detour = [], {}, {}, {}, {}, set(), {}
-    neighbours = []
+    lines_of = defaultdict(set)          # 站 → 所在路段
     for m in spec["members"]:
         key = m["system"]
         jdir = base / key / "json"
@@ -78,7 +79,6 @@ def build(country):
         cnt, hops = daily_weight(jdir)
         for seg in load(jdir / "topology.json")["segments"]:
             pairs_ = list(zip(seg["stations"], seg["stations"][1:]))
-            neighbours += [(f"{key}/{a['id']}", f"{key}/{b['id']}", seg["name"]) for a, b in pairs_]
             # 每個站間的雙向班次取中位數（不停靠的車已由各系統內插成通過站，也算在內）
             mid = sorted(hops[frozenset((a["id"], b["id"]))] for a, b in pairs_)[len(pairs_) // 2] if pairs_ else 0
             # 新幹線在找路時另有「優先」選項，且多為逐日列車、班次不具可比性
@@ -87,6 +87,7 @@ def build(country):
             for st in seg["stations"]:
                 gid = f"{key}/{st['id']}"
                 name[gid] = st["name"]
+                lines_of[gid].add(f"{key}/{seg['id']}")
                 stops[gid] = cnt.get(st["id"], 0)
                 pos = g.get(st["id"])
                 if pos is None and links.get(st["id"]) in g:
@@ -102,7 +103,7 @@ def build(country):
         members.append(out)
 
     sysof = lambda i: i.split("/")[0]
-    pairs = set()
+    pairs = {}                           # 依加入順序：自動配對的先算同一站
     by_name = defaultdict(list)
     for i in name:
         by_name[name[i]].append(i)
@@ -110,7 +111,7 @@ def build(country):
         for x, a in enumerate(ids):
             for b in ids[x + 1:]:
                 if sysof(a) != sysof(b) and a in geo and b in geo and km(geo[a], geo[b]) <= AUTO_KM:
-                    pairs.add((a, b))
+                    pairs[a, b] = None
     auto = len(pairs)
     for grp in spec.get("extra_transfers", []):
         ids = []
@@ -126,7 +127,7 @@ def build(country):
             if d > 1:
                 print(f"⚠️  extra_transfers 距離 {d:.2f} km：{grp[0]} ↔ {name[b]}")
             if (b, ids[0]) not in pairs:
-                pairs.add((ids[0], b))
+                pairs[ids[0], b] = None
 
     parent = {i: i for i in name}
 
@@ -134,12 +135,20 @@ def build(country):
         while parent[x] != x:
             x = parent[x]
         return x
+    # 相連的站算同一站，而且會連鎖（A↔B、B↔C 則 A 與 C 也是）。同一條線上的兩站不能併，否則前端無法分開選
+    spot = {i: [i] for i in name}
+    walks = set()
     for a, b in pairs:
-        parent[find(a)] = find(b)
-    # 轉乘會連鎖（A↔B、B↔C 則 A 與 C 也算同一點）；前端把同一點的站視為同一站，相鄰兩站就無法分開選
-    for a, b, line in neighbours:
-        if a != b and find(a) == find(b):
-            print(f"⚠️  {line} 的相鄰兩站被轉乘連成同一點，選線時無法分開：{name[a]} ↔ {name[b]}")
+        x, y = find(a), find(b)
+        if x == y:
+            continue
+        clash = [(p, q) for p in spot[x] for q in spot[y] if lines_of[p] & lines_of[q]]
+        if clash:
+            walks.add((a, b))
+            print(f"🚶 {name[a]}（{sysof(a)}）↔ {name[b]}（{sysof(b)}）只算步行轉乘：{name[clash[0][0]]}、{name[clash[0][1]]} 在同一條線上")
+            continue
+        parent[x] = y
+        spot[y] += spot.pop(x)
     total = defaultdict(int)
     for i in name:
         total[find(i), name[i]] += stops[i]
@@ -159,7 +168,7 @@ def build(country):
     dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
     out.write_text("{\n" + ",\n".join(f'"{k}":{dump(v)}' for k, v in (
         ("holiday_calendar", spec.get("holiday_calendar")), ("timezone_offset", spec["timezone_offset"]),
-        ("transfer_filters", spec.get("transfer_filters", [])), ("members", members), ("transfers", sorted(pairs)), ("geo_extra", extra), ("detour", detour), ("weights", weights))) + "\n}\n",
+        ("transfer_filters", spec.get("transfer_filters", [])), ("members", members), ("transfers", [[a, b, "walk"] if (a, b) in walks else [a, b] for a, b in sorted(pairs)]), ("geo_extra", extra), ("detour", detour), ("weights", weights))) + "\n}\n",
         encoding="utf-8")
     print(f"✅ {out}：{len(members)} 系統、{len(name)} 站、轉乘 {len(pairs)} 對（自動 {auto}）、{out.stat().st_size/1000:.0f} KB")
 

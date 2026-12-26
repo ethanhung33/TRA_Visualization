@@ -6507,10 +6507,13 @@ const NetworkMap = (() => {
 
         // settings.map_transfers：只在路網圖相連的轉乘（不同站 id、運行圖互不影響），
         // 如組合系統的新幹線站↔在來線站、黒部宇奈月温泉↔新黒部。路徑可經此換線，轉成視圖時在此斷開。
-        ((net ? net.transfers : settings.map_transfers) || []).forEach(([a, b]) => {
+        // 第三項 "walk"（東京↔大手町）：可步行換線，但不算同一站；本來就有鐵路直接相連的不必再連
+        ((net ? net.transfers : settings.map_transfers) || []).forEach(([a, b, kind]) => {
             if (!nodes.has(a) || !nodes.has(b)) return;
-            nodes.get(a).edges.push({ to: b, segId: null, transfer: true, km: 0.3 });
-            nodes.get(b).edges.push({ to: a, segId: null, transfer: true, km: 0.3 });
+            const walk = kind === 'walk';
+            if (walk && nodes.get(a).edges.some(e => e.to === b)) return;
+            nodes.get(a).edges.push({ to: b, segId: null, transfer: true, walk, km: 0.3 });
+            nodes.get(b).edges.push({ to: a, segId: null, transfer: true, walk, km: 0.3 });
         });
 
         const segments = topo.segments.map(seg => seg.stations.map(st => nodes.get(st.id)));
@@ -6635,17 +6638,17 @@ const NetworkMap = (() => {
         if (a === b) return true;
         const seen = new Set([a]), todo = [a];
         while (todo.length) for (const e of graph.nodes.get(todo.pop()).edges) {
-            if (!e.transfer || seen.has(e.to)) continue;
+            if (!e.transfer || e.walk || seen.has(e.to)) continue;
             if (e.to === b) return true;
             seen.add(e.to); todo.push(e.to);
         }
         return false;
     }
-    // 與 id 可互相轉乘的所有站（含自己）
+    // 與 id 算同一站的所有站（含自己）
     function spotOf(id) {
         const ids = [id];
         for (let i = 0; i < ids.length; i++)
-            graph.nodes.get(ids[i]).edges.forEach(e => { if (e.transfer && !ids.includes(e.to)) ids.push(e.to); });
+            graph.nodes.get(ids[i]).edges.forEach(e => { if (e.transfer && !e.walk && !ids.includes(e.to)) ids.push(e.to); });
         return ids;
     }
     const isTransferHop = (a, b) => graph.nodes.get(a).edges.some(e => e.to === b && e.transfer);
@@ -7720,7 +7723,7 @@ const NetworkMap = (() => {
         await enterSystem(`data/${country.id}/`, given);
     }
 
-    // 全國路網圖的車站：id → { id, name, lines, group }，group = 可互相轉乘的站
+    // 全國路網圖的車站：id → { id, name, lines, group }，group = 算同一站的站
     function stationIndex(net) {
         if (net.stations) return net.stations;
         const stations = new Map();
@@ -7728,9 +7731,9 @@ const NetworkMap = (() => {
             id, name: lines[0].seg.stations.find(st => st.id === id).name,
             member: lines[0].seg.member, lines: lines.map(l => l.seg.name), group: [id],
         }));
-        net.transfers.forEach(([a, b]) => {
+        net.transfers.forEach(([a, b, kind]) => {
             const x = stations.get(a), y = stations.get(b);
-            if (!x || !y || x.group === y.group) return;
+            if (kind === 'walk' || !x || !y || x.group === y.group) return;
             const group = x.group.concat(y.group);
             group.forEach(id => { stations.get(id).group = group; });
         });
@@ -7782,7 +7785,7 @@ const NetworkMap = (() => {
             compose_main: main,      // 時間軸比例、時區、假日清單沿用里程最長的那家
             station_links: links,
             map_transfers: net.transfers.filter(([a, b]) => keptIds.has(a) && keptIds.has(b) && linked(a) !== linked(b))
-                .map(([a, b]) => [linked(a), linked(b)]),
+                .map(([a, b, ...kind]) => [linked(a), linked(b), ...kind]),
             view_presets,
         };
         return { given, linked };
@@ -8307,6 +8310,13 @@ const TransferUI = (() => {
         const bar = el('div', 'transfer-bar');
         bar.style.width = `${Math.max(width * 100, 25)}%`;
         const changes = [];
+        const walkGap = (walk) => {
+            if (!walk) return;
+            const gap = el('div', 'transfer-gap');
+            gap.style.flexGrow = walk.min;
+            bar.append(gap);
+        };
+        walkGap(j.walkFrom);
         j.legs.forEach((leg, i) => {
             const prev = j.legs[i - 1];
             if (prev && leg.dep > prev.arr) {
@@ -8321,6 +8331,7 @@ const TransferUI = (() => {
             part.title = `${trainLabel(leg.train)}　${formatTimeDisplay(leg.dep)} ${nameOf(leg.from)} → ${formatTimeDisplay(leg.arr)} ${nameOf(leg.to)}`;
             bar.append(part);
         });
+        walkGap(j.walkTo);
 
         const toggle = el('button', 'transfer-card-toggle', head, bar);
         if (changes.length) toggle.append(el('div', 'transfer-changes', `轉乘：${changes.join('、')}`));
@@ -8364,6 +8375,9 @@ const TransferUI = (() => {
             }
             return row;
         };
+        // 起訖站與實際上下車的站不同、要走過去的（東京↔大手町）
+        const walkTo = (sid, walk) => el('div', 'transfer-wait', `步行到 ${nameOf(sid)} 站（約 ${duration(walk.min)}）`);
+        if (j.walkFrom) box.append(stop(j.dep, j.walkFrom.sid), walkTo(j.legs[0].from, j.walkFrom));
         j.legs.forEach((leg, i) => {
             const prev = j.legs[i - 1];
             if (prev) {
@@ -8380,6 +8394,7 @@ const TransferUI = (() => {
             ride.style.borderLeftColor = trainColor(leg.train);
             box.append(stop(leg.dep, leg.from), ride, stop(leg.arr, leg.to));
         });
+        if (j.walkTo) box.append(walkTo(j.walkTo.sid, j.walkTo), stop(j.arr, j.walkTo.sid));
         const addShow = (text, action) => {
             const show = el('button', 'pill-btn transfer-show', text);
             show.addEventListener('click', action);
