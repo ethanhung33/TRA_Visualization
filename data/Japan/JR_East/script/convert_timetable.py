@@ -458,6 +458,8 @@ def classify_system(item, system_sets):
 
     1. 包含該車**全部**本系統停靠站的 preset 中，取總長最短者（最具體的系統）。
        例：山手線的車同時被 山手線(34.5km) 與 埼京線(大崎–池袋 經由新宿) 包含 → 山手線。
+       山手線站站都停，途中有通過站的就不是（横須賀線 東京–品川、埼京線 池袋–新宿 的
+       區間車，停靠站也全在山手線上）。
     2. 否則依路線判定跨系統直通：走 東北本線別線 → 埼京線；走 大崎支線/赤羽線 → 湘南新宿ライン。
     3. 否則取覆蓋率（停靠站落在該 preset 的比例）≥ 60% 者中最高的（平手取較短）：
        頭尾稍微超出系統範圍的直通車（横浜線 橋本→桜木町、常磐線 土浦→品川、
@@ -467,7 +469,9 @@ def classify_system(item, system_sets):
     stops = {sid for sg in own for sid, v in zip(sg["s"], sg["v"]) if v != 2}
     if not stops:
         return None
-    cands = [(km, label) for label, ids, km in system_sets if stops <= ids]
+    skips = any(v == 2 for sg in own for v in sg["v"])
+    cands = [(km, label) for label, ids, km in system_sets
+             if stops <= ids and not (skips and label == LOOP_TYPE)]
     if cands:
         return min(cands)[1]
     used = {sg["id"] for sg in own}
