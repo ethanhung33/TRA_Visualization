@@ -104,6 +104,8 @@ worker 只載入那些、用 `prefix_ids` 組合成一份班表再查；符合�
 方案在運行圖上一天一張，由 `NetworkMap.composeAlong` 組出沿途公司的臨時系統（`start_date` 指定日期、`network_country` 讓側欄的轉乘查詢改查全國）。
 `network_spec.json` 的 `transfer_filters` 定義可排除的車種大類，新系統若有需要特急券的車種要補進去。
 **`gap`**（view preset 的 lines 元素，km，選用）：與前一段之間留白，換到不同名的車站時兩個站名才都印得出來。
+**`scale`**（view preset 的 lines 元素，選用）：該段的縱向比例，1＝照里程。跨公司選線與全國轉乘由 `balanceScales` 自動算：
+各系統的平均站距相差 5 倍以上時（新幹線＋在來線）縮短站距大的那幾家，否則在來線會擠成一條；其餘路線不縮放。
 **`tools/neighbour.py`**：直通車的他社區間若對方已收錄，就從對方的成品班表取（JR_East⇄Tokyo_Metro、JR_East←Odakyu、近鉄←阪神）；對方重轉後要跟著重跑。
 **`tools/through_types.py`**：直通車各區間的種別（都營、Metro、東急、京急、京成、京王、小田急、東武、西武；任一家重轉後都要最後再跑一次，可重複執行）。
 都營、Metro 標的是下一家公司的種別，自家區間每站都停的改成 `type: "各駅停車"`、原標示留在 `label`；沿途種別不只一種時把 `[種別, 公司簡稱]` 依序寫進 `_types`（面板標題「各駅停車 908K – 急行（東急）」），畫線與篩選仍看 `type`。

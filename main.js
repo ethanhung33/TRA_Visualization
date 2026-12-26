@@ -289,8 +289,9 @@ function getProcessedSegments(selectedSegments, topology) {
             }
         }
         // gap（選用，km）：與前一段之間留的空白，用在換到不同車站時（岐阜 → 名鉄岐阜）
+        // scale（選用）：這段的縱向比例，1 = 照里程（balanceScales 算出）
         // separateTrack：拓樸路段的 separate_track，只算真的走這段軌道的車（見 CLAUDE.md）
-        return { segId, stations, userReversed, gap: segInput.gap || 0, separateTrack: !!seg.separate_track };
+        return { segId, stations, userReversed, gap: segInput.gap || 0, scale: segInput.scale || 1, separateTrack: !!seg.separate_track };
     }).filter(Boolean);
 
 
@@ -353,6 +354,41 @@ function getProcessedSegments(selectedSegments, topology) {
     return segmentsData;
 }
 
+// 跨公司的臨時路線：站距差很多時（新幹線 30 km、在來線 1～4 km），照里程畫會把在來線擠成一條。
+// 各系統的平均站距由小到大排，相差 5 倍以上的地方分成疏密兩群，疏的那群縮短到平均站距為密的 3 倍；沒有這種落差就不動。
+// 結果寫在切片的 scale。segments 是全國路網的路段（id 為「系統目錄名/路段」），傳回縮放後的總里程
+const SPARSE_RATIO = 5, SPARSE_KEEP = 3;
+const MIN_HOP_SHARE = 0.025, MIN_RUN_SHARE = 0.1;   // 有縮放時，連續搭同一家的區間每站至少佔總高 2.5%（最多補到 10%）
+function balanceScales(slices, segments) {
+    const parts = slices.map(sl => {
+        const st = segments.find(s => s.id === sl.id).stations;
+        return { sl, system: sl.id.split('/')[0], km: Math.abs(st[sl.to].km - st[sl.from].km), hops: Math.abs(sl.to - sl.from) };
+    });
+    const total = () => parts.reduce((sum, p) => sum + p.km * (p.sl.scale || 1), 0);
+    const spacing = (list) => list.reduce((n, p) => n + p.km, 0) / Math.max(list.reduce((n, p) => n + p.hops, 0), 1);
+    const systems = [...new Set(parts.map(p => p.system))]
+        .map(system => { const own = parts.filter(p => p.system === system); return { own, gap: spacing(own) }; })
+        .sort((a, b) => a.gap - b.gap);
+    const cut = systems.findIndex((x, i) => i > 0 && systems[i - 1].gap > 0 && x.gap >= systems[i - 1].gap * SPARSE_RATIO);
+    if (cut === -1) return total();
+
+    const dense = spacing(systems.slice(0, cut).flatMap(x => x.own));
+    systems.slice(cut).forEach(x => x.own.forEach(p => { p.sl.scale = dense * SPARSE_KEEP / x.gap; }));
+
+    const runs = [];
+    parts.forEach((p, i) => {
+        if (i && parts[i - 1].system === p.system) runs[runs.length - 1].push(p);
+        else runs.push([p]);
+    });
+    const all = total();
+    runs.forEach(run => {
+        const height = run.reduce((n, p) => n + p.km * (p.sl.scale || 1), 0);
+        const least = all * Math.min(run.reduce((n, p) => n + p.hops, 0) * MIN_HOP_SHARE, MIN_RUN_SHARE);
+        if (height > 0 && height < least) run.forEach(p => { p.sl.scale = (p.sl.scale || 1) * least / height; });
+    });
+    return total();
+}
+
 
 // ==========================================
 // 繪製背景網格 (攤平展開版)
@@ -390,7 +426,7 @@ function drawGrid(viewKey, layer = 'all') {
         currentAccumulatedKm += data.gap;
 
         stationsToDraw.forEach((st, stIdx) => {
-            let relativeKm = Math.abs(st.km - startKm); 
+            let relativeKm = Math.abs(st.km - startKm) * data.scale; 
             let absoluteKm = currentAccumulatedKm + relativeKm;
             let yPos = absoluteKm * CONFIG.scaleY;
 
@@ -1910,7 +1946,7 @@ function handleRouteSwitch(newRoute, force = false) {
         if (stationsToDraw.length > 0) {
             let startKm = stationsToDraw[0].km;
             let endKm = stationsToDraw[stationsToDraw.length - 1].km;
-            newLoopKm += Math.abs(endKm - startKm) + data.gap;
+            newLoopKm += Math.abs(endKm - startKm) * data.scale + data.gap;
         }
     });
     
@@ -3440,6 +3476,14 @@ function autoFitScale() {
     }
     if (settings?.view_presets?.[presetKey]?.time_stretch_ratio !== undefined) {
         timeStretchRatio = settings.view_presets[presetKey].time_stretch_ratio;
+    }
+
+    // 有些段縮放過（scale）：時間軸仍照實際里程的比例，不跟著縱向放大
+    const lines = settings?.view_presets?.[presetKey]?.lines || [];
+    if (lines.some(l => l.scale)) {
+        const realKm = getProcessedSegments(lines, topology)
+            .reduce((sum, d) => sum + Math.abs(d.stations[d.stations.length - 1].km - d.stations[0].km) + d.gap, 0);
+        if (realKm > 0) timeStretchRatio *= loopKm / realKm;
     }
 
     CONFIG.scaleX = CONFIG.scaleY * timeStretchRatio;
@@ -7717,6 +7761,7 @@ const NetworkMap = (() => {
             return;
         }
 
+        balanceScales(slices, net.topology.segments);
         const { given } = composeAlong(net, country, path, slices, preset, `${from} → ${to}`);
         close();
         netCountry = country;
@@ -8499,8 +8544,7 @@ const TransferUI = (() => {
         if (!slices.length) return;
         // 換到站名不同的車站：兩段之間留空白，兩個站名才都印得出來
         const segById = new Map(net.topology.segments.map(s => [s.id, s]));
-        const kmOf = (sl) => Math.abs(segById.get(sl.id).stations[sl.to].km - segById.get(sl.id).stations[sl.from].km);
-        const gap = Math.max(slices.reduce((sum, sl) => sum + kmOf(sl), 0) * 0.04, 0.5);
+        const gap = Math.max(balanceScales(slices, net.topology.segments) * 0.04, 0.5);
         slices.forEach((sl, i) => {
             const prev = slices[i - 1];
             if (prev && segById.get(prev.id).stations[prev.to].name !== segById.get(sl.id).stations[sl.from].name) sl.gap = gap;
