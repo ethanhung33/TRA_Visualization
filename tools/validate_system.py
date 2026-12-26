@@ -18,6 +18,7 @@ import json
 import argparse
 import glob
 import os
+from collections import Counter
 from pathlib import Path
 
 # Windows 主控台預設 cp950，強制 UTF-8 以正確輸出中文與表情符號
@@ -131,7 +132,62 @@ def validate_topology(topo):
     return seg_stations, all_station_ids, seg_name_to_id
 
 
-def validate_setting(setting, seg_stations, seg_name_to_id):
+DENSE_TRAINS = 300      # 每天雙向班次達到這個數就算密集發車（山手線約 730、常磐線各駅停車約 640）
+
+
+def daily_hops(json_dir):
+    """→ {(segment, 相鄰兩站): 一天的雙向班次}；取平日檔，逐日檔的系統取第一天。"""
+    files = sorted((json_dir / "timetable").glob("timetable_*.json"))
+    path = next((f for f in files if "weekday" in f.name), files[0] if files else None)
+    hops = Counter()
+    for t in json.loads(path.read_text(encoding="utf-8")) if path else []:
+        for seg in t.get("segments", []):
+            if t.get("operation") != "irregular" and not seg.get("is_other"):
+                hops.update((seg["id"], frozenset(p)) for p in zip(seg["s"], seg["s"][1:]))
+    return hops
+
+
+def check_contained_presets(presets, topo, json_dir):
+    """找出整段都被另一個視圖包含的視圖（池袋–小川町 ⊂ 池袋–寄居）。
+    例外：密集發車、又不到長視圖一半長的（常磐線各駅停車 ⊂ 常磐線）在長視圖裡會擠成一團，可以保留。"""
+    segs = {s.get("id"): s.get("stations") or [] for s in topo.get("segments", [])}
+    edges, length, pairs, hops = {}, {}, {}, None
+    for key, p in presets.items():
+        es, km, ps = set(), 0, []
+        try:
+            for ln in p["lines"]:
+                ln = {"id": ln} if isinstance(ln, str) else ln
+                sts = segs[ln["id"]]
+                names = [s["name"] for s in sts]
+                i = names.index(ln["start"]) if ln.get("start") else 0
+                j = names.index(ln["end"]) if ln.get("end") else len(sts) - 1
+                i, j = min(i, j), max(i, j)
+                es |= {(ln["id"], k) for k in range(i, j)}
+                ps += [(ln["id"], frozenset((sts[k]["id"], sts[k + 1]["id"]))) for k in range(i, j)]
+                km += abs(sts[j]["km"] - sts[i]["km"])
+        except (KeyError, ValueError, TypeError, IndexError):
+            continue   # 引用錯誤已由 validate_setting 回報
+        if es:
+            edges[key], length[key], pairs[key] = es, km, ps
+    order = list(edges)
+    for a in order:
+        # 完全相同的兩個視圖只報後面那個
+        cover = [b for b in order if b != a and edges[a] <= edges[b]
+                 and (edges[a] < edges[b] or order.index(b) < order.index(a))]
+        if not cover:
+            continue
+        b = min(cover, key=lambda k: length[k])
+        if hops is None:
+            hops = daily_hops(json_dir)
+        daily = sorted(hops[p] for p in pairs[a])[len(pairs[a]) // 2]
+        if daily >= DENSE_TRAINS and length[a] < length[b] / 2:
+            print(f"ℹ️  view_preset '{a}' {presets[a].get('name')} 被 '{b}' 包含，但一天約 {daily} 班，可保留")
+            continue
+        warn(f"[setting] view_preset '{a}' {presets[a].get('name')}（{length[a]:.0f} km）"
+             f"整段被 '{b}' {presets[b].get('name')}（{length[b]:.0f} km）包含（一天約 {daily} 班），重複，應移除")
+
+
+def validate_setting(setting, seg_stations, seg_name_to_id, topo, json_dir):
     if not isinstance(setting, dict):
         err("[setting] 根節點必須是 object")
         return set()
@@ -181,6 +237,8 @@ def validate_setting(setting, seg_stations, seg_name_to_id):
                             err(f"[setting] view_preset '{key}' 的 {endpoint}='{nm}' 不是 segment '{lid}' 上的車站名")
                 else:
                     err(f"[setting] view_preset '{key}' lines 含非法項目 {ln!r}")
+
+        check_contained_presets(presets, topo, json_dir)
 
     tc = setting.get("train_color")
     if not isinstance(tc, dict) or not tc:
@@ -270,7 +328,7 @@ def main():
         sys.exit(2 if errors else 1)
 
     seg_stations, all_station_ids, seg_name_to_id = validate_topology(topo)
-    color_keys = validate_setting(setting, seg_stations, seg_name_to_id)
+    color_keys = validate_setting(setting, seg_stations, seg_name_to_id, topo, json_dir)
 
     tt_dir = json_dir / "timetable"
     tt_files = sorted(glob.glob(str(tt_dir / "*.json")))

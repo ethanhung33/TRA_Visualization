@@ -18,7 +18,6 @@
   "search_example": "新宿~小田原",
 
   "view_presets": {
-    "odawara": {"name": "小田原線 (新宿-小田原)", "lines": ["odawara"], "view_type": "LINEAR", "time_stretch_ratio": 0.45, "button_color": ["#5AA9FF", "#1565C0"]},
     "odawara_hakone": {"name": "小田原線・箱根 (新宿-箱根湯本)", "lines": ["odawara", "hakone_yumoto"], "view_type": "LINEAR", "time_stretch_ratio": 0.45, "button_color": ["#FF8A65", "#D84315"]},
     "odawara_enoshima": {"name": "小田原線・江ノ島線 (新宿-片瀬江ノ島)", "lines": [{"id": "odawara", "start": "新宿", "end": "相模大野"}, "enoshima"], "view_type": "LINEAR", "time_stretch_ratio": 0.35, "button_color": ["#4DD0C4", "#00796B"]},
     "odawara_tama": {"name": "小田原線・多摩線 (新宿-唐木田)", "lines": [{"id": "odawara", "start": "新宿", "end": "新百合ケ丘"}, "tama"], "view_type": "LINEAR", "button_color": ["#B39DFF", "#5E35B1"]},

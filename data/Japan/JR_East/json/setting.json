@@ -117,7 +117,7 @@
    "time_stretch_ratio": 1.0
   },
   "ueno_tokyo_takasaki": {
-   "name": "上野東京ライン (熱海-高崎)",
+   "name": "上野東京ライン・高崎線 (熱海-高崎)",
    "lines": [
     {
      "id": "tokaido_main_line",
@@ -171,18 +171,6 @@
     "#C71585"
    ],
    "time_stretch_ratio": 1.0
-  },
-  "takasaki": {
-   "name": "高崎線 (東京-高崎)",
-   "lines": [
-    "takasaki_line"
-   ],
-   "view_type": "LINEAR",
-   "button_color": [
-    "#DAA520",
-    "#8B6914"
-   ],
-   "time_stretch_ratio": 0.88
   },
   "joban": {
    "name": "常磐線 (日暮里-仙台)",

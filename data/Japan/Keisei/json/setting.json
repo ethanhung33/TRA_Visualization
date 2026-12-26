@@ -24,7 +24,6 @@
     "oshiage_skyaccess": {"name": "押上線・成田スカイアクセス線 (押上-成田空港)", "lines": ["oshiage", {"id": "main", "start": "青砥", "end": "京成高砂"}, "skyaccess"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#5EC4F0", "#0A87BE"]},
     "higashi_narita": {"name": "東成田線 (京成佐倉-東成田)", "lines": [{"id": "main", "start": "京成佐倉", "end": "京成成田"}, "higashi_narita"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#B0BEC5", "#607D8B"]},
     "chiba": {"name": "千葉線・千原線 (京成津田沼-ちはら台)", "lines": ["chiba", "chihara"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#FFB74D", "#EF6C00"]},
-    "matsudo": {"name": "松戸線 (松戸-京成津田沼)", "lines": ["matsudo"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#CE93D8", "#8E24AA"]},
     "matsudo_chiba": {"name": "松戸線・千葉線 (松戸-千葉中央)", "lines": ["matsudo", "chiba"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#CE93D8", "#8E24AA"]},
     "kanamachi": {"name": "金町線 (京成高砂-京成金町)", "lines": ["kanamachi"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#9CCC65", "#558B2F"]}
   },
