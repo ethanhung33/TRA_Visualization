@@ -6,7 +6,7 @@
     {"name": "新幹線", "rules": [{"systems": ["Tokkaido_Sanyo_Kyushu_Shinkansen", "Tohoku_Hokkaido_Joetsu_Hokuriku_Shinkansen"]}]},
     {"name": "JR 特急・寝台", "rules": [{"systems": ["JR_Hokkaido", "JR_East", "JR_Central", "JR_West", "JR_Shikoku", "JR_Kyushu", "IR_Ishikawa", "Tango", "Chizu_Express"], "types": "^(特急|寝台)"}]},
     {"name": "近鉄特急・南海特急・京阪ライナー・京急ウィング", "rules": [{"systems": ["Keikyu"], "types": "ウィング"}, {"systems": ["Kintetsu"], "types": "特急"}, {"systems": ["Nankai"], "types": "^特急|天空"}, {"systems": ["Keihan"], "types": "^ライナー$"}]},
-    {"name": "小田急ロマンスカー・THライナー・S-TRAIN・京成ライナー・京王ライナー", "rules": [{"systems": ["Keio"], "types": "ライナー|TAKAO"}, {"systems": ["Keisei"], "types": "ライナー"}, {"systems": ["Tokyo_Metro"], "types": "ロマンスカー|THライナー|S-TRAIN"}, {"systems": ["Tokyu"], "types": "S-TRAIN"}]}
+    {"name": "小田急ロマンスカー・THライナー・S-TRAIN・京成ライナー・京王ライナー", "rules": [{"systems": ["Odakyu"], "types": "^特急"}, {"systems": ["Keio"], "types": "ライナー|TAKAO"}, {"systems": ["Keisei"], "types": "ライナー"}, {"systems": ["Tokyo_Metro"], "types": "ロマンスカー|THライナー|S-TRAIN"}, {"systems": ["Tokyu"], "types": "S-TRAIN"}]}
   ],
   "members": [
     {"system": "JR_Hokkaido", "color": ["#7ED957", "#2E9E1F"]},
@@ -17,6 +17,7 @@
     {"system": "Tokyu", "color": ["#FF7043", "#C9300C"]},
     {"system": "Keisei", "color": ["#7C8CFF", "#3040C0"]},
     {"system": "Keio", "color": ["#F2C84B", "#9A7200"]},
+    {"system": "Odakyu", "color": ["#4F9BFF", "#0A5FC2"]},
     {"system": "JR_Central", "color": ["#FF9A45", "#E8710A"]},
     {"system": "JR_West", "color": ["#4D9DE0", "#0067B3"]},
     {"system": "JR_Shikoku", "color": ["#35D0EE", "#0098BF"]},
@@ -111,6 +112,11 @@
     ["Toei:戸越", "Tokyu:戸越銀座"],
     ["Keio:京王八王子", "JR_East:八王子"],
     ["Keio:京王稲田堤", "JR_East:稲田堤"],
+    ["Odakyu:新松田", "JR_Central:松田"],
+    ["Odakyu:小田急多摩センター", "Keio:京王多摩センター"],
+    ["Odakyu:小田急永山", "Keio:京王永山"],
+    ["Odakyu:代々木八幡", "Tokyo_Metro:代々木公園"],
+    ["Odakyu:豪徳寺", "Tokyu:山下"],
     ["Keisei:京成上野", "JR_East:上野", "Tokyo_Metro:上野"],
     ["Keisei:町屋", "Tokyo_Metro:町屋", "Toei:町屋駅前"],
     ["Keisei:京成金町", "JR_East:金町"],

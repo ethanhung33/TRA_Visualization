@@ -47,7 +47,7 @@ OTHER_OPERATORS = {
                 "徳田", "中野", "河芸", "東一身田"},
     "あいの風とやま鉄道": {"高岡"},
 }
-OTHER_PATHS = {"JR東日本": "data/Japan/JR_East/", "JR西日本": "data/Japan/JR_West/"}
+OTHER_PATHS = {"JR東日本": "data/Japan/JR_East/", "JR西日本": "data/Japan/JR_West/", "小田急電鉄": "data/Japan/Odakyu/"}
 
 
 def label_of(t):
@@ -66,5 +66,5 @@ def label_of(t):
 
 if __name__ == "__main__":
     ekitan.configure(other_operators=OTHER_OPERATORS, other_paths=OTHER_PATHS,
-                     generic_types=GENERIC_TYPES, skip_types=SKIP_TYPES, label_fn=label_of)
+                     generic_types=GENERIC_TYPES, skip_types=SKIP_TYPES, label_fn=label_of, skip_tx=("10102",))      # ふじさん 在小田急站頁上的另一個番号（0402M＝2M）
     ekitan.convert_system(JSON_DIR)

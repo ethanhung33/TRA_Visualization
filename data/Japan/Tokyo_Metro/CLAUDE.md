@@ -35,7 +35,7 @@ py script/convert_timetable.py   # → timetable_weekday.json / timetable_holida
 - **中野坂上折返**：深夜 荻窪→中野富士見町 的車（平日、休日各 2 班）在中野坂上折返，番号由 `B2355` 變 `A2355`、方向也相反，
   以「數字＋行先＋後段非本站始發」接回（`join` 後半）；沒接上時會變成一班通過中野坂上的車加一班分岐線的車。
 - **到達時刻**：各站時刻表只有發車。終點與直通邊界站＝前一站發車＋抽查的行駛分鐘（中位數，誤差約 ±1 分）；中間站的到達＝發車。
-- **座席指定列車**（THライナー、ロマンスカー、S-TRAIN；`Limited`）：整班車取自 `raw_limited.json`，含東武、小田急、西武等他社區間（沒有 `system_path`）。
+- **座席指定列車**（THライナー、ロマンスカー、S-TRAIN；`Limited`）：整班車取自 `raw_limited.json`，含東武、小田急、西武等他社區間。
   站頁只列能上車的發車，線內只供下車的車會漏：上行 THライナー 在站頁上是 霞ケ関 起的「各駅停車 恵比寿行」（`A643Ta`），
   ロマンスカー 北千住行與 S-TRAIN 豊洲行則完全沒有，改從駅探的小田急（10100）、西武池袋線（10500）站頁找出，番号是他社的。
   邊界站（北千住、代々木上原、小竹向原）不停車，標 `v=2`，時刻以一般列車的行駛分鐘推算。
@@ -45,8 +45,8 @@ py script/convert_timetable.py   # → timetable_weekday.json / timetable_holida
   JR 端的番号是メトロ番号去掉開頭 A/B（`B903S` → `903S`）。
 - **直通 JR**（`jr_ends`）：東西線（中野⇄三鷹、西船橋⇄津田沼）與千代田線（綾瀬⇄取手）的 JR 區間從本專案的 `JR_East` 班表補成 `is_other` 段，
   以邊界站時刻＋番号配對。JR_East 把常磐緩行線的同一班車在綾瀬記成兩筆（往北千住的那筆要排除），跨公司合併靠兩筆互標的 `direct` 認出是同一班。
-- **直通其他公司**（`other_ends`）：東武、小田急、西武、東葉高速、埼玉高速沒有收錄，停靠時刻取自 `raw_through.json`（整班車），
-  邊界站與公司的對應在 `OTHER`。這些段沒有 `system_path`，收錄後再補。
+- **直通其他公司**（`other_ends`）：小田急、東武、西武、東葉高速、埼玉高速，停靠時刻取自 `raw_through.json`（整班車），
+  邊界站與公司的對應在 `OTHER`。除了小田急（與箱根登山，同在 `Odakyu`），都還沒收錄，段上沒有 `system_path`，收錄後填進 `TokyuThrough.PATHS`。
 - **重轉順序**：Tokyo_Metro 與 JR_East 互相讀對方的成品班表（只讀自家段），任一方重爬後依序跑
   `Tokyo_Metro` → `JR_East` 的 `convert_timetable.py`；若重爬的是 JR_East，先轉 JR_East 再跑這兩步。
 - **直通東急**（`TokyuThrough`）：目黒／渋谷 以遠的停靠時刻來自 `raw_through.json`，新横浜以遠記為相模鉄道、横浜以遠記為横浜高速鉄道。

@@ -90,6 +90,11 @@
                             "id": "Keio",
                             "chinese_name": "京王電鐵",
                             "is_active": true
+                        },
+                        {
+                            "id": "Odakyu",
+                            "chinese_name": "小田急電鐵",
+                            "is_active": true
                         }
                     ]
                 },

@@ -1,0 +1,54 @@
+{
+  "system_id": "Odakyu",
+  "system_name": "小田急電鉄",
+
+  "data_fetch_strategy": "WEEKEND_FILE",
+
+  "calendar_type": "WEEKDAY_BITMAP",
+
+  "holiday_calendar": "data/Japan/holidays_yearend.json",
+
+  "time_stretch_ratio": 0.2,
+
+  "show_train_id": true,
+
+  "timezone_offset": 9,
+
+  "search_example": "新宿~小田原",
+
+  "view_presets": {
+    "odawara": {"name": "小田原線 (新宿-小田原)", "lines": ["odawara"], "view_type": "LINEAR", "time_stretch_ratio": 0.45, "button_color": ["#5AA9FF", "#1565C0"]},
+    "odawara_hakone": {"name": "小田原線・箱根 (新宿-箱根湯本)", "lines": ["odawara", "hakone_yumoto"], "view_type": "LINEAR", "time_stretch_ratio": 0.45, "button_color": ["#FF8A65", "#D84315"]},
+    "odawara_enoshima": {"name": "小田原線・江ノ島線 (新宿-片瀬江ノ島)", "lines": [{"id": "odawara", "start": "新宿", "end": "相模大野"}, "enoshima"], "view_type": "LINEAR", "time_stretch_ratio": 0.35, "button_color": ["#4DD0C4", "#00796B"]},
+    "odawara_tama": {"name": "小田原線・多摩線 (新宿-唐木田)", "lines": [{"id": "odawara", "start": "新宿", "end": "新百合ケ丘"}, "tama"], "view_type": "LINEAR", "button_color": ["#B39DFF", "#5E35B1"]},
+    "hakone": {"name": "箱根登山電車 (小田原-強羅)", "lines": ["hakone_yumoto", "hakone_gora"], "view_type": "LINEAR", "button_color": ["#FFB74D", "#EF6C00"]}
+  },
+
+  "train_color": {
+    "特急ロマンスカー": {
+      "特急スーパーはこね": ["#FF5C8D", "#AD1457"],
+      "特急はこね": ["#FF7B7B", "#C62828"],
+      "特急さがみ": ["#F48FB1", "#D81B60"],
+      "特急えのしま": ["#4DD0E1", "#00838F"],
+      "特急ふじさん": ["#7FA8FF", "#2F55C8"],
+      "特急モーニングウェイ": ["#FFD54F", "#A67C00"],
+      "特急ホームウェイ": ["#B98EFF", "#6A1B9A"],
+      "特急メトロはこね": ["#FF9E80", "#BF360C"],
+      "特急メトロえのしま": ["#80DEEA", "#006064"],
+      "特急メトロモーニングウェイ": ["#FFE082", "#8D6E00"],
+      "特急メトロホームウェイ": ["#CE9BFF", "#4A148C"]
+    },
+    "急行": {
+      "快速急行": ["#FFCA5F", "#EF6C00"],
+      "通勤急行": ["#FFB08A", "#BF5A2A"],
+      "急行": ["#FF9472", "#D84315"]
+    },
+    "準急": {
+      "通勤準急": ["#A5E0A8", "#4E8A3E"],
+      "準急": ["#86D98A", "#2E7D32"]
+    },
+    "各駅停車": {
+      "各駅停車": ["#B0B0B0", "#969696"]
+    }
+  }
+}

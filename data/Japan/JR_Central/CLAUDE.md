@@ -39,6 +39,7 @@ py tools/validate_system.py data/Japan/JR_Central --timetable-sample 0
   （累計キロ為「名古屋から」遞減 → 自動反轉）；関西本線 在「関西線 (名古屋地区)」。
   美濃赤坂支線無表 → `MANUAL_SEGMENTS`。西浜松（貨物駅）以 `SKIP_STATIONS` 排除。
 - **異體字**：維基用「飛驒」、駅探用「飛騨」→ `KANJI_VARIANTS` 加 `驒→騨`。
+- **ふじさん**：駅探在小田急站頁另有一個番号（`0402M`＝`2M`，tx 開頭 10102）→ `configure(skip_tx=…)` 略過。
 - **去重**：同一班車會從多條線的站頁各被找到一次（tx 前綴依路線不同）→ 以 (番号, 首站, 首發) 去重。
 - **撞號**：約 100 個番号跨區重複 → `番号|首站id`。
 - **is_other**：JR東日本／JR西日本／伊勢鉄道（快速みえ 河原田–津）／愛知環状鉄道／

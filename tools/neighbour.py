@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 # 系統目錄 → 面板上的公司名（與各系統既有的寫法一致）
-NAMES = {"Tokyo_Metro": "東京メトロ", "JR_East": "JR東日本", "Hanshin": "阪神", "Kintetsu": "近鉄"}
+NAMES = {"Tokyo_Metro": "東京メトロ", "JR_East": "JR東日本", "Hanshin": "阪神", "Kintetsu": "近鉄", "Odakyu": "小田急電鉄"}
 
 
 def digits(no):

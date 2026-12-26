@@ -38,6 +38,7 @@ from build_setting import P, SYSTEM_ONLY_PRESETS, SYSTEM_LABEL, span_km   # noqa
 ROOT = Path(__file__).resolve().parents[4]
 JSON_DIR = Path(__file__).parent.parent / "json"
 METRO_BORDERS = {"中野", "西船橋"}
+UEHARA = "代々木上原"
 OUT_DIR = JSON_DIR / "timetable"
 
 # 新幹線已有獨立系統（東北・北海道・上越・北陸 / 東海道・山陽・九州），此處排除。
@@ -114,8 +115,9 @@ OTHER_OPERATORS["JR東日本 BRT"] = {        # 気仙沼線・大船渡線 改�
     "長部", "唐桑大沢", "八幡大橋"}
 STATION_TO_OPERATOR = {st: op for op, sts in OTHER_OPERATORS.items() for st in sts}
 # 已收錄的公司：面板可點過去；站名沒列在上面的，查該系統的拓樸
-OTHER_PATHS = {"東京メトロ": "data/Japan/Tokyo_Metro/", "JR東海": "data/Japan/JR_Central/", "JR西日本": "data/Japan/JR_West/"}
-for _op in ("JR東海", "JR西日本"):
+OTHER_PATHS = {"東京メトロ": "data/Japan/Tokyo_Metro/", "JR東海": "data/Japan/JR_Central/", "JR西日本": "data/Japan/JR_West/",
+               "小田急電鉄": "data/Japan/Odakyu/"}
+for _op in ("JR東海", "JR西日本", "小田急電鉄"):
     _topo = json.loads((ROOT / OTHER_PATHS[_op] / "json/topology.json").read_text(encoding="utf-8"))
     for _g in _topo["segments"]:
         for _s in _g["stations"]:
@@ -139,6 +141,11 @@ AMBIGUOUS = {
     "大和": ("相模鉄道", {"瀬谷", "相模大塚", "さがみ野", "三ツ境", "鶴間"}),
     "村上": ("東葉高速鉄道", {"東葉勝田台", "八千代中央", "八千代緑が丘"}),
 }
+# 常磐線直通小田急的車：登戸、町田、海老名、厚木 是小田急的站，不是南武線、横浜線、相模線的
+_odakyu = {s["name"] for g in json.loads((ROOT / OTHER_PATHS["小田急電鉄"] / "json/topology.json").read_text(encoding="utf-8"))["segments"]
+           for s in g["stations"]}
+_shared = {"登戸", "町田", "海老名", "厚木"}
+AMBIGUOUS.update({n: ("小田急電鉄", _odakyu - _shared - {"新宿", "藤沢", "小田原", "大和"}) for n in _shared})
 
 
 def resolve_ambiguous(stops):
@@ -496,6 +503,29 @@ def add_metro(item, metro, id2name, count):
             + (metro.segments(tail, last["s"][-1], "after") if tail else []))
 
 
+def add_odakyu(segs, odakyu, count):
+    """常磐緩行線→千代田線→小田急：官網把小田急區間列成另一班車（已略過），停站取自本專案的 Odakyu 班表。
+
+    番号不同，以 代々木上原 的到發時刻＋小田急那筆所記的 代々木公園 時刻配對。
+    """
+    def metro_time(trip, side):
+        g = trip["head"][-1] if side == "head" else trip["tail"][0]
+        return dict(zip(g["s"], g["t"][1::2] if side == "head" else g["t"][::2])).get("代々木公園")
+
+    first, last = segs[0], segs[-1]
+    if last.get("system_name") == "東京メトロ" and last["s"][-1] == UEHARA:
+        near = last["t"][-3]
+        hit = odakyu.after(UEHARA, last["t"][-2], check=lambda x: x["head"] and abs((metro_time(x, "head") or 0) - near) <= 1)
+        count["→ 小田急", bool(hit)] += 1
+        segs = segs + (odakyu.segments(hit, UEHARA, "after") if hit else [])
+    if first.get("system_name") == "東京メトロ" and first["s"][0] == UEHARA:
+        near = first["t"][2]
+        hit = odakyu.before(UEHARA, first["t"][1], check=lambda x: x["tail"] and abs((metro_time(x, "tail") or 0) - near) <= 1)
+        count["小田急 →", bool(hit)] += 1
+        segs = (odakyu.segments(hit, UEHARA, "before") if hit else []) + segs
+    return segs
+
+
 def main():
     topo = json.load(open(JSON_DIR / "topology.json", encoding="utf-8"))
     raw = json.load(open(JSON_DIR / "raw_timetable.json", encoding="utf-8"))
@@ -670,16 +700,17 @@ def main():
     runs = [item.pop("_run") for item in out]
     id2name = {st["id"]: st["name"] for seg in topo["segments"] for st in seg["stations"]}
     for day in ("weekday", "holiday"):
-        data, metro, through = [], Neighbour("Tokyo_Metro", day), Counter()
+        data, metro, odakyu, through = [], Neighbour("Tokyo_Metro", day), Neighbour("Odakyu", day), Counter()
         for item, run in zip(out, runs):
             extra = cal.fields(run, day)
             if extra is None:
                 continue
-            data.append({**item, "segments": add_metro(item, metro, id2name, through), **extra})
+            segs = add_odakyu(add_metro(item, metro, id2name, through), odakyu, through)
+            data.append({**item, "segments": segs, **extra})
             stats[f"{day}:" + ("特定日行駛" if "dates" in extra else "特定日停駛" if extra else "每天")] += 1
         with open(OUT_DIR / f"timetable_{day}.json", "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False)
-        print(f"📄 timetable_{day}.json: {len(data)} 班次｜東西線直通（有無配到）{dict(through)}")
+        print(f"📄 timetable_{day}.json: {len(data)} 班次｜東西線、小田急直通（有無配到）{dict(through)}")
 
     print(f"\n📊 行駛日分佈：{dict(stats)}")
     topo_ids = {s["id"] for s in topo["segments"]}

@@ -54,12 +54,13 @@ CFG = {
     "generic_types": {"普通", "快速", "区間快速", "新快速", "特別快速", "ホームライナー", "臨時", "急行",
                       "区間急行", "快速急行", "準急"},
     "skip_types": {"のぞみ", "ひかり", "こだま", "かがやき", "はくたか", "つるぎ", "あさま"},
+    "skip_tx": (),                 # 這些開頭的 tx 不收（他社站頁上的同一班車，番号不同）
     "label_fn": None,              # 自訂種別標籤 (raw train) → str
 }
 
 
 def configure(other_operators=None, other_paths=None, generic_types=None,
-              skip_types=None, label_fn=None):
+              skip_types=None, label_fn=None, skip_tx=()):
     if other_operators is not None:
         CFG["station_to_operator"] = {st: op for op, sts in other_operators.items() for st in sts}
     if other_paths is not None:
@@ -69,6 +70,7 @@ def configure(other_operators=None, other_paths=None, generic_types=None,
     if skip_types is not None:
         CFG["skip_types"] = set(skip_types)
     CFG["label_fn"] = label_fn
+    CFG["skip_tx"] = tuple(skip_tx)
 
 
 # ============================================================ 爬蟲
@@ -1044,6 +1046,7 @@ def convert_system(json_dir, link=False, sub_types=()):
     dated = json.load(open(dates_file, encoding="utf-8")) if dates_file.exists() else None
     if dated:
         raw = dated_days(raw, dated)
+    raw = {day: [t for t in ts if not t["tx"].startswith(CFG["skip_tx"])] for day, ts in raw.items()}
     if link:
         raw = {day: link_trains([t for t in ts if t["type"] not in CFG["skip_types"]], sub_types)
                for day, ts in raw.items()}
