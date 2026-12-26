@@ -7007,8 +7007,9 @@ const NetworkMap = (() => {
     }
 
     function zoomAt(px, py, factor) {
-        // 全國路網圖要能放大到看清市區的站距（世界座標 1 單位 = 緯度 1 度 ≈ 111 km）
-        const maxK = net ? 111 * 90 : fitK * 60;
+        // 真實地圖都要能放大到看清市區的站距（世界座標 1 單位 = 緯度 1 度 ≈ 111 km；東京都心的站距約 0.5～1 km）
+        const cityK = net || mode === 'geo' ? 111 * 400 : 0;
+        const maxK = Math.max(cityK, net ? 0 : fitK * 60);
         const k = Math.min(Math.max(view.k * factor, fitK * 0.5), maxK);
         factor = k / view.k;
         view.tx = px - (px - view.tx) * factor;
