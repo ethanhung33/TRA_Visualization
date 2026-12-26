@@ -221,9 +221,10 @@ def train_labels(ls_path, dw):
     return out
 
 
-def station_page(path, dw):
-    """方向頁 → [[tx, 發車分鐘, 種別, 行先, 列車頁網址]]。一頁就含兩個方向，每站抓一頁即可。"""
-    html = get(f"{BASE}{path}?dw={dw}")
+def station_page(path, dw=0, dt=None):
+    """方向頁 → [[tx, 發車分鐘, 種別, 行先, 列車頁網址]]。一頁就含兩個方向，每站抓一頁即可。
+    dt：指定日期（date）；網址同時有 dw 時站方會忽略 dt，所以只帶其中一個。"""
+    html = get(f"{BASE}{path}?" + (f"dt={dt:%Y%m%d}" if dt else f"dw={dw}"))
     if not html:
         return []
     out = []
