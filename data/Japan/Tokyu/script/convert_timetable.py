@@ -36,9 +36,10 @@ PARALLEL = [("toyoko", "meguro"), ("denentoshi", "oimachi")]      # 並行的複
 TYPES = {"Ｆライナー": "Fライナー", "Ｓ−ＴＲＡＩＮ": "S-TRAIN"}
 
 METRO, TOEI, SOTETSU, MM = "東京メトロ", "都営交通", "相模鉄道", "横浜高速鉄道"
-PATHS = {METRO: "data/Japan/Tokyo_Metro/", TOEI: "data/Japan/Toei/", "東武鉄道": "data/Japan/Tobu/"}      # 收錄後補上其他公司
+PATHS = {METRO: "data/Japan/Tokyo_Metro/", TOEI: "data/Japan/Toei/", "東武鉄道": "data/Japan/Tobu/",
+         "西武鉄道": "data/Japan/Seibu/"}      # 收錄後補上其他公司
 FIRST = {"目黒": METRO, "渋谷": METRO, "新横浜": SOTETSU, "横浜": MM}      # 東急邊界站 → 隔壁公司
-# 在這站之後離開東京メトロ（下一站不是 Metro 的站時）；沒停交界站的 S-TRAIN 視為西武
+# 在這站之後離開東京メトロ（下一站不是 Metro 的站時）；S-TRAIN 不停小竹向原，先由 add_border 補上通過點
 LEAVE = {"白金高輪": TOEI, "赤羽岩淵": "埼玉高速鉄道", "押上": "東武鉄道", "和光市": "東武鉄道", "小竹向原": "西武鉄道"}
 
 
@@ -63,7 +64,7 @@ def outward(stops, metro_names):
     for prev, s in zip(stops, stops[1:]):
         # 白金高輪 以北三田線的站與 Metro 同名（日比谷、大手町…），所以只在 Metro 內判斷
         if op == METRO and s["sta"] not in metro_names:
-            op = LEAVE.get(prev["sta"], "西武鉄道")
+            op = LEAVE[prev["sta"]]
             out.append((op, [prev]))
         out[-1][1].append(s)
     return [x for x in out if len(x[1]) > 1]
@@ -75,7 +76,25 @@ def other_seg(op, stops, topo):
            "is_other": True, "system_name": op}
     if op in PATHS:
         seg["system_path"] = PATHS[op]
+    for i, s in enumerate(stops):
+        if s.get("pass"):
+            seg["v"][i] = 2
     return seg
+
+
+def pass_times(day):
+    """S-TRAIN 通過 小竹向原 的時刻，取自 Tokyo_Metro 班表（番号相同）→ {番号: 分}"""
+    border = {st["id"] for s in load(METRO_DIR / "topology.json")["segments"] for st in s["stations"] if st["name"] == "小竹向原"}
+    return {t["no"].split("|")[0]: g["t"][2 * i] for t in load(METRO_DIR / "timetable" / f"timetable_{day}.json")
+            if t["type"] == "S-TRAIN" for g in t["segments"] for i, s in enumerate(g["s"]) if s in border}
+
+
+def add_border(stops, metro_names, t):
+    """不停 小竹向原 的 S-TRAIN：在 池袋（Metro）與西武的站之間插入通過點"""
+    i = next(i for i in range(1, len(stops)) if "池袋" in (stops[i - 1]["sta"], stops[i]["sta"])
+             and not {stops[i - 1]["sta"], stops[i]["sta"]} <= metro_names)
+    assert stops[i - 1]["dep"] <= t <= stops[i]["arr"], (stops[i - 1], t, stops[i])
+    stops.insert(i, {"sta": "小竹向原", "arr": t, "dep": t, "pass": True})
 
 
 def own_segments(stops, lines, topo, problems):
@@ -154,11 +173,13 @@ def main():
             m["types"] += [d[2] for d in r["deps"]]
             if "op" in r:
                 m["no"] = metro_no[day, r["op"]]
-        result, types, companies = [], Counter(), Counter()
+        result, types, companies, times = [], Counter(), Counter(), pass_times(day)
         for m in merged.values():
             kinds = {TYPES.get(k, k).split(":")[0].split("：")[0] for k in m["types"]}
             if len(kinds) > 1:
                 problems["種別不一致", tuple(sorted(kinds))] += 1
+            if "S-TRAIN" in kinds and "小竹向原" not in {s["sta"] for s in m["stops"]}:
+                add_border(m["stops"], metro_names, times[m["no"] or min(m["tails"])])
             own = [i for i, s in enumerate(m["stops"]) if s["sta"] in topo.id]
             # 他社區間也有同名的站（相鉄、Metro 目前沒有）→ 東急區間必須連續
             lo, hi = own[0], own[-1]

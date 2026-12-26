@@ -6,7 +6,7 @@
     {"name": "新幹線", "rules": [{"systems": ["Tokkaido_Sanyo_Kyushu_Shinkansen", "Tohoku_Hokkaido_Joetsu_Hokuriku_Shinkansen"]}]},
     {"name": "JR 特急・寝台", "rules": [{"systems": ["JR_Hokkaido", "JR_East", "JR_Central", "JR_West", "JR_Shikoku", "JR_Kyushu", "IR_Ishikawa", "Tango", "Chizu_Express"], "types": "^(特急|寝台)"}]},
     {"name": "近鉄特急・南海特急・京阪ライナー・京急ウィング", "rules": [{"systems": ["Keikyu"], "types": "ウィング"}, {"systems": ["Kintetsu"], "types": "特急"}, {"systems": ["Nankai"], "types": "^特急|天空"}, {"systems": ["Keihan"], "types": "^ライナー$"}]},
-    {"name": "小田急ロマンスカー・東武特急・THライナー・S-TRAIN・京成ライナー・京王ライナー", "rules": [{"systems": ["Odakyu"], "types": "^特急"}, {"systems": ["Tobu"], "types": "^特急|ライナー|大樹"}, {"systems": ["Keio"], "types": "ライナー|TAKAO"}, {"systems": ["Keisei"], "types": "ライナー"}, {"systems": ["Tokyo_Metro"], "types": "ロマンスカー|THライナー|S-TRAIN"}, {"systems": ["Tokyu"], "types": "S-TRAIN"}]}
+    {"name": "小田急ロマンスカー・東武特急・西武特急・THライナー・S-TRAIN・京成ライナー・京王ライナー", "rules": [{"systems": ["Odakyu"], "types": "^特急"}, {"systems": ["Tobu"], "types": "^特急|ライナー|大樹"}, {"systems": ["Seibu"], "types": "^特急|S-TRAIN|ライナー"}, {"systems": ["Keio"], "types": "ライナー|TAKAO"}, {"systems": ["Keisei"], "types": "ライナー"}, {"systems": ["Tokyo_Metro"], "types": "ロマンスカー|THライナー|S-TRAIN"}, {"systems": ["Tokyu"], "types": "S-TRAIN"}]}
   ],
   "members": [
     {"system": "JR_Hokkaido", "color": ["#7ED957", "#2E9E1F"]},
@@ -19,6 +19,7 @@
     {"system": "Keio", "color": ["#F2C84B", "#9A7200"]},
     {"system": "Odakyu", "color": ["#4F9BFF", "#0A5FC2"]},
     {"system": "Tobu", "color": ["#A5B4FC", "#0F4C9A"]},
+    {"system": "Seibu", "color": ["#45D0C8", "#00827C"]},
     {"system": "JR_Central", "color": ["#FF9A45", "#E8710A"]},
     {"system": "JR_West", "color": ["#4D9DE0", "#0067B3"]},
     {"system": "JR_Shikoku", "color": ["#35D0EE", "#0098BF"]},
@@ -132,6 +133,10 @@
     ["Tobu:成増", "Tokyo_Metro:地下鉄成増"],
     ["Tobu:下赤塚", "Tokyo_Metro:地下鉄赤塚"],
     ["Tobu:東武日光", "JR_East:日光"],
+    ["Seibu:西武新宿", "JR_East:新宿", "Tokyo_Metro:新宿"],
+    ["Seibu:秋津", "JR_East:新秋津"],
+    ["Seibu:本川越", "Tobu:川越市"],
+    ["Seibu:白糸台", "Keio:武蔵野台"],
     ["Keisei:京成西船", "JR_East:西船橋", "Tokyo_Metro:西船橋"],
     ["Keisei:京成中山", "JR_East:下総中山"],
     ["Keisei:新津田沼", "JR_East:津田沼"],

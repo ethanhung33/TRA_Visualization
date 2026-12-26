@@ -24,7 +24,7 @@ except Exception:
     pass
 
 ROOT = Path(__file__).resolve().parents[1] / "data/Japan"
-SYSTEMS = ["Toei", "Tokyo_Metro", "Tokyu", "Keikyu", "Keisei", "Keio", "Odakyu", "Tobu"]
+SYSTEMS = ["Toei", "Tokyo_Metro", "Tokyu", "Keikyu", "Keisei", "Keio", "Odakyu", "Tobu", "Seibu"]
 ANNOUNCES = {"Toei", "Tokyo_Metro"}           # 時刻表標的是下一家公司的種別
 LOCAL = "各駅停車"
 # JR 的普通車細分成「常磐線各駅停車」等線名，不是種別；接到 Metro 的都是各停（特急與有列車名的快速照原樣）
@@ -130,7 +130,7 @@ def run(day):
             segs = t["segments"]
             if kind != label:
                 relabel[k, "+".join(g["id"] for g in segs if not g.get("is_other")), label] += 1
-            last = max(j for j, g in enumerate(segs) if not g.get("is_other"))
+            last = max((j for j, g in enumerate(segs) if not g.get("is_other")), default=len(segs))
             for j, g in enumerate(segs):
                 if not g.get("is_other"):
                     continue

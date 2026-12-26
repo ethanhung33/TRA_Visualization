@@ -1,0 +1,68 @@
+{
+  "system_id": "Seibu",
+  "system_name": "西武鉄道",
+  "short_name": "西武",
+
+  "data_fetch_strategy": "WEEKEND_FILE",
+
+  "calendar_type": "WEEKDAY_BITMAP",
+
+  "holiday_calendar": "data/Japan/holidays_yearend.json",
+
+  "time_stretch_ratio": 0.2,
+
+  "show_train_id": true,
+
+  "timezone_offset": 9,
+
+  "search_example": "池袋~西武秩父",
+
+  "view_presets": {
+    "ikebukuro": {"name": "池袋線 (池袋-小手指)", "lines": [{"id": "ikebukuro", "start": "池袋", "end": "小手指"}], "view_type": "LINEAR", "time_stretch_ratio": 0.35, "button_color": ["#FFA040", "#D65A00"]},
+    "chichibu": {"name": "池袋線・秩父線 (池袋-西武秩父)", "lines": ["ikebukuro", "chichibu"], "view_type": "LINEAR", "time_stretch_ratio": 0.5, "button_color": ["#FFC46B", "#B85C00"]},
+    "yurakucho": {"name": "有楽町線・池袋線 (小竹向原-練馬-飯能)", "lines": ["yurakucho", {"id": "ikebukuro", "start": "練馬", "end": "飯能"}], "view_type": "LINEAR", "time_stretch_ratio": 0.35, "button_color": ["#E0B45C", "#8A6200"]},
+    "toshima": {"name": "豊島線 (池袋-練馬-豊島園)", "lines": [{"id": "ikebukuro", "start": "池袋", "end": "練馬"}, "toshima"], "view_type": "LINEAR", "button_color": ["#FFB59E", "#BF4A20"]},
+    "sayama": {"name": "狭山線 (池袋-西所沢-西武球場前)", "lines": [{"id": "ikebukuro", "start": "池袋", "end": "西所沢"}, "sayama"], "view_type": "LINEAR", "time_stretch_ratio": 0.35, "button_color": ["#FF9E80", "#BF360C"]},
+    "shinjuku": {"name": "新宿線 (西武新宿-本川越)", "lines": ["shinjuku"], "view_type": "LINEAR", "time_stretch_ratio": 0.35, "button_color": ["#4FB3F0", "#0077B8"]},
+    "haijima": {"name": "拝島線 (西武新宿-小平-拝島)", "lines": [{"id": "shinjuku", "start": "西武新宿", "end": "小平"}, "haijima"], "view_type": "LINEAR", "time_stretch_ratio": 0.35, "button_color": ["#81D4FA", "#01579B"]},
+    "tamako": {"name": "多摩湖線 (国分寺-多摩湖)", "lines": ["tamako"], "view_type": "LINEAR", "button_color": ["#F2C14E", "#A87400"]},
+    "kokubunji": {"name": "国分寺線・西武園線 (国分寺-東村山-西武園)", "lines": ["kokubunji", "seibuen"], "view_type": "LINEAR", "button_color": ["#5CC98A", "#1E8449"]},
+    "yamaguchi": {"name": "山口線 (多摩湖-西武球場前)", "lines": ["yamaguchi"], "view_type": "LINEAR", "button_color": ["#FF6E7A", "#C81E32"]},
+    "tamagawa": {"name": "多摩川線 (武蔵境-是政)", "lines": ["tamagawa"], "view_type": "LINEAR", "button_color": ["#BCAAA4", "#6D4C41"]}
+  },
+
+  "through_color": {
+    "特急": ["#FF7B7B", "#C62828"],
+    "通勤特急": ["#FFCA5F", "#EF6C00"]
+  },
+
+  "train_color": {
+    "特急": {
+      "特急ちちぶ": ["#FF7B7B", "#C62828"],
+      "特急むさし": ["#FFAB91", "#BF360C"],
+      "特急小江戸": ["#EA80FC", "#8E24AA"]
+    },
+    "座席指定": {
+      "S-TRAIN": ["#7FA8FF", "#2F55C8"],
+      "拝島ライナー": ["#B98EFF", "#6A1B9A"]
+    },
+    "快速急行・Fライナー": {
+      "Fライナー": ["#FF6E9C", "#AD1457"],
+      "快速急行": ["#FFCA5F", "#EF6C00"]
+    },
+    "急行": {
+      "急行": ["#FF9472", "#D84315"],
+      "通勤急行": ["#FFB08A", "#BF5A2A"]
+    },
+    "快速": {
+      "快速": ["#5BD1C4", "#00796B"]
+    },
+    "準急": {
+      "準急": ["#86D98A", "#2E7D32"],
+      "通勤準急": ["#C5E1A5", "#689F38"]
+    },
+    "各駅停車": {
+      "各駅停車": ["#B0B0B0", "#969696"]
+    }
+  }
+}
