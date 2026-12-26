@@ -5,7 +5,7 @@
   "transfer_filters": [
     {"name": "新幹線", "rules": [{"systems": ["Tokkaido_Sanyo_Kyushu_Shinkansen", "Tohoku_Hokkaido_Joetsu_Hokuriku_Shinkansen"]}]},
     {"name": "JR 特急・寝台", "rules": [{"systems": ["JR_Hokkaido", "JR_East", "JR_Central", "JR_West", "JR_Shikoku", "JR_Kyushu", "IR_Ishikawa", "Tango", "Chizu_Express"], "types": "^(特急|寝台)"}]},
-    {"name": "近鉄特急・南海特急・京阪ライナー・京急ウィング", "rules": [{"systems": ["Keikyu"], "types": "ウィング"}, {"systems": ["Kintetsu"], "types": "特急"}, {"systems": ["Nankai"], "types": "^特急|天空"}, {"systems": ["Keihan"], "types": "^ライナー$"}]},
+    {"name": "近鉄特急・南海特急・京阪ライナー・京急ウィング・西鉄Nライナー", "rules": [{"systems": ["Nishitetsu"], "types": "ライナー"}, {"systems": ["Keikyu"], "types": "ウィング"}, {"systems": ["Kintetsu"], "types": "特急"}, {"systems": ["Nankai"], "types": "^特急|天空"}, {"systems": ["Keihan"], "types": "^ライナー$"}]},
     {"name": "小田急ロマンスカー・東武特急・西武特急・THライナー・S-TRAIN・京成ライナー・京王ライナー", "rules": [{"systems": ["Odakyu"], "types": "^特急"}, {"systems": ["Tobu"], "types": "^特急|ライナー|大樹"}, {"systems": ["Seibu"], "types": "^特急|S-TRAIN|ライナー"}, {"systems": ["Keio"], "types": "ライナー|TAKAO"}, {"systems": ["Keisei"], "types": "ライナー"}, {"systems": ["Tokyo_Metro"], "types": "ロマンスカー|THライナー|S-TRAIN"}, {"systems": ["Tokyu"], "types": "S-TRAIN"}]}
   ],
   "members": [
@@ -25,6 +25,7 @@
     {"system": "JR_West", "color": ["#4D9DE0", "#0067B3"]},
     {"system": "JR_Shikoku", "color": ["#35D0EE", "#0098BF"]},
     {"system": "JR_Kyushu", "color": ["#FF6B6B", "#D32F2F"]},
+    {"system": "Nishitetsu", "color": ["#5CB8E6", "#0B6FA4"]},
     {"system": "Meitetsu", "color": ["#E57399", "#B71C4A"]},
     {"system": "Kintetsu", "color": ["#F2A0A0", "#A63A3A"]},
     {"system": "Hankyu", "color": ["#C48A7A", "#6D2E22"]},
@@ -179,6 +180,10 @@
     ["JR_West:東羽衣", "Nankai:羽衣"],
     ["JR_West:芦原橋", "Nankai:芦原町"],
     ["Keihan:丹波橋", "Kintetsu:近鉄丹波橋"],
-    ["Keihan:伏見桃山", "Kintetsu:桃山御陵前"]
+    ["Keihan:伏見桃山", "Kintetsu:桃山御陵前"],
+    ["JR_Kyushu:千早", "Nishitetsu:西鉄千早"],
+    ["JR_Kyushu:香椎", "Nishitetsu:西鉄香椎"],
+    ["JR_Kyushu:二日市", "Nishitetsu:紫"],
+    ["JR_Kyushu:天拝山", "Nishitetsu:朝倉街道"]
   ]
 }
