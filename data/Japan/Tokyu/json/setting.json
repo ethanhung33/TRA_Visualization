@@ -19,7 +19,6 @@
 
   "view_presets": {
     "toyoko": {"name": "東横線 (渋谷-横浜)", "lines": ["toyoko"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#FF5A6E", "#DA0442"]},
-    "meguro": {"name": "目黒線 (目黒-日吉)", "lines": ["meguro"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#3FA9F5", "#009CD2"]},
     "meguro_shin_yokohama": {"name": "目黒線・新横浜線 (目黒-新横浜)", "lines": ["meguro", "shin_yokohama"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#B77BD6", "#8A3FA8"]},
     "toyoko_shin_yokohama": {"name": "東横線・新横浜線 (渋谷-新横浜)", "lines": [{"id": "toyoko", "start": "渋谷", "end": "日吉"}, "shin_yokohama"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#B77BD6", "#8A3FA8"]},
     "denentoshi": {"name": "田園都市線 (渋谷-中央林間)", "lines": ["denentoshi"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#3CC79A", "#20A288"]},
@@ -41,6 +40,8 @@
     "S-TRAIN": ["#8FC9FF", "#1565C0"]
   },
   "through_color": {
+    "普通": ["#B0B0B0", "#969696"],
+    "快速急行": ["#FFCA5F", "#EF6C00"],
     "通勤急行": ["#FFCA5F", "#EF6C00"]
   }
 }
