@@ -18,7 +18,6 @@
   "search_example": "池袋~西武秩父",
 
   "view_presets": {
-    "ikebukuro": {"name": "池袋線 (池袋-小手指)", "lines": [{"id": "ikebukuro", "start": "池袋", "end": "小手指"}], "view_type": "LINEAR", "time_stretch_ratio": 0.35, "button_color": ["#FFA040", "#D65A00"]},
     "chichibu": {"name": "池袋線・秩父線 (池袋-西武秩父)", "lines": ["ikebukuro", "chichibu"], "view_type": "LINEAR", "time_stretch_ratio": 0.5, "button_color": ["#FFC46B", "#B85C00"]},
     "yurakucho": {"name": "有楽町線・池袋線 (小竹向原-練馬-飯能)", "lines": ["yurakucho", {"id": "ikebukuro", "start": "練馬", "end": "飯能"}], "view_type": "LINEAR", "time_stretch_ratio": 0.35, "button_color": ["#E0B45C", "#8A6200"]},
     "toshima": {"name": "豊島線 (池袋-練馬-豊島園)", "lines": [{"id": "ikebukuro", "start": "池袋", "end": "練馬"}, "toshima"], "view_type": "LINEAR", "button_color": ["#FFB59E", "#BF4A20"]},

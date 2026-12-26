@@ -149,11 +149,13 @@ def daily_hops(json_dir):
 
 def check_contained_presets(presets, topo, json_dir):
     """找出整段都被另一個視圖包含的視圖（池袋–小川町 ⊂ 池袋–寄居）。
-    例外：密集發車、又不到長視圖一半長的（常磐線各駅停車 ⊂ 常磐線）在長視圖裡會擠成一團，可以保留。"""
+    例外：本身是完整的路線（不是用 start／end 截出一段）、密集發車、又不到長視圖一半長的（常磐線各駅停車 ⊂ 常磐線）
+    在長視圖裡會擠成一團，可以保留。池袋–小手指 ⊂ 池袋–西武秩父 只是截一段，班次再多也不留。
+    拓樸沒有獨立 segment 的完整路線（常磐線各駅停車）在 view preset 標 complete_line: true。"""
     segs = {s.get("id"): s.get("stations") or [] for s in topo.get("segments", [])}
-    edges, length, pairs, hops = {}, {}, {}, None
+    edges, length, pairs, hops, whole = {}, {}, {}, None, {}
     for key, p in presets.items():
-        es, km, ps = set(), 0, []
+        es, km, ps, full = set(), 0, [], True          # full：整條線都在，沒有截段
         try:
             for ln in p["lines"]:
                 ln = {"id": ln} if isinstance(ln, str) else ln
@@ -162,13 +164,14 @@ def check_contained_presets(presets, topo, json_dir):
                 i = names.index(ln["start"]) if ln.get("start") else 0
                 j = names.index(ln["end"]) if ln.get("end") else len(sts) - 1
                 i, j = min(i, j), max(i, j)
+                full = full and i == 0 and j == len(sts) - 1
                 es |= {(ln["id"], k) for k in range(i, j)}
                 ps += [(ln["id"], frozenset((sts[k]["id"], sts[k + 1]["id"]))) for k in range(i, j)]
                 km += abs(sts[j]["km"] - sts[i]["km"])
         except (KeyError, ValueError, TypeError, IndexError):
             continue   # 引用錯誤已由 validate_setting 回報
         if es:
-            edges[key], length[key], pairs[key] = es, km, ps
+            edges[key], length[key], pairs[key], whole[key] = es, km, ps, full or bool(p.get("complete_line"))
     order = list(edges)
     for a in order:
         # 完全相同的兩個視圖只報後面那個
@@ -180,7 +183,7 @@ def check_contained_presets(presets, topo, json_dir):
         if hops is None:
             hops = daily_hops(json_dir)
         daily = sorted(hops[p] for p in pairs[a])[len(pairs[a]) // 2]
-        if daily >= DENSE_TRAINS and length[a] < length[b] / 2:
+        if whole[a] and daily >= DENSE_TRAINS and length[a] < length[b] / 2:
             print(f"ℹ️  view_preset '{a}' {presets[a].get('name')} 被 '{b}' 包含，但一天約 {daily} 班，可保留")
             continue
         warn(f"[setting] view_preset '{a}' {presets[a].get('name')}（{length[a]:.0f} km）"

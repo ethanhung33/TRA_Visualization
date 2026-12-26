@@ -118,7 +118,8 @@ py tools/validate_system.py data/<國家>/<系統>
   **日本線通用種別正規色（跨系統統一，請沿用）**：普通/各駅停車 `["#B0B0B0","#969696"]`（灰）、準急系 `["#86D98A","#2E7D32"]`（綠）、急行 `["#FF9472","#D84315"]`（橙）、快速急行/通勤快急 `["#FFCA5F","#EF6C00"]`（金）、区間急行 `["#8FC9FF","#1565C0"]`（淺藍）、特急 `["#FF7B7B","#C62828"]`（紅）、快速特急 `["#FF6E9C","#AD1457"]`（桃紅）、ライナー `["#B98EFF","#6A1B9A"]`（紫）、快速 `["#5BD1C4","#00796B"]`（青綠）。**具名特急/観光/Shinkansen 列車（サザン、こうや、ひのとり、しまかぜ、のぞみ…）維持各自獨立色，不套通用色。**
 - `view_presets`：每條可選路線一個 preset。幹線環狀用 `CIRCULAR`，支線用 `LINEAR`。`button_color` 從既有調色盤挑。
   - **不要列出被包含的視圖**：有了 池袋–寄居 就不另列 池袋–小川町；特急視圖（浅草–東武日光）已涵蓋的路線（日光線）也一樣，把路線名併進長視圖的名稱即可（「日光線・けごん」）。
-    例外：密集發車（一天雙向 300 班以上）又不到長視圖一半長的可以保留，例如 常磐線各駅停車 30 km ⊂ 常磐線 361 km，在長視圖裡會擠成一團。
+    例外：本身是**完整的路線**、密集發車（一天雙向 300 班以上）又不到長視圖一半長的可以保留，例如 常磐線各駅停車 30 km ⊂ 常磐線 361 km，在長視圖裡會擠成一團。
+    只截一段的（池袋–小手指 ⊂ 池袋–西武秩父）不是完整路線，班次再多也不列；拓樸裡沒有獨立 segment 的完整路線要在 preset 標 `complete_line: true`（前端不讀，只給驗證工具看）。
     班次少的不管多短都移除（花咲線 ⊂ 根室本線），要看局部可以用「從路網圖選線」。驗證工具會檢查，出現「重複，應移除」的 WARNING 就要處理。
 - `calendar_type` / `data_fetch_strategy` / `timezone_offset` 依該系統營運日與時區設定。
   - **`data_fetch_strategy` 選項**：`DAILY_FILE`（逐日檔 `timetable_YYYYMMDD.json`，配 `available_dates.json` 月曆）、`WEEKEND_FILE`（平假日兩檔 `timetable_weekday/holiday.json`，配 `WEEKDAY_BITMAP` 自動推算或 `WEEKEND_SELECT` 手動切換）、`SINGLE_FILE`（**全年共用一份 `timetable_all.json`**，配 `WEEKDAY_BITMAP` 月曆 + `available_dates.json` 限定營運日）。

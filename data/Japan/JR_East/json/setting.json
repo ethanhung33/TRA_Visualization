@@ -187,6 +187,7 @@
   },
   "joban_local": {
    "name": "常磐線各駅停車 (綾瀬-取手)",
+   "complete_line": true,
    "lines": [
     {
      "id": "joban_line_1",
