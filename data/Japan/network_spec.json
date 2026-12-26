@@ -89,7 +89,7 @@
     ["JR_East:逗子", "Keikyu:逗子・葉山"],
     ["JR_East:高輪ゲートウェイ", "Toei:泉岳寺"],
     ["JR_East:浜松町", "Toei:大門", "Tokyo_Monorail:モノレール浜松町"],
-    ["Tokyo_Monorail:羽田空港第1ターミナル", "Tokyo_Monorail:羽田空港第2ターミナル", "Keikyu:羽田空港第1・第2ターミナル"],
+    ["Tokyo_Monorail:羽田空港第2ターミナル", "Keikyu:羽田空港第1・第2ターミナル"],
     ["JR_East:田町", "Toei:三田"],
     ["JR_East:御徒町", "Toei:上野御徒町"],
     ["JR_East:有楽町", "Toei:日比谷"],

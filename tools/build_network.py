@@ -68,6 +68,7 @@ def build(country):
     base = ROOT / "data" / country
     spec = load(base / "network_spec.json")
     members, geo, name, extra, stops, rail, detour = [], {}, {}, {}, {}, set(), {}
+    neighbours = []
     for m in spec["members"]:
         key = m["system"]
         jdir = base / key / "json"
@@ -77,6 +78,7 @@ def build(country):
         cnt, hops = daily_weight(jdir)
         for seg in load(jdir / "topology.json")["segments"]:
             pairs_ = list(zip(seg["stations"], seg["stations"][1:]))
+            neighbours += [(f"{key}/{a['id']}", f"{key}/{b['id']}", seg["name"]) for a, b in pairs_]
             # 每個站間的雙向班次取中位數（不停靠的車已由各系統內插成通過站，也算在內）
             mid = sorted(hops[frozenset((a["id"], b["id"]))] for a, b in pairs_)[len(pairs_) // 2] if pairs_ else 0
             # 新幹線在找路時另有「優先」選項，且多為逐日列車、班次不具可比性
@@ -134,6 +136,10 @@ def build(country):
         return x
     for a, b in pairs:
         parent[find(a)] = find(b)
+    # 轉乘會連鎖（A↔B、B↔C 則 A 與 C 也算同一點）；前端把同一點的站視為同一站，相鄰兩站就無法分開選
+    for a, b, line in neighbours:
+        if a != b and find(a) == find(b):
+            print(f"⚠️  {line} 的相鄰兩站被轉乘連成同一點，選線時無法分開：{name[a]} ↔ {name[b]}")
     total = defaultdict(int)
     for i in name:
         total[find(i), name[i]] += stops[i]
