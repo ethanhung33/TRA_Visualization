@@ -196,10 +196,19 @@ def _fetch_odpt_toei(topology):
             if _norm_ja(st["name"]) in pos}
 
 
+def _fetch_netherlands(topology):
+    """荷蘭的座標就在 GTFS 裡（data/Netherlands/Rail/raw/，見該目錄的 script/timetable.py）。"""
+    sys.path.insert(0, str(ROOT / "data" / "Netherlands" / "Rail" / "script"))
+    from feed import Feed
+    feed = Feed()
+    return {sid: p for sid, p in feed.pos.items() if sid not in feed.guessed}
+
+
 SOURCES = {
     "Taiwan/TRA": ("TDX", lambda topo: _fetch_tdx("https://tdx.transportdata.tw/api/basic/v3/Rail/TRA/Station?%24format=JSON")),
     "Taiwan/HSR": ("TDX", lambda topo: _fetch_tdx("https://tdx.transportdata.tw/api/basic/v2/Rail/THSR/Station?%24format=JSON")),
     "Japan/Toei": ("ODPT", _fetch_odpt_toei),
+    "Netherlands/Rail": ("OVapi GTFS", _fetch_netherlands),
 }
 
 

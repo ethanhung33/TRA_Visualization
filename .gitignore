@@ -14,3 +14,6 @@ docs/
 *.pptx
 # 逐日掃描的暫存進度（tools/ekitan.py）
 *.partial.jsonl
+
+# 荷蘭 GTFS 的原始檔（230 MB，可重新下載）
+data/Netherlands/Rail/raw/

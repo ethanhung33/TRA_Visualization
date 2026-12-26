@@ -174,6 +174,25 @@ document.addEventListener('click', (e) => {
 // ==========================================
 // 🌍 系統專屬時區轉換器 (Timezone Adapter)
 // ==========================================
+// 有夏令時間的地區在 setting.json 寫 timezone（IANA 名稱，如 "Europe/Amsterdam"），載入時換算成目前的時差
+function currentTimezoneOffset(timezone) {
+    const now = new Date();
+    now.setMilliseconds(0);
+    const part = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+        timeZone: timezone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric',
+        hour: 'numeric', minute: 'numeric', second: 'numeric'
+    }).formatToParts(now).map(p => [p.type, Number(p.value)]));
+    return (Date.UTC(part.year, part.month - 1, part.day, part.hour, part.minute, part.second) - now) / 3600000;
+}
+
+// 系統當地的今天。只有寫了 timezone 的系統換算，其餘沿用裝置日期
+function systemToday() {
+    const d = settings?.timezone ? new Date(Date.now() + settings.timezone_offset * 3600000) : new Date();
+    const [y, m, day] = settings?.timezone ? [d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()]
+        : [d.getFullYear(), d.getMonth(), d.getDate()];
+    return `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
 function getCurrentSystemMinutes(offset = settings?.timezone_offset) {
     const now = new Date();
 
@@ -4198,6 +4217,15 @@ function getStationName(st_id) {
 }
 
 // 判斷某個站 ID 是否存在於本系統拓樸中（僅 ID 查詢，不做名字比對）
+// 車站所在的地區（topology 車站的 area，選用，如「境外」）：有畫在運行圖上、但面板要另外框起來的站
+function stationArea(stId) {
+    for (const seg of topology?.segments || []) {
+        const st = (seg.stations || []).find(x => x.id === stId);
+        if (st) return st.area || null;
+    }
+    return null;
+}
+
 function stationExistsInTopology(stId) {
     if (!topology || !topology.segments) return false;
     for (let seg of topology.segments) {
@@ -4589,7 +4617,8 @@ function updateBottomPanel(train) {
                         id: seg.s[i],
                         arr: arrRaw,
                         dep: depRaw,
-                        otherName: seg.is_other ? (seg.system_name || "其他系統") : null,  // 外運營商段（如 JR西日本）
+                        otherName: seg.is_other ? (seg.system_name || "其他系統") : stationArea(seg.s[i]),  // 外運營商段（如 JR西日本）或境外的站
+                        ownStop: !seg.is_other,
                         otherPath: seg.is_other ? seg.system_path : null,
                         directStartNo: (trIdx > 0 && i === 0) ? tr.no : null // 標記直通起點
                     });
@@ -4651,7 +4680,7 @@ function updateBottomPanel(train) {
             while (si < allStops.length && allStops[si].otherName === gName) {
                 const s = allStops[si];
                 if (s.id !== lastStationId) {
-                    if (stationExistsInTopology(s.id)) {
+                    if (!s.ownStop && stationExistsInTopology(s.id)) {
                         // 本系統拓樸內的境界站（如 JR 上郡、阪急 天神橋筋六丁目）：
                         // 不加入藍框，也不更新 lastStationId，
                         // 讓後方的一般段正常渲染它。
@@ -8686,8 +8715,7 @@ const TransferUI = (() => {
             return run();
         }
         timeInput.value = formatTimeDisplay(getCurrentSystemMinutes());
-        const d = new Date();
-        const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const today = systemToday();
         const canGo = settings.calendar_type === 'WEEKDAY_BITMAP' && today !== currentDate &&
             (!datesLimited() || availableDates.includes(today));
         if (canGo) changeDate(today); else run();
@@ -8793,6 +8821,7 @@ async function init(systemPath, given = null) {
             if (!setRes.ok) throw new Error("找不到 setting.json");
             settings = JSON.parse(await setRes.text());
         }
+        if (settings.timezone) settings.timezone_offset = currentTimezoneOffset(settings.timezone);
 
 
         // 偵測 train_color 是否為巢狀分組格式，並建立 _rawOrder（葉節點型別順序）
@@ -8875,8 +8904,7 @@ async function init(systemPath, given = null) {
                 if (dateInput._flatpickr) dateInput._flatpickr.destroy();
 
                 // 1. 先取得今天的實體日期作為預設值 (新幹線預設用這個)
-                let todayObj = new Date();
-                let todayStr = `${todayObj.getFullYear()}-${String(todayObj.getMonth() + 1).padStart(2, '0')}-${String(todayObj.getDate()).padStart(2, '0')}`;
+                const todayStr = systemToday();
                 currentDate = settings.start_date || todayStr;   // start_date：臨時組合指定要看的日期
 
                 // 2. 準備 Flatpickr 的基礎設定檔 (先不要放入 enable 屬性)
@@ -9495,8 +9523,9 @@ const DirectMap = (() => {
     // ---- 列車 → 依序行經的站 ----
     // 傳回 (train) → [{ key, name, co, stop, board, arr, dep }]；通過站只有 key、name、co
     function createReader(loaded) {
-        const names = new Map(), order = new Map();
+        const names = new Map(), order = new Map(), areas = new Map();     // areas：站名 → 地區（境外…）
         topology.segments.forEach(seg => {
+            seg.stations.forEach(st => { if (st.area) areas.set(st.name, st.area); });
             const idx = new Map();
             seg.stations.forEach((st, i) => {
                 if (!names.has(String(st.id))) names.set(String(st.id), st.name);
@@ -9558,7 +9587,7 @@ const DirectMap = (() => {
                 const shift = last && seg.t[0] < last.arr - 300 ? 1440 : 0;
                 seg.s.forEach((id, i) => {
                     const mid = i ? skipped(seg, i) : [];
-                    mid.forEach(name => out.push({ key: plainName(name), name, co, stop: false }));
+                    mid.forEach(name => out.push({ key: plainName(name), name, co: areas.get(name) || co, stop: false }));
                     const jump = i > 0 && !!seg.is_other && !mid.length;    // 中間可能還有查不到的站
                     const name = nameOf(id), key = plainName(name), v = seg.v ? seg.v[i] : 0;
                     const arr = seg.t[i * 2] + shift, dep = seg.t[i * 2 + 1] + shift;
@@ -9567,7 +9596,7 @@ const DirectMap = (() => {
                         prev.stop = prev.stop || v !== 2;
                         prev.board = prev.board || (v !== 2 && v !== 3);
                         prev.dep = Math.max(prev.dep, dep);
-                    } else out.push({ key, name, co, stop: v !== 2, board: v !== 2 && v !== 3, arr, dep, jump });
+                    } else out.push({ key, name, co: areas.get(name) || co, stop: v !== 2, board: v !== 2 && v !== 3, arr, dep, jump });
                 });
             });
             cache.set(train, out);
@@ -10079,7 +10108,7 @@ const DirectMap = (() => {
         // 本站所屬公司：第一段就是他社時才需要標「以下 ○○」
         const seg = topology.segments.find(s => s.stations.some(st => String(st.id) === root.id));
         const member = seg && composeMembers.find(m => String(seg.id).startsWith(`${m.key}/`));
-        root.co = member ? member.name : settings.system_name || '';
+        root.co = stationArea(root.id) || (member ? member.name : settings.system_name || '');
         rebuild();
     }
     const close = () => { modal.style.display = 'none'; opened++; };

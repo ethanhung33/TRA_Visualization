@@ -1,0 +1,3114 @@
+{
+ "operator_id": "Rail",
+ "segments": [
+  {
+   "id": "den_helder",
+   "name": "Den Helder–Amsterdam",
+   "stations": [
+    {
+     "id": "HDR",
+     "name": "Den Helder",
+     "km": 0.0
+    },
+    {
+     "id": "HDRZ",
+     "name": "Den Helder Zuid",
+     "km": 2.6
+    },
+    {
+     "id": "ANA",
+     "name": "Anna Paulowna",
+     "km": 11.4
+    },
+    {
+     "id": "SGN",
+     "name": "Schagen",
+     "km": 20.7
+    },
+    {
+     "id": "HWD",
+     "name": "Heerhugowaard",
+     "km": 34.5
+    },
+    {
+     "id": "AMRN",
+     "name": "Alkmaar Noord",
+     "km": 39.4
+    },
+    {
+     "id": "AMR",
+     "name": "Alkmaar",
+     "km": 41.3
+    },
+    {
+     "id": "HLO",
+     "name": "Heiloo",
+     "km": 46.4
+    },
+    {
+     "id": "CAS",
+     "name": "Castricum",
+     "km": 53.1
+    },
+    {
+     "id": "UTG",
+     "name": "Uitgeest",
+     "km": 57.1
+    },
+    {
+     "id": "KMA",
+     "name": "Krommenie-Assendelft",
+     "km": 61.7
+    },
+    {
+     "id": "WM",
+     "name": "Wormerveer",
+     "km": 64.4
+    },
+    {
+     "id": "ZZS",
+     "name": "Zaandijk Zaanse Schans",
+     "km": 67.0
+    },
+    {
+     "id": "KZ",
+     "name": "Koog aan de Zaan",
+     "km": 68.2
+    },
+    {
+     "id": "ZD",
+     "name": "Zaandam",
+     "km": 70.4
+    },
+    {
+     "id": "ASS",
+     "name": "Amsterdam Sloterdijk",
+     "km": 77.9
+    }
+   ]
+  },
+  {
+   "id": "enkhuizen",
+   "name": "Zaandam–Enkhuizen",
+   "stations": [
+    {
+     "id": "ZD",
+     "name": "Zaandam",
+     "km": 0.0
+    },
+    {
+     "id": "ZDK",
+     "name": "Zaandam Kogerveld",
+     "km": 2.6
+    },
+    {
+     "id": "PMW",
+     "name": "Purmerend Weidevenne",
+     "km": 11.9
+    },
+    {
+     "id": "PMR",
+     "name": "Purmerend",
+     "km": 13.4
+    },
+    {
+     "id": "PMO",
+     "name": "Purmerend Overwhere",
+     "km": 14.8
+    },
+    {
+     "id": "HN",
+     "name": "Hoorn",
+     "km": 32.8
+    },
+    {
+     "id": "HNK",
+     "name": "Hoorn Kersenboogerd",
+     "km": 35.1
+    },
+    {
+     "id": "HKS",
+     "name": "Hoogkarspel",
+     "km": 43.1
+    },
+    {
+     "id": "BKG",
+     "name": "Bovenkarspel-Grootebroek",
+     "km": 46.8
+    },
+    {
+     "id": "BKF",
+     "name": "Bovenkarspel Flora",
+     "km": 47.8
+    },
+    {
+     "id": "EKZ",
+     "name": "Enkhuizen",
+     "km": 50.1
+    }
+   ]
+  },
+  {
+   "id": "hoorn_link",
+   "name": "Heerhugowaard–Hoorn",
+   "stations": [
+    {
+     "id": "HWD",
+     "name": "Heerhugowaard",
+     "km": 0.0
+    },
+    {
+     "id": "OBD",
+     "name": "Obdam",
+     "km": 6.1
+    },
+    {
+     "id": "HN",
+     "name": "Hoorn",
+     "km": 16.9
+    }
+   ]
+  },
+  {
+   "id": "kennemer",
+   "name": "Haarlem–Uitgeest",
+   "stations": [
+    {
+     "id": "HLM",
+     "name": "Haarlem",
+     "km": 0.0
+    },
+    {
+     "id": "BLL",
+     "name": "Bloemendaal",
+     "km": 2.6
+    },
+    {
+     "id": "SPTZ",
+     "name": "Santpoort Zuid",
+     "km": 4.4
+    },
+    {
+     "id": "SPTN",
+     "name": "Santpoort Noord",
+     "km": 6.0
+    },
+    {
+     "id": "DRH",
+     "name": "Driehuis",
+     "km": 7.0
+    },
+    {
+     "id": "BV",
+     "name": "Beverwijk",
+     "km": 11.7
+    },
+    {
+     "id": "HK",
+     "name": "Heemskerk",
+     "km": 14.6
+    },
+    {
+     "id": "UTG",
+     "name": "Uitgeest",
+     "km": 18.2
+    }
+   ]
+  },
+  {
+   "id": "zandvoort",
+   "name": "Haarlem–Zandvoort",
+   "stations": [
+    {
+     "id": "ZVT",
+     "name": "Zandvoort aan Zee",
+     "km": 0.0
+    },
+    {
+     "id": "OVN",
+     "name": "Overveen",
+     "km": 5.8
+    },
+    {
+     "id": "HLM",
+     "name": "Haarlem",
+     "km": 8.0
+    }
+   ]
+  },
+  {
+   "id": "oude_lijn",
+   "name": "Oude Lijn",
+   "stations": [
+    {
+     "id": "ASD",
+     "name": "Amsterdam Centraal",
+     "km": 0.0
+    },
+    {
+     "id": "ASS",
+     "name": "Amsterdam Sloterdijk",
+     "km": 4.6
+    },
+    {
+     "id": "HWZB",
+     "name": "Halfweg-Zwanenburg",
+     "km": 10.9
+    },
+    {
+     "id": "HLMS",
+     "name": "Haarlem Spaarnwoude",
+     "km": 16.0
+    },
+    {
+     "id": "HLM",
+     "name": "Haarlem",
+     "km": 18.5
+    },
+    {
+     "id": "HAD",
+     "name": "Heemstede-Aerdenhout",
+     "km": 22.9
+    },
+    {
+     "id": "HIL",
+     "name": "Hillegom",
+     "km": 29.8
+    },
+    {
+     "id": "VH",
+     "name": "Voorhout",
+     "km": 40.4
+    },
+    {
+     "id": "LEDN",
+     "name": "Leiden Centraal",
+     "km": 47.3
+    },
+    {
+     "id": "DVNK",
+     "name": "De Vink",
+     "km": 50.1
+    },
+    {
+     "id": "VST",
+     "name": "Voorschoten",
+     "km": 53.0
+    },
+    {
+     "id": "GVM",
+     "name": "Den Haag Mariahoeve",
+     "km": 58.8
+    },
+    {
+     "id": "LAA",
+     "name": "Den Haag Laan v NOI",
+     "km": 61.1
+    },
+    {
+     "id": "GV",
+     "name": "Den Haag HS",
+     "km": 62.8
+    },
+    {
+     "id": "GVMW",
+     "name": "Den Haag Moerwijk",
+     "km": 64.9
+    },
+    {
+     "id": "RSW",
+     "name": "Rijswijk",
+     "km": 66.7
+    },
+    {
+     "id": "DT",
+     "name": "Delft",
+     "km": 71.2
+    },
+    {
+     "id": "DTCP",
+     "name": "Delft Campus",
+     "km": 73.0
+    },
+    {
+     "id": "SDM",
+     "name": "Schiedam Centrum",
+     "km": 81.4
+    },
+    {
+     "id": "RTD",
+     "name": "Rotterdam Centraal",
+     "km": 85.6
+    }
+   ]
+  },
+  {
+   "id": "den_haag_c",
+   "name": "Den Haag Centraal",
+   "stations": [
+    {
+     "id": "LAA",
+     "name": "Den Haag Laan v NOI",
+     "km": 0.0
+    },
+    {
+     "id": "GVC",
+     "name": "Den Haag Centraal",
+     "km": 1.5
+    }
+   ]
+  },
+  {
+   "id": "den_haag_link",
+   "name": "Den Haag HS–Centraal",
+   "stations": [
+    {
+     "id": "GV",
+     "name": "Den Haag HS",
+     "km": 0.0
+    },
+    {
+     "id": "GVC",
+     "name": "Den Haag Centraal",
+     "km": 1.6
+    }
+   ]
+  },
+  {
+   "id": "schiphol",
+   "name": "Schiphollijn",
+   "stations": [
+    {
+     "id": "ASS",
+     "name": "Amsterdam Sloterdijk",
+     "km": 0.0
+    },
+    {
+     "id": "ASDL",
+     "name": "Amsterdam Lelylaan",
+     "km": 3.5
+    },
+    {
+     "id": "SHL",
+     "name": "Schiphol Airport",
+     "km": 11.7
+    },
+    {
+     "id": "HFD",
+     "name": "Hoofddorp",
+     "km": 16.4
+    },
+    {
+     "id": "NVP",
+     "name": "Nieuw Vennep",
+     "km": 21.8
+    },
+    {
+     "id": "SSH",
+     "name": "Sassenheim",
+     "km": 32.3
+    },
+    {
+     "id": "LEDN",
+     "name": "Leiden Centraal",
+     "km": 38.9
+    }
+   ]
+  },
+  {
+   "id": "zuidtak",
+   "name": "Zuidtak",
+   "stations": [
+    {
+     "id": "SHL",
+     "name": "Schiphol Airport",
+     "km": 0.0
+    },
+    {
+     "id": "ASDZ",
+     "name": "Amsterdam Zuid",
+     "km": 8.9
+    },
+    {
+     "id": "RAI",
+     "name": "Amsterdam RAI",
+     "km": 10.2
+    },
+    {
+     "id": "DVD",
+     "name": "Duivendrecht",
+     "km": 13.9
+    },
+    {
+     "id": "DMNZ",
+     "name": "Diemen Zuid",
+     "km": 15.4
+    },
+    {
+     "id": "WP",
+     "name": "Weesp",
+     "km": 22.7
+    }
+   ]
+  },
+  {
+   "id": "hsl",
+   "name": "HSL-Zuid",
+   "stations": [
+    {
+     "id": "SHL",
+     "name": "Schiphol Airport",
+     "km": 0.0
+    },
+    {
+     "id": "RTD",
+     "name": "Rotterdam Centraal",
+     "km": 52.9
+    },
+    {
+     "id": "NDKP",
+     "name": "Noorderkempen",
+     "km": 123.5,
+     "area": "境外"
+    },
+    {
+     "id": "ATW",
+     "name": "Antwerpen-Centraal",
+     "km": 147.5,
+     "area": "境外"
+    }
+   ]
+  },
+  {
+   "id": "hsl_breda",
+   "name": "HSL-Zuid (Breda)",
+   "stations": [
+    {
+     "id": "RTD",
+     "name": "Rotterdam Centraal",
+     "km": 0.0
+    },
+    {
+     "id": "BD",
+     "name": "Breda",
+     "km": 45.6
+    }
+   ]
+  },
+  {
+   "id": "hsl_breda_be",
+   "name": "Breda–Noorderkempen",
+   "stations": [
+    {
+     "id": "BD",
+     "name": "Breda",
+     "km": 0.0
+    },
+    {
+     "id": "NDKP",
+     "name": "Noorderkempen",
+     "km": 32.0,
+     "area": "境外"
+    }
+   ]
+  },
+  {
+   "id": "gouda_den_haag",
+   "name": "Gouda–Den Haag",
+   "stations": [
+    {
+     "id": "GD",
+     "name": "Gouda",
+     "km": 0.0
+    },
+    {
+     "id": "LLZM",
+     "name": "Lansingerland-Zoetermeer",
+     "km": 13.9
+    },
+    {
+     "id": "ZTMO",
+     "name": "Zoetermeer Oost",
+     "km": 15.6
+    },
+    {
+     "id": "ZTM",
+     "name": "Zoetermeer",
+     "km": 16.7
+    },
+    {
+     "id": "YPB",
+     "name": "Den Haag Ypenburg",
+     "km": 22.6
+    },
+    {
+     "id": "VB",
+     "name": "Voorburg",
+     "km": 25.2
+    },
+    {
+     "id": "GVC",
+     "name": "Den Haag Centraal",
+     "km": 28.0
+    }
+   ]
+  },
+  {
+   "id": "utrecht_rotterdam",
+   "name": "Utrecht–Rotterdam",
+   "stations": [
+    {
+     "id": "UT",
+     "name": "Utrecht Centraal",
+     "km": 0.0
+    },
+    {
+     "id": "UTLR",
+     "name": "Utrecht Leidsche Rijn",
+     "km": 3.5
+    },
+    {
+     "id": "UTT",
+     "name": "Utrecht Terwijde",
+     "km": 5.0
+    },
+    {
+     "id": "VTN",
+     "name": "Vleuten",
+     "km": 7.5
+    },
+    {
+     "id": "WD",
+     "name": "Woerden",
+     "km": 15.9
+    },
+    {
+     "id": "GDG",
+     "name": "Gouda Goverwelle",
+     "km": 29.9
+    },
+    {
+     "id": "GD",
+     "name": "Gouda",
+     "km": 32.4
+    },
+    {
+     "id": "NWK",
+     "name": "Nieuwerkerk a/d IJssel",
+     "km": 41.4
+    },
+    {
+     "id": "CPS",
+     "name": "Capelle Schollevaar",
+     "km": 44.0
+    },
+    {
+     "id": "RTA",
+     "name": "Rotterdam Alexander",
+     "km": 46.1
+    },
+    {
+     "id": "RTN",
+     "name": "Rotterdam Noord",
+     "km": 51.2
+    },
+    {
+     "id": "RTD",
+     "name": "Rotterdam Centraal",
+     "km": 56.1
+    }
+   ]
+  },
+  {
+   "id": "breukelen_woerden",
+   "name": "Breukelen–Woerden",
+   "stations": [
+    {
+     "id": "BKL",
+     "name": "Breukelen",
+     "km": 0.0
+    },
+    {
+     "id": "WD",
+     "name": "Woerden",
+     "km": 12.7
+    }
+   ]
+  },
+  {
+   "id": "leiden_woerden",
+   "name": "Leiden–Woerden",
+   "stations": [
+    {
+     "id": "LEDN",
+     "name": "Leiden Centraal",
+     "km": 0.0
+    },
+    {
+     "id": "LDL",
+     "name": "Leiden Lammenschans",
+     "km": 2.7
+    },
+    {
+     "id": "APN",
+     "name": "Alphen a/d Rijn",
+     "km": 15.0
+    },
+    {
+     "id": "BDG",
+     "name": "Bodegraven",
+     "km": 22.9
+    },
+    {
+     "id": "WD",
+     "name": "Woerden",
+     "km": 33.8
+    }
+   ]
+  },
+  {
+   "id": "alphen_gouda",
+   "name": "Alphen–Gouda",
+   "stations": [
+    {
+     "id": "APN",
+     "name": "Alphen a/d Rijn",
+     "km": 0.0
+    },
+    {
+     "id": "BSK",
+     "name": "Boskoop",
+     "km": 5.7
+    },
+    {
+     "id": "BSKS",
+     "name": "Boskoop Snijdelwijk",
+     "km": 6.8
+    },
+    {
+     "id": "WADN",
+     "name": "Waddinxveen Noord",
+     "km": 8.2
+    },
+    {
+     "id": "WAD",
+     "name": "Waddinxveen",
+     "km": 9.4
+    },
+    {
+     "id": "WADT",
+     "name": "Waddinxveen Triangel",
+     "km": 11.3
+    },
+    {
+     "id": "GD",
+     "name": "Gouda",
+     "km": 17.4
+    }
+   ]
+  },
+  {
+   "id": "rhijnspoor",
+   "name": "Rhijnspoorweg",
+   "stations": [
+    {
+     "id": "ASD",
+     "name": "Amsterdam Centraal",
+     "km": 0.0
+    },
+    {
+     "id": "ASDM",
+     "name": "Amsterdam Muiderpoort",
+     "km": 3.5
+    },
+    {
+     "id": "ASA",
+     "name": "Amsterdam Amstel",
+     "km": 5.9
+    },
+    {
+     "id": "DVD",
+     "name": "Duivendrecht",
+     "km": 8.8
+    },
+    {
+     "id": "ASB",
+     "name": "Amsterdam Bijlmer ArenA",
+     "km": 10.3
+    },
+    {
+     "id": "ASHD",
+     "name": "Amsterdam Holendrecht",
+     "km": 12.0
+    },
+    {
+     "id": "AC",
+     "name": "Abcoude",
+     "km": 14.5
+    },
+    {
+     "id": "BKL",
+     "name": "Breukelen",
+     "km": 27.1
+    },
+    {
+     "id": "MAS",
+     "name": "Maarssen",
+     "km": 32.3
+    },
+    {
+     "id": "UTZL",
+     "name": "Utrecht Zuilen",
+     "km": 37.5
+    },
+    {
+     "id": "UT",
+     "name": "Utrecht Centraal",
+     "km": 39.7
+    },
+    {
+     "id": "UTVR",
+     "name": "Utrecht Vaartsche Rijn",
+     "km": 41.0
+    },
+    {
+     "id": "BNK",
+     "name": "Bunnik",
+     "km": 46.5
+    },
+    {
+     "id": "DB",
+     "name": "Driebergen-Zeist",
+     "km": 50.9
+    },
+    {
+     "id": "KLP",
+     "name": "Veenendaal-De Klomp",
+     "km": 72.9
+    },
+    {
+     "id": "ED",
+     "name": "Ede-Wageningen",
+     "km": 80.0
+    },
+    {
+     "id": "WF",
+     "name": "Wolfheze",
+     "km": 88.6
+    },
+    {
+     "id": "OTB",
+     "name": "Oosterbeek",
+     "km": 92.0
+    },
+    {
+     "id": "AH",
+     "name": "Arnhem Centraal",
+     "km": 96.3
+    },
+    {
+     "id": "AHP",
+     "name": "Arnhem Velperpoort",
+     "km": 97.7
+    },
+    {
+     "id": "WTV",
+     "name": "Westervoort",
+     "km": 102.1
+    },
+    {
+     "id": "DVN",
+     "name": "Duiven",
+     "km": 105.9
+    },
+    {
+     "id": "ZV",
+     "name": "Zevenaar",
+     "km": 110.4
+    },
+    {
+     "id": "EL",
+     "name": "Emmerich-Elten",
+     "km": 118.8,
+     "area": "境外"
+    },
+    {
+     "id": "EM",
+     "name": "Emmerich",
+     "km": 127.4,
+     "area": "境外"
+    }
+   ]
+  },
+  {
+   "id": "gooi",
+   "name": "Gooilijn",
+   "stations": [
+    {
+     "id": "ASDM",
+     "name": "Amsterdam Muiderpoort",
+     "km": 0.0
+    },
+    {
+     "id": "ASSP",
+     "name": "Amsterdam Science Park",
+     "km": 1.6
+    },
+    {
+     "id": "DMN",
+     "name": "Diemen",
+     "km": 3.2
+    },
+    {
+     "id": "WP",
+     "name": "Weesp",
+     "km": 9.5
+    },
+    {
+     "id": "NDB",
+     "name": "Naarden-Bussum",
+     "km": 18.5
+    },
+    {
+     "id": "BSMZ",
+     "name": "Bussum Zuid",
+     "km": 20.2
+    },
+    {
+     "id": "HVSM",
+     "name": "Hilversum Media Park",
+     "km": 23.4
+    },
+    {
+     "id": "HVS",
+     "name": "Hilversum",
+     "km": 24.9
+    },
+    {
+     "id": "BRN",
+     "name": "Baarn",
+     "km": 32.1
+    },
+    {
+     "id": "AMF",
+     "name": "Amersfoort Centraal",
+     "km": 40.9
+    }
+   ]
+  },
+  {
+   "id": "hilversum_utrecht",
+   "name": "Hilversum–Utrecht",
+   "stations": [
+    {
+     "id": "HVS",
+     "name": "Hilversum",
+     "km": 0.0
+    },
+    {
+     "id": "HVSP",
+     "name": "Hilversum Sportpark",
+     "km": 1.2
+    },
+    {
+     "id": "HOR",
+     "name": "Hollandsche Rading",
+     "km": 5.5
+    },
+    {
+     "id": "UTO",
+     "name": "Utrecht Overvecht",
+     "km": 14.3
+    }
+   ]
+  },
+  {
+   "id": "maliebaan",
+   "name": "Utrecht Maliebaan",
+   "stations": [
+    {
+     "id": "UTO",
+     "name": "Utrecht Overvecht",
+     "km": 0.0
+    },
+    {
+     "id": "UTM",
+     "name": "Utrecht Maliebaan",
+     "km": 2.6
+    }
+   ]
+  },
+  {
+   "id": "centraal",
+   "name": "Centraalspoorweg",
+   "stations": [
+    {
+     "id": "UT",
+     "name": "Utrecht Centraal",
+     "km": 0.0
+    },
+    {
+     "id": "UTO",
+     "name": "Utrecht Overvecht",
+     "km": 3.2
+    },
+    {
+     "id": "BHV",
+     "name": "Bilthoven",
+     "km": 9.0
+    },
+    {
+     "id": "DLD",
+     "name": "Den Dolder",
+     "km": 11.9
+    },
+    {
+     "id": "AMF",
+     "name": "Amersfoort Centraal",
+     "km": 21.0
+    },
+    {
+     "id": "AMFS",
+     "name": "Amersfoort Schothorst",
+     "km": 24.4
+    },
+    {
+     "id": "AVAT",
+     "name": "Amersfoort Vathorst",
+     "km": 27.3
+    },
+    {
+     "id": "NKK",
+     "name": "Nijkerk",
+     "km": 32.6
+    },
+    {
+     "id": "PT",
+     "name": "Putten",
+     "km": 40.0
+    },
+    {
+     "id": "EML",
+     "name": "Ermelo",
+     "km": 44.9
+    },
+    {
+     "id": "HD",
+     "name": "Harderwijk",
+     "km": 49.3
+    },
+    {
+     "id": "NS",
+     "name": "Nunspeet",
+     "km": 61.5
+    },
+    {
+     "id": "HDE",
+     "name": "'t Harde",
+     "km": 70.1
+    },
+    {
+     "id": "WZ",
+     "name": "Wezep",
+     "km": 79.0
+    },
+    {
+     "id": "ZL",
+     "name": "Zwolle",
+     "km": 88.1
+    }
+   ]
+  },
+  {
+   "id": "soest",
+   "name": "Den Dolder–Baarn",
+   "stations": [
+    {
+     "id": "DLD",
+     "name": "Den Dolder",
+     "km": 0.0
+    },
+    {
+     "id": "STZ",
+     "name": "Soest Zuid",
+     "km": 5.0
+    },
+    {
+     "id": "ST",
+     "name": "Soest",
+     "km": 6.1
+    },
+    {
+     "id": "SD",
+     "name": "Soestdijk",
+     "km": 7.4
+    },
+    {
+     "id": "BRN",
+     "name": "Baarn",
+     "km": 10.7
+    }
+   ]
+  },
+  {
+   "id": "flevo",
+   "name": "Flevo-/Hanzelijn",
+   "stations": [
+    {
+     "id": "WP",
+     "name": "Weesp",
+     "km": 0.0
+    },
+    {
+     "id": "AMPO",
+     "name": "Almere Poort",
+     "km": 9.7
+    },
+    {
+     "id": "ALMM",
+     "name": "Almere Muziekwijk",
+     "km": 13.6
+    },
+    {
+     "id": "ALM",
+     "name": "Almere Centrum",
+     "km": 15.6
+    },
+    {
+     "id": "ALMP",
+     "name": "Almere Parkwijk",
+     "km": 17.5
+    },
+    {
+     "id": "ALMB",
+     "name": "Almere Buiten",
+     "km": 20.6
+    },
+    {
+     "id": "ALMO",
+     "name": "Almere Oostvaarders",
+     "km": 22.4
+    },
+    {
+     "id": "LLS",
+     "name": "Lelystad Centrum",
+     "km": 40.5
+    },
+    {
+     "id": "DRON",
+     "name": "Dronten",
+     "km": 61.1
+    },
+    {
+     "id": "KPNZ",
+     "name": "Kampen Zuid",
+     "km": 74.7
+    },
+    {
+     "id": "ZL",
+     "name": "Zwolle",
+     "km": 89.8
+    }
+   ]
+  },
+  {
+   "id": "gooiboog",
+   "name": "Gooiboog",
+   "stations": [
+    {
+     "id": "NDB",
+     "name": "Naarden-Bussum",
+     "km": 0.0
+    },
+    {
+     "id": "AMPO",
+     "name": "Almere Poort",
+     "km": 14.8
+    }
+   ]
+  },
+  {
+   "id": "vallei",
+   "name": "Valleilijn",
+   "stations": [
+    {
+     "id": "AMF",
+     "name": "Amersfoort Centraal",
+     "km": 0.0
+    },
+    {
+     "id": "HVL",
+     "name": "Hoevelaken",
+     "km": 6.9
+    },
+    {
+     "id": "BNN",
+     "name": "Barneveld Noord",
+     "km": 16.6
+    },
+    {
+     "id": "BNC",
+     "name": "Barneveld Centrum",
+     "km": 19.3
+    },
+    {
+     "id": "BNZ",
+     "name": "Barneveld Zuid",
+     "km": 20.8
+    },
+    {
+     "id": "LTN",
+     "name": "Lunteren",
+     "km": 26.5
+    },
+    {
+     "id": "EDC",
+     "name": "Ede Centrum",
+     "km": 32.2
+    },
+    {
+     "id": "ED",
+     "name": "Ede-Wageningen",
+     "km": 34.2
+    }
+   ]
+  },
+  {
+   "id": "rhenen",
+   "name": "Driebergen–Rhenen",
+   "stations": [
+    {
+     "id": "DB",
+     "name": "Driebergen-Zeist",
+     "km": 0.0
+    },
+    {
+     "id": "MRN",
+     "name": "Maarn",
+     "km": 7.7
+    },
+    {
+     "id": "VNDW",
+     "name": "Veenendaal West",
+     "km": 19.9
+    },
+    {
+     "id": "VNDC",
+     "name": "Veenendaal Centrum",
+     "km": 21.4
+    },
+    {
+     "id": "RHN",
+     "name": "Rhenen",
+     "km": 28.6
+    }
+   ]
+  },
+  {
+   "id": "staatslijn_h",
+   "name": "Utrecht–Eindhoven",
+   "stations": [
+    {
+     "id": "UTVR",
+     "name": "Utrecht Vaartsche Rijn",
+     "km": 0.0
+    },
+    {
+     "id": "UTLN",
+     "name": "Utrecht Lunetten",
+     "km": 2.2
+    },
+    {
+     "id": "HTN",
+     "name": "Houten",
+     "km": 6.1
+    },
+    {
+     "id": "HTNC",
+     "name": "Houten Castellum",
+     "km": 8.1
+    },
+    {
+     "id": "CL",
+     "name": "Culemborg",
+     "km": 16.7
+    },
+    {
+     "id": "GDM",
+     "name": "Geldermalsen",
+     "km": 24.4
+    },
+    {
+     "id": "ZBM",
+     "name": "Zaltbommel",
+     "km": 33.0
+    },
+    {
+     "id": "HT",
+     "name": "'s-Hertogenbosch",
+     "km": 46.6
+    },
+    {
+     "id": "VG",
+     "name": "Vught",
+     "km": 51.1
+    },
+    {
+     "id": "BTL",
+     "name": "Boxtel",
+     "km": 58.9
+    },
+    {
+     "id": "BET",
+     "name": "Best",
+     "km": 68.5
+    },
+    {
+     "id": "EHS",
+     "name": "Eindhoven Strijp-S",
+     "km": 76.5
+    },
+    {
+     "id": "EHV",
+     "name": "Eindhoven Centraal",
+     "km": 78.7
+    }
+   ]
+  },
+  {
+   "id": "rotterdam_roosendaal",
+   "name": "Rotterdam–Roosendaal–Antwerpen",
+   "stations": [
+    {
+     "id": "RTD",
+     "name": "Rotterdam Centraal",
+     "km": 0.0
+    },
+    {
+     "id": "RTB",
+     "name": "Rotterdam Blaak",
+     "km": 1.7
+    },
+    {
+     "id": "RTZ",
+     "name": "Rotterdam Zuid",
+     "km": 4.0
+    },
+    {
+     "id": "RTST",
+     "name": "Rotterdam Stadion",
+     "km": 5.3
+    },
+    {
+     "id": "RLB",
+     "name": "Rotterdam Lombardijen",
+     "km": 7.1
+    },
+    {
+     "id": "BRD",
+     "name": "Barendrecht",
+     "km": 10.2
+    },
+    {
+     "id": "ZWD",
+     "name": "Zwijndrecht",
+     "km": 17.8
+    },
+    {
+     "id": "DDR",
+     "name": "Dordrecht",
+     "km": 19.9
+    },
+    {
+     "id": "DDZD",
+     "name": "Dordrecht Zuid",
+     "km": 22.4
+    },
+    {
+     "id": "ZLW",
+     "name": "Lage Zwaluwe",
+     "km": 34.3
+    },
+    {
+     "id": "ZVB",
+     "name": "Zevenbergen",
+     "km": 42.0
+    },
+    {
+     "id": "ODB",
+     "name": "Oudenbosch",
+     "km": 49.9
+    },
+    {
+     "id": "RSD",
+     "name": "Roosendaal",
+     "km": 57.4
+    },
+    {
+     "id": "ESN",
+     "name": "Essen",
+     "km": 66.2,
+     "area": "境外"
+    },
+    {
+     "id": "GWD",
+     "name": "Wildert",
+     "km": 70.2,
+     "area": "境外"
+    },
+    {
+     "id": "FKTH",
+     "name": "Kalmthout",
+     "km": 74.3,
+     "area": "境外"
+    },
+    {
+     "id": "GKT",
+     "name": "Kijkuit",
+     "km": 75.7,
+     "area": "境外"
+    },
+    {
+     "id": "MID",
+     "name": "Heide (B)",
+     "km": 77.3,
+     "area": "境外"
+    },
+    {
+     "id": "LKP",
+     "name": "Kapellen",
+     "km": 83.3,
+     "area": "境外"
+    },
+    {
+     "id": "MARIA",
+     "name": "Sint-Mariaburg",
+     "km": 85.8,
+     "area": "境外"
+    },
+    {
+     "id": "LKR",
+     "name": "Ekeren",
+     "km": 86.9,
+     "area": "境外"
+    },
+    {
+     "id": "ANDD",
+     "name": "Antwerpen-Noorderdokken",
+     "km": 89.2,
+     "area": "境外"
+    },
+    {
+     "id": "ATWLB",
+     "name": "Antwerpen-Luchtbal",
+     "km": 91.0,
+     "area": "境外"
+    },
+    {
+     "id": "ATW",
+     "name": "Antwerpen-Centraal",
+     "km": 94.2,
+     "area": "境外"
+    }
+   ]
+  },
+  {
+   "id": "zeeuws",
+   "name": "Zeeuwse Lijn",
+   "stations": [
+    {
+     "id": "VS",
+     "name": "Vlissingen",
+     "km": 0.0
+    },
+    {
+     "id": "VSS",
+     "name": "Vlissingen Souburg",
+     "km": 2.1
+    },
+    {
+     "id": "MDB",
+     "name": "Middelburg",
+     "km": 5.9
+    },
+    {
+     "id": "ARN",
+     "name": "Arnemuiden",
+     "km": 9.6
+    },
+    {
+     "id": "GS",
+     "name": "Goes",
+     "km": 25.0
+    },
+    {
+     "id": "BZL",
+     "name": "Kapelle-Biezelinge",
+     "km": 30.1
+    },
+    {
+     "id": "KRG",
+     "name": "Kruiningen-Yerseke",
+     "km": 36.1
+    },
+    {
+     "id": "KBD",
+     "name": "Krabbendijke",
+     "km": 42.7
+    },
+    {
+     "id": "RB",
+     "name": "Rilland-Bath",
+     "km": 46.1
+    },
+    {
+     "id": "BGN",
+     "name": "Bergen op Zoom",
+     "km": 61.6
+    },
+    {
+     "id": "RSD",
+     "name": "Roosendaal",
+     "km": 75.1
+    }
+   ]
+  },
+  {
+   "id": "roosendaal_breda",
+   "name": "Roosendaal–Breda",
+   "stations": [
+    {
+     "id": "RSD",
+     "name": "Roosendaal",
+     "km": 0.0
+    },
+    {
+     "id": "ETN",
+     "name": "Etten-Leur",
+     "km": 13.0
+    },
+    {
+     "id": "BD",
+     "name": "Breda",
+     "km": 23.5
+    }
+   ]
+  },
+  {
+   "id": "lage_zwaluwe_breda",
+   "name": "Lage Zwaluwe–Breda",
+   "stations": [
+    {
+     "id": "ZLW",
+     "name": "Lage Zwaluwe",
+     "km": 0.0
+    },
+    {
+     "id": "BDPB",
+     "name": "Breda-Prinsenbeek",
+     "km": 10.2
+    },
+    {
+     "id": "BD",
+     "name": "Breda",
+     "km": 15.0
+    }
+   ]
+  },
+  {
+   "id": "breda_boxtel",
+   "name": "Breda–Tilburg–Boxtel",
+   "stations": [
+    {
+     "id": "BD",
+     "name": "Breda",
+     "km": 0.0
+    },
+    {
+     "id": "GZ",
+     "name": "Gilze-Rijen",
+     "km": 10.3
+    },
+    {
+     "id": "TBR",
+     "name": "Tilburg Reeshof",
+     "km": 15.2
+    },
+    {
+     "id": "TBU",
+     "name": "Tilburg Universiteit",
+     "km": 19.3
+    },
+    {
+     "id": "TB",
+     "name": "Tilburg",
+     "km": 21.5
+    },
+    {
+     "id": "OT",
+     "name": "Oisterwijk",
+     "km": 29.6
+    },
+    {
+     "id": "BTL",
+     "name": "Boxtel",
+     "km": 38.6
+    }
+   ]
+  },
+  {
+   "id": "tilburg_nijmegen",
+   "name": "Tilburg–Nijmegen",
+   "stations": [
+    {
+     "id": "TB",
+     "name": "Tilburg",
+     "km": 0.0
+    },
+    {
+     "id": "HT",
+     "name": "'s-Hertogenbosch",
+     "km": 22.4
+    },
+    {
+     "id": "HTO",
+     "name": "'s-Hertogenbosch Oost",
+     "km": 24.9
+    },
+    {
+     "id": "RS",
+     "name": "Rosmalen",
+     "km": 28.7
+    },
+    {
+     "id": "OW",
+     "name": "Oss West",
+     "km": 39.4
+    },
+    {
+     "id": "O",
+     "name": "Oss",
+     "km": 41.4
+    },
+    {
+     "id": "RVS",
+     "name": "Ravenstein",
+     "km": 49.5
+    },
+    {
+     "id": "WC",
+     "name": "Wijchen",
+     "km": 56.5
+    },
+    {
+     "id": "NMD",
+     "name": "Nijmegen Dukenburg",
+     "km": 61.2
+    },
+    {
+     "id": "NMGO",
+     "name": "Nijmegen Goffert",
+     "km": 63.1
+    },
+    {
+     "id": "NM",
+     "name": "Nijmegen",
+     "km": 65.9
+    }
+   ]
+  },
+  {
+   "id": "eindhoven_maastricht",
+   "name": "Eindhoven–Maastricht–Luik",
+   "stations": [
+    {
+     "id": "EHV",
+     "name": "Eindhoven Centraal",
+     "km": 0.0
+    },
+    {
+     "id": "GP",
+     "name": "Geldrop",
+     "km": 6.0
+    },
+    {
+     "id": "HZE",
+     "name": "Heeze",
+     "km": 10.2
+    },
+    {
+     "id": "MZ",
+     "name": "Maarheeze",
+     "km": 20.0
+    },
+    {
+     "id": "WT",
+     "name": "Weert",
+     "km": 28.8
+    },
+    {
+     "id": "RM",
+     "name": "Roermond",
+     "km": 53.0
+    },
+    {
+     "id": "EC",
+     "name": "Echt",
+     "km": 66.4
+    },
+    {
+     "id": "SRN",
+     "name": "Susteren",
+     "km": 70.9
+    },
+    {
+     "id": "STD",
+     "name": "Sittard",
+     "km": 77.6
+    },
+    {
+     "id": "LUT",
+     "name": "Geleen-Lutterade",
+     "km": 81.4
+    },
+    {
+     "id": "BK",
+     "name": "Beek-Elsloo",
+     "km": 85.5
+    },
+    {
+     "id": "BDE",
+     "name": "Bunde",
+     "km": 93.1
+    },
+    {
+     "id": "MT",
+     "name": "Maastricht",
+     "km": 99.2
+    },
+    {
+     "id": "MTBL",
+     "name": "Maastricht Brightlands",
+     "km": 100.7
+    },
+    {
+     "id": "EDN",
+     "name": "Eijsden",
+     "km": 108.2
+    },
+    {
+     "id": "FVS",
+     "name": "Visé",
+     "km": 112.3,
+     "area": "境外"
+    },
+    {
+     "id": "BRESSX",
+     "name": "Bressoux",
+     "km": 125.1,
+     "area": "境外"
+    },
+    {
+     "id": "LUIK",
+     "name": "Liège-Guillemins",
+     "km": 130.6,
+     "area": "境外"
+    }
+   ]
+  },
+  {
+   "id": "sittard_heerlen",
+   "name": "Sittard–Heerlen",
+   "stations": [
+    {
+     "id": "STD",
+     "name": "Sittard",
+     "km": 0.0
+    },
+    {
+     "id": "GLN",
+     "name": "Geleen Oost",
+     "km": 4.1
+    },
+    {
+     "id": "SBK",
+     "name": "Spaubeek",
+     "km": 7.3
+    },
+    {
+     "id": "SN",
+     "name": "Schinnen",
+     "km": 9.1
+    },
+    {
+     "id": "NH",
+     "name": "Nuth",
+     "km": 11.8
+    },
+    {
+     "id": "HB",
+     "name": "Hoensbroek",
+     "km": 14.9
+    },
+    {
+     "id": "HRL",
+     "name": "Heerlen",
+     "km": 18.5
+    }
+   ]
+  },
+  {
+   "id": "heuvelland",
+   "name": "Maastricht–Heerlen–Aachen",
+   "stations": [
+    {
+     "id": "MT",
+     "name": "Maastricht",
+     "km": 0.0
+    },
+    {
+     "id": "MTN",
+     "name": "Maastricht Noord",
+     "km": 2.6
+    },
+    {
+     "id": "MES",
+     "name": "Meerssen",
+     "km": 8.9
+    },
+    {
+     "id": "SGL",
+     "name": "Houthem-St. Gerlach",
+     "km": 12.4
+    },
+    {
+     "id": "VK",
+     "name": "Valkenburg",
+     "km": 14.9
+    },
+    {
+     "id": "SOG",
+     "name": "Schin op Geul",
+     "km": 18.2
+    },
+    {
+     "id": "KMR",
+     "name": "Klimmen-Ransdaal",
+     "km": 20.0
+    },
+    {
+     "id": "VDL",
+     "name": "Voerendaal",
+     "km": 23.7
+    },
+    {
+     "id": "HRLW",
+     "name": "Heerlen Woonboulevard",
+     "km": 25.5
+    },
+    {
+     "id": "HRL",
+     "name": "Heerlen",
+     "km": 27.2
+    },
+    {
+     "id": "LG",
+     "name": "Landgraaf",
+     "km": 30.5
+    },
+    {
+     "id": "EGHM",
+     "name": "Eygelshoven Markt",
+     "km": 33.5
+    },
+    {
+     "id": "HZ",
+     "name": "Herzogenrath",
+     "km": 37.4,
+     "area": "境外"
+    },
+    {
+     "id": "AW",
+     "name": "Aachen West",
+     "km": 48.7,
+     "area": "境外"
+    },
+    {
+     "id": "AHBF",
+     "name": "Aachen Hbf",
+     "km": 51.6,
+     "area": "境外"
+    }
+   ]
+  },
+  {
+   "id": "kerkrade",
+   "name": "Landgraaf–Kerkrade",
+   "stations": [
+    {
+     "id": "LG",
+     "name": "Landgraaf",
+     "km": 0.0
+    },
+    {
+     "id": "EGH",
+     "name": "Eygelshoven",
+     "km": 2.0
+    },
+    {
+     "id": "CVM",
+     "name": "Chevremont",
+     "km": 4.0
+    },
+    {
+     "id": "KRD",
+     "name": "Kerkrade Centrum",
+     "km": 5.6
+    }
+   ]
+  },
+  {
+   "id": "eindhoven_venlo",
+   "name": "Eindhoven–Venlo–Kaldenkirchen",
+   "stations": [
+    {
+     "id": "EHV",
+     "name": "Eindhoven Centraal",
+     "km": 0.0
+    },
+    {
+     "id": "HMBV",
+     "name": "Helmond Brandevoort",
+     "km": 9.0
+    },
+    {
+     "id": "HMH",
+     "name": "Helmond 't Hout",
+     "km": 10.8
+    },
+    {
+     "id": "HM",
+     "name": "Helmond",
+     "km": 13.1
+    },
+    {
+     "id": "HMBH",
+     "name": "Helmond Brouwhuis",
+     "km": 16.0
+    },
+    {
+     "id": "DN",
+     "name": "Deurne",
+     "km": 22.3
+    },
+    {
+     "id": "HRT",
+     "name": "Horst-Sevenum",
+     "km": 40.2
+    },
+    {
+     "id": "BR",
+     "name": "Blerick",
+     "km": 50.1
+    },
+    {
+     "id": "VL",
+     "name": "Venlo",
+     "km": 51.7
+    },
+    {
+     "id": "KN",
+     "name": "Kaldenkirchen",
+     "km": 56.8,
+     "area": "境外"
+    }
+   ]
+  },
+  {
+   "id": "maaslijn_noord",
+   "name": "Maaslijn (Nijmegen–Blerick)",
+   "stations": [
+    {
+     "id": "NM",
+     "name": "Nijmegen",
+     "km": 0.0
+    },
+    {
+     "id": "NMH",
+     "name": "Nijmegen Heyendaal",
+     "km": 2.3
+    },
+    {
+     "id": "MMLH",
+     "name": "Mook-Molenhoek",
+     "km": 9.5
+    },
+    {
+     "id": "CK",
+     "name": "Cuijk",
+     "km": 14.3
+    },
+    {
+     "id": "BMR",
+     "name": "Boxmeer",
+     "km": 24.5
+    },
+    {
+     "id": "VLB",
+     "name": "Vierlingsbeek",
+     "km": 31.6
+    },
+    {
+     "id": "VRY",
+     "name": "Venray",
+     "km": 38.9
+    },
+    {
+     "id": "BR",
+     "name": "Blerick",
+     "km": 59.6
+    }
+   ]
+  },
+  {
+   "id": "maaslijn_zuid",
+   "name": "Maaslijn (Venlo–Roermond)",
+   "stations": [
+    {
+     "id": "VL",
+     "name": "Venlo",
+     "km": 0.0
+    },
+    {
+     "id": "TG",
+     "name": "Tegelen",
+     "km": 4.0
+    },
+    {
+     "id": "RV",
+     "name": "Reuver",
+     "km": 11.6
+    },
+    {
+     "id": "SM",
+     "name": "Swalmen",
+     "km": 17.9
+    },
+    {
+     "id": "RM",
+     "name": "Roermond",
+     "km": 23.4
+    }
+   ]
+  },
+  {
+   "id": "arnhem_nijmegen",
+   "name": "Arnhem–Nijmegen",
+   "stations": [
+    {
+     "id": "AH",
+     "name": "Arnhem Centraal",
+     "km": 0.0
+    },
+    {
+     "id": "AHZ",
+     "name": "Arnhem Zuid",
+     "km": 5.9
+    },
+    {
+     "id": "EST",
+     "name": "Elst",
+     "km": 10.1
+    },
+    {
+     "id": "NML",
+     "name": "Nijmegen Lent",
+     "km": 16.1
+    },
+    {
+     "id": "NM",
+     "name": "Nijmegen",
+     "km": 18.4
+    }
+   ]
+  },
+  {
+   "id": "betuwe",
+   "name": "Elst–Geldermalsen",
+   "stations": [
+    {
+     "id": "EST",
+     "name": "Elst",
+     "km": 0.0
+    },
+    {
+     "id": "ZA",
+     "name": "Zetten-Andelst",
+     "km": 11.0
+    },
+    {
+     "id": "HMN",
+     "name": "Hemmen-Dodewaard",
+     "km": 14.4
+    },
+    {
+     "id": "OP",
+     "name": "Opheusden",
+     "km": 16.9
+    },
+    {
+     "id": "KTR",
+     "name": "Kesteren",
+     "km": 20.7
+    },
+    {
+     "id": "TL",
+     "name": "Tiel",
+     "km": 32.8
+    },
+    {
+     "id": "TPSW",
+     "name": "Tiel Passewaaij",
+     "km": 35.5
+    },
+    {
+     "id": "GDM",
+     "name": "Geldermalsen",
+     "km": 44.7
+    }
+   ]
+  },
+  {
+   "id": "merwede",
+   "name": "Merwede-Lingelijn",
+   "stations": [
+    {
+     "id": "GDM",
+     "name": "Geldermalsen",
+     "km": 0.0
+    },
+    {
+     "id": "BSD",
+     "name": "Beesd",
+     "km": 6.6
+    },
+    {
+     "id": "LDM",
+     "name": "Leerdam",
+     "km": 13.7
+    },
+    {
+     "id": "AKL",
+     "name": "Arkel",
+     "km": 21.0
+    },
+    {
+     "id": "GR",
+     "name": "Gorinchem",
+     "km": 25.7
+    },
+    {
+     "id": "BHDV",
+     "name": "Boven-Hardinxveld",
+     "km": 32.2
+    },
+    {
+     "id": "GND",
+     "name": "Hardinxveld-Giessendam",
+     "km": 35.2
+    },
+    {
+     "id": "HBZM",
+     "name": "Hardinxveld Blauwe Zoom",
+     "km": 36.5
+    },
+    {
+     "id": "SDT",
+     "name": "Sliedrecht",
+     "km": 39.1
+    },
+    {
+     "id": "SDTB",
+     "name": "Sliedrecht Baanhoek",
+     "km": 41.8
+    },
+    {
+     "id": "DDRS",
+     "name": "Dordrecht Stadspolders",
+     "km": 46.1
+    },
+    {
+     "id": "DDR",
+     "name": "Dordrecht",
+     "km": 49.4
+    }
+   ]
+  },
+  {
+   "id": "ijssel",
+   "name": "IJssellijn",
+   "stations": [
+    {
+     "id": "AHP",
+     "name": "Arnhem Velperpoort",
+     "km": 0.0
+    },
+    {
+     "id": "AHPR",
+     "name": "Arnhem Presikhaaf",
+     "km": 1.9
+    },
+    {
+     "id": "VP",
+     "name": "Velp",
+     "km": 4.6
+    },
+    {
+     "id": "RH",
+     "name": "Rheden",
+     "km": 8.5
+    },
+    {
+     "id": "DR",
+     "name": "Dieren",
+     "km": 14.9
+    },
+    {
+     "id": "BMN",
+     "name": "Brummen",
+     "km": 20.9
+    },
+    {
+     "id": "ZP",
+     "name": "Zutphen",
+     "km": 28.2
+    },
+    {
+     "id": "DV",
+     "name": "Deventer",
+     "km": 44.2
+    },
+    {
+     "id": "OST",
+     "name": "Olst",
+     "km": 53.7
+    },
+    {
+     "id": "WH",
+     "name": "Wijhe",
+     "km": 60.2
+    },
+    {
+     "id": "ZL",
+     "name": "Zwolle",
+     "km": 74.2
+    }
+   ]
+  },
+  {
+   "id": "achterhoek",
+   "name": "Zevenaar–Winterswijk–Zutphen",
+   "stations": [
+    {
+     "id": "ZV",
+     "name": "Zevenaar",
+     "km": 0.0
+    },
+    {
+     "id": "DID",
+     "name": "Didam",
+     "km": 4.5
+    },
+    {
+     "id": "WL",
+     "name": "Wehl",
+     "km": 10.7
+    },
+    {
+     "id": "DTCH",
+     "name": "Doetinchem De Huet",
+     "km": 13.9
+    },
+    {
+     "id": "DTC",
+     "name": "Doetinchem",
+     "km": 16.4
+    },
+    {
+     "id": "GDR",
+     "name": "Gaanderen",
+     "km": 21.2
+    },
+    {
+     "id": "TBG",
+     "name": "Terborg",
+     "km": 22.7
+    },
+    {
+     "id": "VSV",
+     "name": "Varsseveld",
+     "km": 29.6
+    },
+    {
+     "id": "ATN",
+     "name": "Aalten",
+     "km": 38.1
+    },
+    {
+     "id": "WW",
+     "name": "Winterswijk",
+     "km": 50.3
+    },
+    {
+     "id": "WWW",
+     "name": "Winterswijk West",
+     "km": 51.4
+    },
+    {
+     "id": "LTV",
+     "name": "Lichtenvoorde-Groenlo",
+     "km": 59.9
+    },
+    {
+     "id": "RL",
+     "name": "Ruurlo",
+     "km": 72.7
+    },
+    {
+     "id": "VD",
+     "name": "Vorden",
+     "km": 82.2
+    },
+    {
+     "id": "ZP",
+     "name": "Zutphen",
+     "km": 93.9
+    }
+   ]
+  },
+  {
+   "id": "apeldoorn_zutphen",
+   "name": "Apeldoorn–Zutphen",
+   "stations": [
+    {
+     "id": "APD",
+     "name": "Apeldoorn",
+     "km": 0.0
+    },
+    {
+     "id": "APDM",
+     "name": "Apeldoorn De Maten",
+     "km": 2.2
+    },
+    {
+     "id": "KBK",
+     "name": "Klarenbeek",
+     "km": 8.6
+    },
+    {
+     "id": "VEM",
+     "name": "Voorst-Empe",
+     "km": 13.3
+    },
+    {
+     "id": "ZP",
+     "name": "Zutphen",
+     "km": 17.5
+    }
+   ]
+  },
+  {
+   "id": "twentekanaal",
+   "name": "Zutphen–Hengelo",
+   "stations": [
+    {
+     "id": "ZP",
+     "name": "Zutphen",
+     "km": 0.0
+    },
+    {
+     "id": "LC",
+     "name": "Lochem",
+     "km": 16.9
+    },
+    {
+     "id": "GO",
+     "name": "Goor",
+     "km": 30.1
+    },
+    {
+     "id": "DDN",
+     "name": "Delden",
+     "km": 39.8
+    },
+    {
+     "id": "HGLG",
+     "name": "Hengelo Gezondheidspark",
+     "km": 43.4
+    },
+    {
+     "id": "HGL",
+     "name": "Hengelo",
+     "km": 45.2
+    }
+   ]
+  },
+  {
+   "id": "oost",
+   "name": "Amersfoort–Enschede–Gronau",
+   "stations": [
+    {
+     "id": "AMF",
+     "name": "Amersfoort Centraal",
+     "km": 0.0
+    },
+    {
+     "id": "APD",
+     "name": "Apeldoorn",
+     "km": 43.8
+    },
+    {
+     "id": "APDO",
+     "name": "Apeldoorn Osseveld",
+     "km": 46.3
+    },
+    {
+     "id": "TWL",
+     "name": "Twello",
+     "km": 53.3
+    },
+    {
+     "id": "DV",
+     "name": "Deventer",
+     "km": 58.4
+    },
+    {
+     "id": "DVC",
+     "name": "Deventer Colmschate",
+     "km": 62.5
+    },
+    {
+     "id": "HON",
+     "name": "Holten",
+     "km": 77.3
+    },
+    {
+     "id": "RSN",
+     "name": "Rijssen",
+     "km": 84.9
+    },
+    {
+     "id": "WDN",
+     "name": "Wierden",
+     "km": 92.4
+    },
+    {
+     "id": "AML",
+     "name": "Almelo",
+     "km": 96.9
+    },
+    {
+     "id": "AMRI",
+     "name": "Almelo de Riet",
+     "km": 99.0
+    },
+    {
+     "id": "BN",
+     "name": "Borne",
+     "km": 106.4
+    },
+    {
+     "id": "HGL",
+     "name": "Hengelo",
+     "km": 111.7
+    },
+    {
+     "id": "ESK",
+     "name": "Enschede Kennispark",
+     "km": 115.9
+    },
+    {
+     "id": "ES",
+     "name": "Enschede",
+     "km": 120.1
+    },
+    {
+     "id": "ESE",
+     "name": "Enschede De Eschmarke",
+     "km": 124.3
+    },
+    {
+     "id": "GBR",
+     "name": "Glanerbrug",
+     "km": 126.0
+    },
+    {
+     "id": "G",
+     "name": "Gronau (Westf.)",
+     "km": 129.3,
+     "area": "境外"
+    }
+   ]
+  },
+  {
+   "id": "bentheim",
+   "name": "Hengelo–Bad Bentheim",
+   "stations": [
+    {
+     "id": "HGL",
+     "name": "Hengelo",
+     "km": 0.0
+    },
+    {
+     "id": "HGLO",
+     "name": "Hengelo Oost",
+     "km": 2.0
+    },
+    {
+     "id": "ODZ",
+     "name": "Oldenzaal",
+     "km": 10.9
+    },
+    {
+     "id": "BH",
+     "name": "Bad Bentheim",
+     "km": 26.3,
+     "area": "境外"
+    }
+   ]
+  },
+  {
+   "id": "nijverdal",
+   "name": "Zwolle–Wierden",
+   "stations": [
+    {
+     "id": "ZL",
+     "name": "Zwolle",
+     "km": 0.0
+    },
+    {
+     "id": "HNO",
+     "name": "Heino",
+     "km": 12.3
+    },
+    {
+     "id": "RAT",
+     "name": "Raalte",
+     "km": 17.9
+    },
+    {
+     "id": "NVD",
+     "name": "Nijverdal",
+     "km": 31.0
+    },
+    {
+     "id": "WDN",
+     "name": "Wierden",
+     "km": 39.8
+    }
+   ]
+  },
+  {
+   "id": "almelo_marienberg",
+   "name": "Almelo–Mariënberg",
+   "stations": [
+    {
+     "id": "AML",
+     "name": "Almelo",
+     "km": 0.0
+    },
+    {
+     "id": "VZ",
+     "name": "Vriezenveen",
+     "km": 6.2
+    },
+    {
+     "id": "DA",
+     "name": "Daarlerveen",
+     "km": 10.8
+    },
+    {
+     "id": "VHP",
+     "name": "Vroomshoop",
+     "km": 12.7
+    },
+    {
+     "id": "MRB",
+     "name": "Mariënberg",
+     "km": 18.7
+    }
+   ]
+  },
+  {
+   "id": "vechtdal",
+   "name": "Zwolle–Emmen",
+   "stations": [
+    {
+     "id": "ZL",
+     "name": "Zwolle",
+     "km": 0.0
+    },
+    {
+     "id": "DL",
+     "name": "Dalfsen",
+     "km": 12.0
+    },
+    {
+     "id": "OMN",
+     "name": "Ommen",
+     "km": 22.9
+    },
+    {
+     "id": "MRB",
+     "name": "Mariënberg",
+     "km": 33.9
+    },
+    {
+     "id": "HDB",
+     "name": "Hardenberg",
+     "km": 42.3
+    },
+    {
+     "id": "GBG",
+     "name": "Gramsbergen",
+     "km": 47.7
+    },
+    {
+     "id": "CO",
+     "name": "Coevorden",
+     "km": 55.3
+    },
+    {
+     "id": "DLN",
+     "name": "Dalen",
+     "km": 59.1
+    },
+    {
+     "id": "NA",
+     "name": "Nieuw Amsterdam",
+     "km": 66.1
+    },
+    {
+     "id": "EMNZ",
+     "name": "Emmen Zuid",
+     "km": 70.0
+    },
+    {
+     "id": "EMN",
+     "name": "Emmen",
+     "km": 75.2
+    }
+   ]
+  },
+  {
+   "id": "nordhorn",
+   "name": "Coevorden–Bad Bentheim",
+   "stations": [
+    {
+     "id": "CO",
+     "name": "Coevorden",
+     "km": 0.0
+    },
+    {
+     "id": "LAR",
+     "name": "Laarwald",
+     "km": 5.0,
+     "area": "境外"
+    },
+    {
+     "id": "HEML",
+     "name": "Emlichheim",
+     "km": 11.5,
+     "area": "境外"
+    },
+    {
+     "id": "HHOS",
+     "name": "Hoogstede",
+     "km": 19.6,
+     "area": "境外"
+    },
+    {
+     "id": "HVDH",
+     "name": "Veldhausen",
+     "km": 26.9,
+     "area": "境外"
+    },
+    {
+     "id": "HNEH",
+     "name": "Neuenhaus",
+     "km": 29.5,
+     "area": "境外"
+    },
+    {
+     "id": "HNES",
+     "name": "Neuenhaus Süd",
+     "km": 31.5,
+     "area": "境外"
+    },
+    {
+     "id": "HNDH",
+     "name": "Nordhorn",
+     "km": 40.0,
+     "area": "境外"
+    },
+    {
+     "id": "HNDB",
+     "name": "Nordhorn-Blanke",
+     "km": 41.8,
+     "area": "境外"
+    },
+    {
+     "id": "HQDF",
+     "name": "Quendorf",
+     "km": 53.8,
+     "area": "境外"
+    },
+    {
+     "id": "BH",
+     "name": "Bad Bentheim",
+     "km": 57.6,
+     "area": "境外"
+    }
+   ]
+  },
+  {
+   "id": "kampen",
+   "name": "Zwolle–Kampen",
+   "stations": [
+    {
+     "id": "ZL",
+     "name": "Zwolle",
+     "km": 0.0
+    },
+    {
+     "id": "ZLSH",
+     "name": "Zwolle Stadshagen",
+     "km": 3.8
+    },
+    {
+     "id": "KPN",
+     "name": "Kampen",
+     "km": 13.4
+    }
+   ]
+  },
+  {
+   "id": "zwolle_groningen",
+   "name": "Zwolle–Groningen",
+   "stations": [
+    {
+     "id": "ZL",
+     "name": "Zwolle",
+     "km": 0.0
+    },
+    {
+     "id": "MP",
+     "name": "Meppel",
+     "km": 27.3
+    },
+    {
+     "id": "HGV",
+     "name": "Hoogeveen",
+     "km": 47.4
+    },
+    {
+     "id": "BL",
+     "name": "Beilen",
+     "km": 61.3
+    },
+    {
+     "id": "ASN",
+     "name": "Assen",
+     "km": 76.9
+    },
+    {
+     "id": "HRN",
+     "name": "Haren",
+     "km": 98.9
+    },
+    {
+     "id": "GERP",
+     "name": "Groningen Europapark",
+     "km": 102.9
+    },
+    {
+     "id": "GN",
+     "name": "Groningen",
+     "km": 104.5
+    }
+   ]
+  },
+  {
+   "id": "meppel_leeuwarden",
+   "name": "Meppel–Leeuwarden",
+   "stations": [
+    {
+     "id": "MP",
+     "name": "Meppel",
+     "km": 0.0
+    },
+    {
+     "id": "SWK",
+     "name": "Steenwijk",
+     "km": 14.1
+    },
+    {
+     "id": "WV",
+     "name": "Wolvega",
+     "km": 26.6
+    },
+    {
+     "id": "HRY",
+     "name": "Heerenveen IJsstadion",
+     "km": 33.9
+    },
+    {
+     "id": "HR",
+     "name": "Heerenveen",
+     "km": 37.4
+    },
+    {
+     "id": "AKM",
+     "name": "Akkrum",
+     "km": 48.2
+    },
+    {
+     "id": "GW",
+     "name": "Grou-Jirnsum",
+     "km": 53.1
+    },
+    {
+     "id": "LW",
+     "name": "Leeuwarden",
+     "km": 66.5
+    }
+   ]
+  },
+  {
+   "id": "leeuwarden_groningen",
+   "name": "Leeuwarden–Groningen",
+   "stations": [
+    {
+     "id": "LW",
+     "name": "Leeuwarden",
+     "km": 0.0
+    },
+    {
+     "id": "LWC",
+     "name": "Leeuwarden Camminghaburen",
+     "km": 3.4
+    },
+    {
+     "id": "HDG",
+     "name": "Hurdegaryp",
+     "km": 9.9
+    },
+    {
+     "id": "FWD",
+     "name": "Feanwâlden",
+     "km": 14.0
+    },
+    {
+     "id": "DWE",
+     "name": "De Westereen",
+     "km": 17.3
+    },
+    {
+     "id": "BP",
+     "name": "Buitenpost",
+     "km": 24.8
+    },
+    {
+     "id": "GK",
+     "name": "Grijpskerk",
+     "km": 35.8
+    },
+    {
+     "id": "ZH",
+     "name": "Zuidhorn",
+     "km": 42.4
+    },
+    {
+     "id": "GN",
+     "name": "Groningen",
+     "km": 54.3
+    }
+   ]
+  },
+  {
+   "id": "harlingen",
+   "name": "Leeuwarden–Harlingen",
+   "stations": [
+    {
+     "id": "LW",
+     "name": "Leeuwarden",
+     "km": 0.0
+    },
+    {
+     "id": "DEI",
+     "name": "Deinum",
+     "km": 4.4
+    },
+    {
+     "id": "DRP",
+     "name": "Dronryp",
+     "km": 10.7
+    },
+    {
+     "id": "FN",
+     "name": "Franeker",
+     "km": 16.7
+    },
+    {
+     "id": "HLG",
+     "name": "Harlingen",
+     "km": 25.2
+    },
+    {
+     "id": "HLGH",
+     "name": "Harlingen Haven",
+     "km": 26.4
+    }
+   ]
+  },
+  {
+   "id": "stavoren",
+   "name": "Leeuwarden–Stavoren",
+   "stations": [
+    {
+     "id": "LW",
+     "name": "Leeuwarden",
+     "km": 0.0
+    },
+    {
+     "id": "MG",
+     "name": "Mantgum",
+     "km": 10.0
+    },
+    {
+     "id": "SKND",
+     "name": "Sneek Noord",
+     "km": 20.4
+    },
+    {
+     "id": "SK",
+     "name": "Sneek",
+     "km": 21.6
+    },
+    {
+     "id": "IJT",
+     "name": "IJlst",
+     "km": 24.8
+    },
+    {
+     "id": "WK",
+     "name": "Workum",
+     "km": 37.3
+    },
+    {
+     "id": "HNP",
+     "name": "Hindeloopen",
+     "km": 40.9
+    },
+    {
+     "id": "KMW",
+     "name": "Koudum-Molkwerum",
+     "km": 46.0
+    },
+    {
+     "id": "STV",
+     "name": "Stavoren",
+     "km": 50.2
+    }
+   ]
+  },
+  {
+   "id": "eemshaven",
+   "name": "Groningen–Eemshaven",
+   "stations": [
+    {
+     "id": "GN",
+     "name": "Groningen",
+     "km": 0.0
+    },
+    {
+     "id": "GNN",
+     "name": "Groningen Noord",
+     "km": 4.0
+    },
+    {
+     "id": "SWD",
+     "name": "Sauwerd",
+     "km": 11.0
+    },
+    {
+     "id": "WSM",
+     "name": "Winsum",
+     "km": 15.6
+    },
+    {
+     "id": "BF",
+     "name": "Baflo",
+     "km": 19.0
+    },
+    {
+     "id": "WFM",
+     "name": "Warffum",
+     "km": 23.9
+    },
+    {
+     "id": "UST",
+     "name": "Usquert",
+     "km": 27.0
+    },
+    {
+     "id": "UHZ",
+     "name": "Uithuizen",
+     "km": 31.6
+    },
+    {
+     "id": "UHM",
+     "name": "Uithuizermeeden",
+     "km": 34.8
+    },
+    {
+     "id": "RD",
+     "name": "Roodeschool",
+     "km": 38.0
+    },
+    {
+     "id": "EEM",
+     "name": "Eemshaven",
+     "km": 45.1
+    }
+   ]
+  },
+  {
+   "id": "delfzijl",
+   "name": "Sauwerd–Delfzijl",
+   "stations": [
+    {
+     "id": "SWD",
+     "name": "Sauwerd",
+     "km": 0.0
+    },
+    {
+     "id": "BDM",
+     "name": "Bedum",
+     "km": 4.2
+    },
+    {
+     "id": "STM",
+     "name": "Stedum",
+     "km": 10.8
+    },
+    {
+     "id": "LP",
+     "name": "Loppersum",
+     "km": 15.0
+    },
+    {
+     "id": "APG",
+     "name": "Appingedam",
+     "km": 22.7
+    },
+    {
+     "id": "DZW",
+     "name": "Delfzijl West",
+     "km": 25.8
+    },
+    {
+     "id": "DZ",
+     "name": "Delfzijl",
+     "km": 26.9
+    }
+   ]
+  },
+  {
+   "id": "nieuweschans",
+   "name": "Groningen–Leer",
+   "stations": [
+    {
+     "id": "GERP",
+     "name": "Groningen Europapark",
+     "km": 0.0
+    },
+    {
+     "id": "KW",
+     "name": "Kropswolde",
+     "km": 10.3
+    },
+    {
+     "id": "MTH",
+     "name": "Martenshoek",
+     "km": 11.6
+    },
+    {
+     "id": "HGZ",
+     "name": "Hoogezand-Sappemeer",
+     "km": 13.6
+    },
+    {
+     "id": "ZB",
+     "name": "Zuidbroek",
+     "km": 20.1
+    },
+    {
+     "id": "SDA",
+     "name": "Scheemda",
+     "km": 27.7
+    },
+    {
+     "id": "WS",
+     "name": "Winschoten",
+     "km": 32.6
+    },
+    {
+     "id": "NSCH",
+     "name": "Bad Nieuweschans",
+     "km": 44.8
+    },
+    {
+     "id": "BUNDE",
+     "name": "Bunde (D)",
+     "km": 49.4,
+     "area": "境外"
+    },
+    {
+     "id": "WR",
+     "name": "Weener",
+     "km": 55.3,
+     "area": "境外"
+    },
+    {
+     "id": "IHR",
+     "name": "Ihrhove",
+     "km": 62.9,
+     "area": "境外"
+    },
+    {
+     "id": "LEER",
+     "name": "Leer (Ostfriesl)",
+     "km": 70.1,
+     "area": "境外"
+    }
+   ]
+  },
+  {
+   "id": "veendam",
+   "name": "Zuidbroek–Veendam",
+   "stations": [
+    {
+     "id": "ZB",
+     "name": "Zuidbroek",
+     "km": 0.0
+    },
+    {
+     "id": "VDM",
+     "name": "Veendam",
+     "km": 7.5
+    }
+   ]
+  }
+ ]
+}

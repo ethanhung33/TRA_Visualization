@@ -1,0 +1,785 @@
+{
+  "system_id": "Rail",
+  "system_name": "荷蘭鐵路",
+  "short_name": "荷鐵",
+  "search_example": "Amsterdam Centraal~Utrecht Centraal",
+  "data_fetch_strategy": "SINGLE_FILE",
+  "calendar_type": "WEEKDAY_BITMAP",
+  "service_calendar": "service_calendar.json",
+  "timezone": "Europe/Amsterdam",
+  "timezone_offset": 1,
+  "view_presets": {
+    "v01": {
+      "name": "Den Helder–Amsterdam–Utrecht–Nijmegen",
+      "lines": [
+        "den_helder",
+        {
+          "id": "oude_lijn",
+          "start": "Amsterdam Sloterdijk",
+          "end": "Amsterdam Centraal"
+        },
+        {
+          "id": "rhijnspoor",
+          "start": "Amsterdam Centraal",
+          "end": "Arnhem Centraal"
+        },
+        "arnhem_nijmegen"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#2196F3",
+        "#1565C0"
+      ]
+    },
+    "v02": {
+      "name": "Enkhuizen–Amsterdam–Eindhoven–Maastricht–Luik",
+      "lines": [
+        "enkhuizen",
+        {
+          "id": "den_helder",
+          "start": "Zaandam",
+          "end": "Amsterdam Sloterdijk"
+        },
+        {
+          "id": "oude_lijn",
+          "start": "Amsterdam Sloterdijk",
+          "end": "Amsterdam Centraal"
+        },
+        {
+          "id": "rhijnspoor",
+          "start": "Amsterdam Centraal",
+          "end": "Utrecht Vaartsche Rijn"
+        },
+        "staatslijn_h",
+        "eindhoven_maastricht"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF5722",
+        "#BF360C"
+      ]
+    },
+    "v03": {
+      "name": "Oude Lijn・Zeeland (Amsterdam–Haarlem–Den Haag–Rotterdam–Vlissingen)",
+      "lines": [
+        "oude_lijn",
+        {
+          "id": "rotterdam_roosendaal",
+          "start": "Rotterdam Centraal",
+          "end": "Roosendaal"
+        },
+        "zeeuws"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#9C27B0",
+        "#7B1FA2"
+      ]
+    },
+    "v04": {
+      "name": "Amsterdam–Schiphol–Leiden–Den Haag",
+      "lines": [
+        {
+          "id": "oude_lijn",
+          "start": "Amsterdam Sloterdijk",
+          "end": "Amsterdam Centraal"
+        },
+        "schiphol",
+        {
+          "id": "oude_lijn",
+          "start": "Leiden Centraal",
+          "end": "Den Haag Laan v NOI"
+        },
+        "den_haag_c"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#E91E63",
+        "#C2185B"
+      ]
+    },
+    "v05": {
+      "name": "HSL-Zuid (Amsterdam–Schiphol–Rotterdam–Antwerpen)",
+      "lines": [
+        {
+          "id": "oude_lijn",
+          "start": "Amsterdam Sloterdijk",
+          "end": "Amsterdam Centraal"
+        },
+        {
+          "id": "schiphol",
+          "start": "Amsterdam Sloterdijk",
+          "end": "Schiphol Airport"
+        },
+        "hsl"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#009688",
+        "#00796B"
+      ]
+    },
+    "v06": {
+      "name": "HSL–Brabant (Schiphol–Rotterdam–Breda–Eindhoven–Venlo)",
+      "lines": [
+        {
+          "id": "hsl",
+          "start": "Schiphol Airport",
+          "end": "Rotterdam Centraal"
+        },
+        "hsl_breda",
+        "breda_boxtel",
+        {
+          "id": "staatslijn_h",
+          "start": "Boxtel",
+          "end": "Eindhoven Centraal"
+        },
+        "eindhoven_venlo"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF9800",
+        "#F57C00"
+      ]
+    },
+    "v07": {
+      "name": "Schiphol–Almere–Zwolle–Groningen",
+      "lines": [
+        "zuidtak",
+        "flevo",
+        "zwolle_groningen"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#3F51B5",
+        "#303F9F"
+      ]
+    },
+    "v08": {
+      "name": "Schiphol–Utrecht–Arnhem–Emmerich",
+      "lines": [
+        {
+          "id": "zuidtak",
+          "start": "Schiphol Airport",
+          "end": "Duivendrecht"
+        },
+        {
+          "id": "rhijnspoor",
+          "start": "Duivendrecht",
+          "end": "Emmerich"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4CAF50",
+        "#2E7D32"
+      ]
+    },
+    "v09": {
+      "name": "Rotterdam–Utrecht–Zwolle–Leeuwarden",
+      "lines": [
+        "utrecht_rotterdam",
+        "centraal",
+        {
+          "id": "zwolle_groningen",
+          "start": "Zwolle",
+          "end": "Meppel"
+        },
+        "meppel_leeuwarden"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#2196F3",
+        "#1565C0"
+      ]
+    },
+    "v10": {
+      "name": "Den Haag–Utrecht–Amersfoort–Enschede–Gronau",
+      "lines": [
+        "gouda_den_haag",
+        {
+          "id": "utrecht_rotterdam",
+          "start": "Gouda",
+          "end": "Utrecht Centraal"
+        },
+        {
+          "id": "centraal",
+          "start": "Utrecht Centraal",
+          "end": "Amersfoort Centraal"
+        },
+        "oost"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF5722",
+        "#BF360C"
+      ]
+    },
+    "v11": {
+      "name": "Amsterdam–Hilversum–Deventer–Bad Bentheim",
+      "lines": [
+        {
+          "id": "rhijnspoor",
+          "start": "Amsterdam Centraal",
+          "end": "Amsterdam Muiderpoort"
+        },
+        "gooi",
+        {
+          "id": "oost",
+          "start": "Amersfoort Centraal",
+          "end": "Hengelo"
+        },
+        "bentheim"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#9C27B0",
+        "#7B1FA2"
+      ]
+    },
+    "v12": {
+      "name": "Zwolle–Arnhem–Nijmegen–Breda–Roosendaal",
+      "lines": [
+        "ijssel",
+        {
+          "id": "rhijnspoor",
+          "start": "Arnhem Velperpoort",
+          "end": "Arnhem Centraal"
+        },
+        "arnhem_nijmegen",
+        "tilburg_nijmegen",
+        {
+          "id": "breda_boxtel",
+          "start": "Tilburg",
+          "end": "Breda"
+        },
+        "roosendaal_breda"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#E91E63",
+        "#C2185B"
+      ]
+    },
+    "v13": {
+      "name": "Zandvoort–Haarlem–Amsterdam",
+      "lines": [
+        "zandvoort",
+        {
+          "id": "oude_lijn",
+          "start": "Haarlem",
+          "end": "Amsterdam Centraal"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#009688",
+        "#00796B"
+      ]
+    },
+    "v14": {
+      "name": "Kennemerlijn (Haarlem–Alkmaar–Hoorn)",
+      "lines": [
+        "kennemer",
+        {
+          "id": "den_helder",
+          "start": "Uitgeest",
+          "end": "Heerhugowaard"
+        },
+        "hoorn_link"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF9800",
+        "#F57C00"
+      ]
+    },
+    "v15": {
+      "name": "Leiden–Alphen–Utrecht",
+      "lines": [
+        "leiden_woerden",
+        {
+          "id": "utrecht_rotterdam",
+          "start": "Woerden",
+          "end": "Utrecht Centraal"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#3F51B5",
+        "#303F9F"
+      ]
+    },
+    "v16": {
+      "name": "Alphen–Gouda",
+      "lines": [
+        "alphen_gouda"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4CAF50",
+        "#2E7D32"
+      ]
+    },
+    "v17": {
+      "name": "Amsterdam–Breukelen–Woerden–Gouda–Rotterdam",
+      "lines": [
+        {
+          "id": "rhijnspoor",
+          "start": "Amsterdam Centraal",
+          "end": "Breukelen"
+        },
+        "breukelen_woerden",
+        {
+          "id": "utrecht_rotterdam",
+          "start": "Woerden",
+          "end": "Rotterdam Centraal"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#2196F3",
+        "#1565C0"
+      ]
+    },
+    "v18": {
+      "name": "Utrecht–Hilversum–Almere–Lelystad",
+      "lines": [
+        {
+          "id": "centraal",
+          "start": "Utrecht Centraal",
+          "end": "Utrecht Overvecht"
+        },
+        "hilversum_utrecht",
+        {
+          "id": "gooi",
+          "start": "Hilversum",
+          "end": "Naarden-Bussum"
+        },
+        "gooiboog",
+        {
+          "id": "flevo",
+          "start": "Almere Poort",
+          "end": "Lelystad Centrum"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF5722",
+        "#BF360C"
+      ]
+    },
+    "v19": {
+      "name": "Utrecht–Soest–Baarn",
+      "lines": [
+        {
+          "id": "centraal",
+          "start": "Utrecht Centraal",
+          "end": "Den Dolder"
+        },
+        "soest"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#9C27B0",
+        "#7B1FA2"
+      ]
+    },
+    "v20": {
+      "name": "Utrecht–Rhenen",
+      "lines": [
+        {
+          "id": "rhijnspoor",
+          "start": "Utrecht Centraal",
+          "end": "Driebergen-Zeist"
+        },
+        "rhenen"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#E91E63",
+        "#C2185B"
+      ]
+    },
+    "v21": {
+      "name": "Valleilijn (Amersfoort–Ede-Wageningen)",
+      "lines": [
+        "vallei"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#009688",
+        "#00796B"
+      ]
+    },
+    "v22": {
+      "name": "Rotterdam–Dordrecht–Breda",
+      "lines": [
+        {
+          "id": "rotterdam_roosendaal",
+          "start": "Rotterdam Centraal",
+          "end": "Lage Zwaluwe"
+        },
+        "lage_zwaluwe_breda"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF9800",
+        "#F57C00"
+      ]
+    },
+    "v23": {
+      "name": "Roosendaal–Antwerpen",
+      "lines": [
+        {
+          "id": "rotterdam_roosendaal",
+          "start": "Roosendaal",
+          "end": "Antwerpen-Centraal"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#3F51B5",
+        "#303F9F"
+      ]
+    },
+    "v24": {
+      "name": "Breda–Antwerpen",
+      "lines": [
+        "hsl_breda_be",
+        {
+          "id": "hsl",
+          "start": "Noorderkempen",
+          "end": "Antwerpen-Centraal"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4CAF50",
+        "#2E7D32"
+      ]
+    },
+    "v25": {
+      "name": "Merwede-Lingelijn (Dordrecht–Geldermalsen)",
+      "lines": [
+        "merwede"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#2196F3",
+        "#1565C0"
+      ]
+    },
+    "v26": {
+      "name": "Betuwelijn (Utrecht–Tiel–Arnhem)",
+      "lines": [
+        {
+          "id": "rhijnspoor",
+          "start": "Utrecht Centraal",
+          "end": "Utrecht Vaartsche Rijn"
+        },
+        {
+          "id": "staatslijn_h",
+          "start": "Utrecht Vaartsche Rijn",
+          "end": "Geldermalsen"
+        },
+        "betuwe",
+        {
+          "id": "arnhem_nijmegen",
+          "start": "Elst",
+          "end": "Arnhem Centraal"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF5722",
+        "#BF360C"
+      ]
+    },
+    "v27": {
+      "name": "Maaslijn (Nijmegen–Venlo–Roermond)",
+      "lines": [
+        "maaslijn_noord",
+        {
+          "id": "eindhoven_venlo",
+          "start": "Blerick",
+          "end": "Venlo"
+        },
+        "maaslijn_zuid"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#9C27B0",
+        "#7B1FA2"
+      ]
+    },
+    "v28": {
+      "name": "Heuvellandlijn (Maastricht–Heerlen–Aachen)",
+      "lines": [
+        "heuvelland"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#E91E63",
+        "#C2185B"
+      ]
+    },
+    "v29": {
+      "name": "Sittard–Heerlen–Kerkrade",
+      "lines": [
+        "sittard_heerlen",
+        {
+          "id": "heuvelland",
+          "start": "Heerlen",
+          "end": "Landgraaf"
+        },
+        "kerkrade"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#009688",
+        "#00796B"
+      ]
+    },
+    "v30": {
+      "name": "Achterhoek (Arnhem–Winterswijk–Zutphen–Apeldoorn)",
+      "lines": [
+        {
+          "id": "rhijnspoor",
+          "start": "Arnhem Centraal",
+          "end": "Zevenaar"
+        },
+        "achterhoek",
+        "apeldoorn_zutphen"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF9800",
+        "#F57C00"
+      ]
+    },
+    "v31": {
+      "name": "Twentekanaallijn (Zutphen–Hengelo)",
+      "lines": [
+        "twentekanaal"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#3F51B5",
+        "#303F9F"
+      ]
+    },
+    "v32": {
+      "name": "Zwolle–Almelo–Enschede",
+      "lines": [
+        "nijverdal",
+        {
+          "id": "oost",
+          "start": "Wierden",
+          "end": "Enschede"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4CAF50",
+        "#2E7D32"
+      ]
+    },
+    "v33": {
+      "name": "Almelo–Hardenberg",
+      "lines": [
+        "almelo_marienberg",
+        {
+          "id": "vechtdal",
+          "start": "Mariënberg",
+          "end": "Hardenberg"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#2196F3",
+        "#1565C0"
+      ]
+    },
+    "v34": {
+      "name": "Vechtdallijn (Zwolle–Emmen)",
+      "lines": [
+        "vechtdal"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF5722",
+        "#BF360C"
+      ]
+    },
+    "v35": {
+      "name": "Coevorden–Nordhorn–Bad Bentheim",
+      "lines": [
+        "nordhorn"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#9C27B0",
+        "#7B1FA2"
+      ]
+    },
+    "v36": {
+      "name": "Kamperlijn (Zwolle–Kampen)",
+      "lines": [
+        "kampen"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#E91E63",
+        "#C2185B"
+      ]
+    },
+    "v37": {
+      "name": "Leeuwarden–Groningen–Leer",
+      "lines": [
+        "leeuwarden_groningen",
+        {
+          "id": "zwolle_groningen",
+          "start": "Groningen",
+          "end": "Groningen Europapark"
+        },
+        "nieuweschans"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#009688",
+        "#00796B"
+      ]
+    },
+    "v38": {
+      "name": "Leeuwarden–Harlingen",
+      "lines": [
+        "harlingen"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF9800",
+        "#F57C00"
+      ]
+    },
+    "v39": {
+      "name": "Leeuwarden–Sneek–Stavoren",
+      "lines": [
+        "stavoren"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#3F51B5",
+        "#303F9F"
+      ]
+    },
+    "v40": {
+      "name": "Groningen–Eemshaven",
+      "lines": [
+        "eemshaven"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4CAF50",
+        "#2E7D32"
+      ]
+    },
+    "v41": {
+      "name": "Groningen–Delfzijl",
+      "lines": [
+        {
+          "id": "eemshaven",
+          "start": "Groningen",
+          "end": "Sauwerd"
+        },
+        "delfzijl"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#2196F3",
+        "#1565C0"
+      ]
+    },
+    "v42": {
+      "name": "Groningen–Veendam",
+      "lines": [
+        {
+          "id": "zwolle_groningen",
+          "start": "Groningen",
+          "end": "Groningen Europapark"
+        },
+        {
+          "id": "nieuweschans",
+          "start": "Groningen Europapark",
+          "end": "Zuidbroek"
+        },
+        "veendam"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF5722",
+        "#BF360C"
+      ]
+    }
+  },
+  "train_color": {
+    "國內長途": {
+      "Intercity": [
+        "#FFCA5F",
+        "#EF6C00"
+      ],
+      "Intercity direct": [
+        "#FF7B7B",
+        "#C62828"
+      ]
+    },
+    "區間車": {
+      "Sprinter": [
+        "#8FC9FF",
+        "#1565C0"
+      ],
+      "Sneltrein": [
+        "#86D98A",
+        "#2E7D32"
+      ],
+      "Stoptrein": [
+        "#B0B0B0",
+        "#6E6E6E"
+      ],
+      "Nachttrein": [
+        "#A1887F",
+        "#5D4037"
+      ]
+    },
+    "國際列車": {
+      "Eurostar": [
+        "#FF6E9C",
+        "#AD1457"
+      ],
+      "ICE": [
+        "#FFFFFF",
+        "#212121"
+      ],
+      "EuroCity Direct": [
+        "#FFAB91",
+        "#D84315"
+      ],
+      "EuroCity": [
+        "#5BD1C4",
+        "#00796B"
+      ],
+      "Nightjet": [
+        "#B98EFF",
+        "#6A1B9A"
+      ],
+      "European Sleeper": [
+        "#9FA8DA",
+        "#283593"
+      ],
+      "GoVolta": [
+        "#DCE775",
+        "#827717"
+      ]
+    }
+  }
+}
