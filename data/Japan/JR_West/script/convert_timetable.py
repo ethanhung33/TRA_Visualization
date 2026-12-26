@@ -293,6 +293,122 @@ def load_dated():
     return dates, by_day, {d for d in dates if date.fromisoformat(d).weekday() >= 5 or d in holidays}
 
 
+def operators():
+    """→ [(公司名, 資料路徑, 站名集合)]：直通車開到的他社。IR、のと 由 patch_ir_through.py 處理，不列在這裡。"""
+    clean = ekitan.clean_station_name
+    base = JSON_DIR.parents[1]
+    out = []
+    for name, system in (("JR四國", "JR_Shikoku"), ("JR九州", "JR_Kyushu"), ("JR東海", "JR_Central"), ("JR東日本", "JR_East"),
+                         ("京都丹後鐵道", "Tango"), ("福井幸福鐵道", "Hapi_Line"),
+                         ("愛之風富山鐵道", "Ainokaze"), ("智頭急行線", "Chizu_Express")):
+        topo = json.load(open(base / system / "json/topology.json", encoding="utf-8"))
+        out.append((name, f"data/Japan/{system}/", {clean(s["name"]) for g in topo["segments"] for s in g["stations"]}))
+    out.append(("錦川鉄道", None, set("清流新岩国 守内かさ神 南河内 行波 北河内 椋野 南桑 根笠 河山 柳瀬 錦町 清流みはらし".split())))
+    out.append(("井原鉄道", None, set("総社 清音 川辺宿 吉備真備 備中呉妹 三谷 矢掛 小田 早雲の里荏原 井原 いずえ 子守唄の里高屋 御領 湯野 神辺".split())))
+    out.append(("若桜鉄道", None, set("郡家 八頭高校前 因幡船岡 隼 安部 八東 徳丸 丹比 若桜".split())))
+    out.append(("伊勢鉄道", None, set("四日市 河原田 鈴鹿 玉垣 鈴鹿サーキット稲生 徳田 中瀬古 伊勢上野 河芸 東一身田 津".split())))
+    return out
+
+
+def split_operators(part, ops):
+    """他社區間 [(站名, 到, 發, 自家 id 或 None)] → [(公司, 該公司的部分)]，換公司的車站兩邊都列；有認不得的站 → None"""
+    out, i, n = [], 0, len(part)
+    while i < n - 1:
+        best = None
+        for op in ops:
+            j = i + 1
+            # 兩端的邊界站屬於自家，不必在他社的站名裡
+            while j < n and (part[j][0] in op[2] or part[j][3]):
+                j += 1
+            inner = [x for x in part[i:j] if not x[3]]
+            if inner and all(x[0] in op[2] for x in inner) and (best is None or j > best[1]):
+                best = (op, j)
+        if best is None or best[1] - i < 2:
+            return None
+        out.append((best[0], part[i:best[1]]))
+        i = best[1] - 1
+    return out
+
+
+def add_through(records):
+    """直通他社的區間：原始資料列有整班車的停靠，把自家段沒用到的停靠補成 is_other 段（面板列出，運行圖不畫）。
+
+    途中換番号的車（はしだて 在福知山換成丹鐵的番号）被切成兩筆，丹鐵那筆不在自家路網、沒有輸出 → 沿 _direct 接回來。
+    """
+    clean, ops = ekitan.clean_station_name, operators()
+    topo = json.load(open(JSON_DIR / "topology.json", encoding="utf-8"))
+    seg_id = {(g["id"], clean(s["name"])): s["id"] for g in topo["segments"] for s in g["stations"]}
+    id_name = {v: k[1] for k, v in seg_id.items()}
+    first_id = {}
+    for (_, n), i in seg_id.items():
+        first_id.setdefault(n, i)
+    for day in ("weekday", "holiday"):
+        path = JSON_DIR / "timetable" / f"timetable_{day}.json"
+        trains = json.load(open(path, encoding="utf-8"))
+        recs = [r for r in records if r["_file"] == day]
+        by_uid = {r["_uid"]: r for r in recs}
+        no_of = {r["_uid"]: f"{r['列車番号']}|{first_id.get(clean(r['data'][0]['sta']), clean(r['data'][0]['sta']))}{r['_dup']}" for r in recs}
+        shown = {t["no"] for t in trains}
+        into = defaultdict(list)
+        for r in recs:
+            for u in r["_direct"]:
+                into[u].append(r["_uid"])
+        rec_of = {no_of[r["_uid"]]: r for r in recs}
+        count, unknown = Counter(), Counter()
+        for t in trains:
+            r = rec_of.get(t["no"])
+            if r is None or any(g.get("is_other") for g in t["segments"]):
+                continue
+            stops = [(clean(x["sta"]), x["arr"], x["dep"]) for x in r["data"]]
+            for u in r["_direct"][:1]:            # 後半段整段在他社 → 接在後面
+                if u in by_uid and no_of[u] not in shown:
+                    stops += [(clean(x["sta"]), x["arr"], x["dep"]) for x in by_uid[u]["data"]][1:]
+            for u in into[r["_uid"]][:1]:
+                if no_of[u] not in shown:
+                    stops = [(clean(x["sta"]), x["arr"], x["dep"]) for x in by_uid[u]["data"]][:-1] + stops
+            at = {}                               # (站名, 時刻) → 自家 id；通過站不算
+            for g in t["segments"]:
+                for k, s in enumerate(g["s"]):
+                    if g["v"][k] != 2:
+                        at[id_name.get(s, s), g["t"][2 * k + 1]] = s
+                        at[id_name.get(s, s), g["t"][2 * k]] = s
+            own = [at.get((n, d)) or at.get((n, a)) for n, a, d in stops]
+            # 站名相同但在他社（九州的小倉、四國的高松）的停靠不會在自家段裡，own 是 None
+            blocks, i = [], 0
+            while i < len(stops):
+                if own[i]:
+                    i += 1
+                    continue
+                j = i
+                while j + 1 < len(stops) and not own[j + 1]:
+                    j += 1
+                blocks.append((max(i - 1, 0), min(j + 1, len(stops) - 1)))
+                i = j + 1
+            for lo, hi in reversed(blocks):
+                part = [(*stops[k], own[k]) for k in range(lo, hi + 1)]
+                pieces = split_operators(part, ops)
+                if pieces is None:
+                    unknown[tuple(x[0] for x in part if not x[3])[:4]] += 1
+                    continue
+                segs = []
+                for (name, link, _), p in pieces:
+                    segs.append({"id": f"other_{name}", "s": [x[3] or x[0] for x in p], "t": [v for x in p for v in x[1:3]],
+                                 "v": [0] + [1] * (len(p) - 2) + [3], "is_other": True, "system_name": name,
+                                 **({"system_path": link} if link else {})})
+                    count[name] += 1
+                # 插在邊界站所在的自家段之後（整段在最前面時插在開頭）
+                pos = 0
+                if own[lo]:
+                    pos = next(k for k, g in enumerate(t["segments"]) if own[lo] in g["s"] and
+                               (g["s"][-1] == own[lo] or k == len(t["segments"]) - 1)) + 1
+                t["segments"][pos:pos] = segs
+        with open(path, "w", encoding="utf-8") as f:      # 與 convert_jrwest.py 相同的一班一行
+            f.write("[\n" + ",\n".join("  " + json.dumps(t, ensure_ascii=False, separators=(",", ":")) for t in trains) + "\n]")
+        print(f"🔗 {day} 直通他社 {dict(count)}")
+        if unknown:
+            print(f"   ⚠️ 認不得的他社站（沒有標）：{unknown.most_common(12)}")
+
+
 def main():
     topo = json.load(open(JSON_DIR / "topology.json", encoding="utf-8"))
     setting = json.load(open(JSON_DIR / "setting.json", encoding="utf-8"))
@@ -357,6 +473,7 @@ def main():
                 "_direct": [f"{day}:{uid[p]}" for p, _ in direct[s].most_common()],
                 "_couples": [(f"{day}:{uid[p]}", j) for (p, j), _ in couples[s].most_common()]})
     convert_jrwest.main(records)
+    add_through(records)
 
 
 if __name__ == "__main__":

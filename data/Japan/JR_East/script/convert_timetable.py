@@ -32,9 +32,12 @@ from station_name import clean_station_name   # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools"))
 from interpolate_passes import PassInterpolator   # noqa: E402
 from opday import OpCalendar   # noqa: E402
+from neighbour import Neighbour   # noqa: E402
 from build_setting import P, SYSTEM_ONLY_PRESETS, SYSTEM_LABEL, span_km   # noqa: E402
 
+ROOT = Path(__file__).resolve().parents[4]
 JSON_DIR = Path(__file__).parent.parent / "json"
+METRO_BORDERS = {"中野", "西船橋"}
 OUT_DIR = JSON_DIR / "timetable"
 
 # 新幹線已有獨立系統（東北・北海道・上越・北陸 / 東海道・山陽・九州），此處排除。
@@ -100,7 +103,23 @@ OTHER_OPERATORS = {
     "JR西日本": {"岡山", "京都", "新大阪", "大阪", "神戸", "新神戸", "高松", "出雲市",
                 "米子", "松江", "糸魚川", "直江津"},
 }
+OTHER_OPERATORS["北越急行"] |= {"魚沼丘陵", "美佐島", "しんざ", "十日町", "まつだい", "ほくほく大島", "虫川大杉"}
+OTHER_OPERATORS["しなの鉄道"] |= {"北長野", "三才", "平原", "御代田", "信濃追分", "中軽井沢", "軽井沢"}
+OTHER_OPERATORS["阿武隈急行"] = {"岡", "東船岡", "南角田", "角田", "北丸森", "丸森", "あぶくま", "兜", "富野",
+                             "やながわ希望の森公園前"}
+OTHER_OPERATORS["JR東日本 利府支線"] = {"新利府", "利府"}      # 自家的支線，拓樸沒有收錄
+OTHER_OPERATORS["JR東日本 BRT"] = {        # 気仙沼線・大船渡線 改以巴士行駛後增設的站
+    "大谷まち", "岩月", "赤岩港", "気仙沼市立病院", "東新城", "南三陸町役場・病院前", "志津川中央団地", "西下", "碁石海岸口",
+    "大船渡丸森", "大船渡魚市場前", "地ノ森", "田茂山", "栃ヶ沢公園", "高田高校前", "高田病院", "内湾入口", "奇跡の一本松",
+    "長部", "唐桑大沢", "八幡大橋"}
 STATION_TO_OPERATOR = {st: op for op, sts in OTHER_OPERATORS.items() for st in sts}
+# 已收錄的公司：面板可點過去；站名沒列在上面的，查該系統的拓樸
+OTHER_PATHS = {"東京メトロ": "data/Japan/Tokyo_Metro/", "JR東海": "data/Japan/JR_Central/", "JR西日本": "data/Japan/JR_West/"}
+for _op in ("JR東海", "JR西日本"):
+    _topo = json.loads((ROOT / OTHER_PATHS[_op] / "json/topology.json").read_text(encoding="utf-8"))
+    for _g in _topo["segments"]:
+        for _s in _g["stations"]:
+            STATION_TO_OPERATOR.setdefault(_s["name"], _op)
 
 # ==========================================================================
 # 同名跨運營商的站 (AMBIGUOUS)：站名同時存在於本系統與他社。
@@ -292,7 +311,8 @@ def other_segments(stops, name2id):
             t_list.extend([x["arr"], x["dep"]])
             v_list.append(0 if k == 0 else (3 if k == len(block) - 1 else 1))
         out.append({"id": f"other_{op_name}", "s": s_list, "t": t_list,
-                    "v": v_list, "is_other": True, "system_name": op_name})
+                    "v": v_list, "is_other": True, "system_name": op_name,
+                    **({"system_path": OTHER_PATHS[op_name]} if op_name in OTHER_PATHS else {})})
         i = j + 1
     return out
 
@@ -453,6 +473,27 @@ def classify_system(item, system_sets):
     if best and best[0] >= 0.6:
         return best[2]
     return None
+
+
+def add_metro(item, metro, id2name, count):
+    """中央・総武緩行線⇄東西線：官網的列車頁在 中野、西船橋 分成兩家，Metro 區間取自本專案的 Tokyo_Metro 班表。
+
+    以番号數字＋境界站時刻配對（485Y ↔ B485S）。常磐緩行線⇄千代田線不用補，列車頁本來就有。
+    """
+    segs = item["segments"]
+    if any(g.get("is_other") for g in segs):
+        return segs
+    first, last = segs[0], segs[-1]
+    a, z = id2name[first["s"][0]], id2name[last["s"][-1]]
+    head = tail = None
+    if z in METRO_BORDERS:
+        tail = metro.after(z, last["t"][-2], item["no"])
+        count[z, "→", bool(tail)] += 1
+    if a in METRO_BORDERS:
+        head = metro.before(a, first["t"][1], item["no"])
+        count["→", a, bool(head)] += 1
+    return ((metro.segments(head, first["s"][0], "before") if head else []) + segs
+            + (metro.segments(tail, last["s"][-1], "after") if tail else []))
 
 
 def main():
@@ -627,17 +668,18 @@ def main():
     # ---- 分流輸出 ----
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     runs = [item.pop("_run") for item in out]
+    id2name = {st["id"]: st["name"] for seg in topo["segments"] for st in seg["stations"]}
     for day in ("weekday", "holiday"):
-        data = []
+        data, metro, through = [], Neighbour("Tokyo_Metro", day), Counter()
         for item, run in zip(out, runs):
             extra = cal.fields(run, day)
             if extra is None:
                 continue
-            data.append({**item, **extra})
+            data.append({**item, "segments": add_metro(item, metro, id2name, through), **extra})
             stats[f"{day}:" + ("特定日行駛" if "dates" in extra else "特定日停駛" if extra else "每天")] += 1
         with open(OUT_DIR / f"timetable_{day}.json", "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False)
-        print(f"📄 timetable_{day}.json: {len(data)} 班次")
+        print(f"📄 timetable_{day}.json: {len(data)} 班次｜東西線直通（有無配到）{dict(through)}")
 
     print(f"\n📊 行駛日分佈：{dict(stats)}")
     topo_ids = {s["id"] for s in topo["segments"]}

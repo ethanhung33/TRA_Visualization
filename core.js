@@ -204,12 +204,15 @@ async function setupComposite(cset) {
 function buildComposeIndex() {
     const idx = [];
     topology.segments.forEach(seg => {
-        const byName = new Map(seg.stations.map(st => [st.name, st.id]));
+        const byName = new Map(seg.stations.map(st => [plainName(st.name), st.id]));
         const ids = new Set(seg.stations.map(st => st.id));
         idx.push({ id: seg.id, byName, ids });
     });
     return idx;
 }
+
+// 各公司對同一站的寫法不同（鳩ケ谷／鳩ヶ谷、瓢箪山／瓢簞山）→ 跨公司比對站名前先統一。只用於比對，不影響顯示
+const plainName = (n) => n.replace(/ヶ/g, 'ケ').replace(/簞/g, '箪');
 
 function adaptMemberTrains(trains, m, links, cidx, stationName) {
     const out = [];
@@ -248,7 +251,7 @@ function adaptMemberTrains(trains, m, links, cidx, stationName) {
                 seg._foreign = seg.system_path || true;   // 真正的他社區間（直通車配對用），有別於下面白名單外的自家路段
                 // 他社區間若整段都在組合拓樸的同一個 segment 上（如 JR 七尾線車的 IR 金沢–津幡），
                 // 在組合視圖裡就能畫 → 轉成一般段
-                const names = seg.s.map(nameOf);
+                const names = seg.s.map(sid => plainName(nameOf(sid)));
                 const hit = cidx.find(c => names.every(n => c.byName.has(n)));
                 if (hit && names.length >= 2) {
                     seg.id = hit.id;
@@ -294,7 +297,7 @@ function sameWay(route, matched, theirs) {
 }
 
 function mergeComposedTrains(lists, stationName) {
-    const nameOf = (sid) => stationName.get(sid) || sid;
+    const nameOf = (sid) => plainName(stationName.get(sid) || sid);
     // 每班車的 (站名 → 時刻) 指紋，含 is_other 段
     const stamps = (train) => {
         const m = new Map();
@@ -441,9 +444,10 @@ function joinByForeignStops(items, clusters, nameOf) {
         if (at.has(key)) at.get(key).push(it); else at.set(key, [it]);
     }));
     const known = new Map();   // 站名 → 有這個站的成員
-    composeMembers.forEach(m => new Set(m.names.values()).forEach(n => {
+    composeMembers.forEach(m => new Set([...m.names.values()].map(plainName)).forEach(n => {
         if (wanted.has(n)) known.set(n, [...(known.get(n) || []), m.key]);
     }));
+    const linked = (x, y) => (x.train.coupled_with || []).some(c => c.action === 'direct' && String(c.train_id) === String(y.train.no));
     for (const it of items) {
         const hits = new Map(), stops = new Map();     // stops：成員 → 他社區間裡屬於該成員的站數
         const route = [], matched = new Map();         // 他社區間的站名（依序、不重複）；對方的車 → 相符的站
@@ -468,8 +472,9 @@ function joinByForeignStops(items, clusters, nameOf) {
         const mine = clusterOf.get(it);
         let best = null, score = 1.5;
         hits.forEach((n, o) => {
-            // 已有同公司的車在那一組裡，就是另一班
-            if (n > score && n * 2 >= stops.get(o.train._member) && alongside(o) && clusterOf.get(o) !== mine && !clusterOf.get(o).some(x => mine.some(y => x.train._member === y.train._member))) {
+            // 已有同公司的車在那一組裡，就是另一班；除非那兩筆互相標了直通（JR 常磐緩行線在 綾瀬 把一班車記成兩筆）
+            if (n > score && n * 2 >= stops.get(o.train._member) && alongside(o) && clusterOf.get(o) !== mine &&
+                !clusterOf.get(o).some(x => mine.some(y => x.train._member === y.train._member && !linked(x, y) && !linked(y, x)))) {
                 best = o; score = n;
             }
         });

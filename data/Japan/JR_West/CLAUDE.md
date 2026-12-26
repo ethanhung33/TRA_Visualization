@@ -54,6 +54,12 @@ py data/Japan/JR_West/script/patch_ir_through.py     # 補 IR／のと鉄道 區
 
 平日/假日分流依 `_is_wd`/`_is_we` 旗標判斷；irregular 班次保留 `dates` 陣列，其餘班次刪除。`coupled_with` 若為空陣列則刪除。
 
+### 他社直通（`add_through`）
+
+駅探的整班車資料含他社區間，但派段只認得本系統的站。`add_through` 把首尾落在拓樸外的部分補成 `is_other` 段，
+公司由站名判斷（`operators()`：已收錄的系統讀拓樸，其餘手寫），一段跨兩家時由 `split_operators` 切開。
+目前有 JR四國、九州、東海、東日本、京都丹後、福井幸福、愛之風富山、智頭、錦川、井原、若桜、伊勢。
+
 ### 七尾線的 IR／のと鉄道 區間（`patch_ir_through.py`）
 
 駅探轉出的班次只派到 JR 區間：七尾線列車在津幡斷掉，特急能登かがり火（金沢發著、津幡不停）

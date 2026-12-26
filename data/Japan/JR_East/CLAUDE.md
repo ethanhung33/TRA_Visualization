@@ -262,6 +262,10 @@ JR 東日本的列車番号只在各支社內唯一：全系統有約 4,200 個�
 IGR 3419M、えちごトキめき 2362M 等，共約 1,161 班）在派段時找不到任何本系統
 segment，**直接丟棄**——它們不是 JR 東日本的列車，只是因直通而出現在 JR 車站頁上。
 
+**東西線直通**（`add_metro`）：官方資料只列到 中野／西船橋 的車，Metro 區間（與之後的東葉高速）從本專案的 `Tokyo_Metro` 班表補，
+以邊界站時刻＋番号配對（`tools/neighbour.py`）。所以 Tokyo_Metro 重轉後要接著重跑這裡的 `convert_timetable.py`。
+公司名對照在 `OTHER_OPERATORS`；JR東海、JR西日本的站名直接讀它們的拓樸，不必手寫。
+
 ### `time_stretch_ratio` 依視圖長度推導
 
 LINEAR 視圖的 `scaleY = 畫面高 / 總km`，引擎令 `scaleX = scaleY * ratio`，因此

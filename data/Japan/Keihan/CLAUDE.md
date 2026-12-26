@@ -54,6 +54,7 @@ py tools/validate_system.py data/Japan/Keihan --timetable-sample 0
 
 ## 特殊邏輯
 
+- **直通京都地下鐵東西線**（`add_other`）：京津線直通車在 御陵 以西的停站補成 `is_other` 段（原始資料就有，先前被丟掉）。
 - **多 segment 切分** (`convert_timetable.py::compile_train`，移植自 TRA `compile_train_data`)：依拓樸判斷每站所屬 segment，相鄰兩站取共同段；換段時於交會站切開（交會站同時為前段末站、後段首站）。
 - **站名正規化** (`norm_name`)：NFKC + 去除「（…）」後綴與「駅」字（三条（京都府）→ 三条）。
 - **跨夜**：stops 序列時間遞減則 +1440。

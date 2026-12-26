@@ -19,6 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools"))
 from interpolate_passes import PassInterpolator   # noqa: E402
+from neighbour import Neighbour   # noqa: E402
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")
@@ -59,52 +60,26 @@ def digits(no):
     return int(m[1]) if m else None
 
 
-class JRThrough:
-    """東西線直通 JR（中野⇄三鷹、西船橋⇄津田沼）的 JR 區間，取自本專案的 JR_East 班表。
+# 直通 JR 的邊界站：東西線（中野、西船橋）、千代田線⇄常磐緩行線（綾瀬）
+JR_BORDERS = {"T": ("中野", "西船橋"), "C": ("綾瀬",)}
 
-    JR 端番号的數字相同、英文字不同（B485S → 485Y），以數字＋邊界站時刻配對
-    （JR 上行用偶數，會比 Metro 少 1）。
-    千代田線⇄常磐緩行線不用補：JR_East 已記有 Metro 區間與綾瀬的直通標記，再補會讓組合系統配到錯的那一筆。
+
+def jr_ends(jr, tr, stops, train):
+    """直通 JR 的列車：JR 區間取自本專案的 JR_East 班表（兩家的番号數字相同或差 1，以此加上邊界站時刻配對）。
+
+    → [(方向, 要補的段)]；沒配到的段是 None（西船橋 開往東葉的車也會在這裡，由 raw_through.json 補）。
     """
-    BORDERS = ("中野", "西船橋")
-
-    def __init__(self, schedule):
-        jr = JSON_DIR.parents[1] / "JR_East" / "json"
-        self.starts, self.ends = defaultdict(list), defaultdict(list)
-        if not jr.exists():
-            return
-        topo = json.loads((jr / "topology.json").read_text(encoding="utf-8"))
-        names = {s["id"]: s["name"] for g in topo["segments"] for s in g["stations"]}
-        for t in json.loads((jr / "timetable" / f"timetable_{schedule}.json").read_text(encoding="utf-8")):
-            if t.get("dates") or any(g.get("is_other") for g in t["segments"]):
-                continue
-            stops = []
-            for g in t["segments"]:
-                for i, s in enumerate(g["s"]):
-                    if g["v"][i] != 2 and (not stops or stops[-1][0] != names[s]):
-                        stops.append((names[s], g["t"][2 * i], g["t"][2 * i + 1]))
-            n = digits(t["no"])
-            if n is None or len(stops) < 2:
-                continue
-            if stops[0][0] in self.BORDERS:
-                self.starts[stops[0][0], n].append(stops)
-            if stops[-1][0] in self.BORDERS:
-                self.ends[stops[-1][0], n].append(stops)
-
-    @staticmethod
-    def segment(stops, border, border_id):
-        return {"id": "other_JR東日本", "s": [border_id if n == border else n for n, _, _ in stops],
-                "t": [x for _, a, d in stops for x in (a, d)],
-                "v": [0] + [1] * (len(stops) - 2) + [3],
-                "is_other": True, "system_name": "JR東日本", "system_path": "data/Japan/JR_East/"}
-
-    def after(self, no, border, arr):
-        n = digits(no)
-        return next((s for k in (n, n - 1) for s in self.starts[border, k] if 0 <= s[0][2] - arr <= 4), None)
-
-    def before(self, no, border, dep):
-        n = digits(no)
-        return next((s for k in (n, n - 1) for s in self.ends[border, k] if 0 <= dep - s[-1][1] <= 4), None)
+    borders = JR_BORDERS.get(tr["stops"][0][2][0], ())
+    (t0, first, *_), (t9, last, _) = tr["stops"][0], stops[-1]
+    ids, out = train["segments"], []
+    # 綾瀬 有兩種 JR 列車：往取手的（要的）與往北千住的（就是 Metro 這班自己）
+    if last in borders and tr["stops"][-1][5] != last:
+        hit = jr.after(last, t9, tr["no"], lambda x: x["stops"][1][0] != "北千住", (-1, 6))
+        out.append(("out", hit and jr.segments(hit, ids[-1]["s"][-1], "after")))
+    if first in borders and not tr["origin"]:
+        hit = jr.before(first, t0, tr["no"], lambda x: x["stops"][-2][0] != "北千住", (-1, 6))
+        out.append(("in", hit and jr.segments(hit, ids[0]["s"][0], "before")))
+    return out
 
 
 class MitaThrough:
@@ -150,7 +125,7 @@ class MitaThrough:
 
 
 class TokyuThrough:
-    """直通東急的列車：補上目黒／渋谷 以遠的停靠時刻，取自 through.py 逐班查到的 raw_through.json。
+    """直通東急（與東武、小田急等 OTHER 各公司）的列車：補上邊界站以遠的停靠時刻，取自 through.py 逐班查到的 raw_through.json。
 
     相鉄、横浜高速 還沒有收錄，所以沒有 system_path（面板只列站名時刻，不能點）；
     收錄後在 PATHS 填上路徑再重跑即可。與下一家公司的交界站在兩段各記一次。
@@ -163,15 +138,22 @@ class TokyuThrough:
         raw = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
         self.stops = {k.split("|")[1]: v for k, v in raw.items() if k.startswith(schedule + "|")}
 
-    def segments(self, op, border, border_id, way, at):
-        """way："out"＝開進東急、"in"＝從東急開來；at＝Metro 端在邊界站的時刻。→ 段的清單；None＝沒有資料或對不上"""
-        stops = self.stops.get(op)
-        i = next((k for k, s in enumerate(stops or []) if s[0] == border), None)
+    def part(self, ids, border, way, at):
+        """邊界站以外的停靠 [[站名, 到, 發]]（含邊界站）；at＝Metro 端在邊界站的時刻。None＝沒有資料或對不上"""
+        stops = next((self.stops[i] for i in ids if i in self.stops), [])
+        i = next((k for k, s in enumerate(stops) if s[0] == border), None)
         if i is None:
             return None
         part = [[re.sub(r"〔.*?〕", "", n), a if a is not None else d, d if d is not None else a]
                 for n, a, d in (stops[i:] if way == "out" else stops[:i + 1])]
         if len(part) < 2 or abs(part[0 if way == "out" else -1][2 if way == "in" else 1] - at) > 3:
+            return None
+        return part
+
+    def segments(self, op, border, border_id, way, at):
+        """way："out"＝開進東急、"in"＝從東急開來。→ 段的清單；None＝沒有資料或對不上"""
+        part = self.part((op,), border, way, at)
+        if part is None:
             return None
         cut = next((k for k, s in enumerate(part) if s[0] in self.NEXT and 0 < k < len(part) - 1), None)
         far = self.NEXT[part[cut][0]] if cut is not None else None
@@ -181,6 +163,14 @@ class TokyuThrough:
             pieces = [("東急電鉄", part[:cut + 1]), (far, part[cut:])]
         else:
             pieces = [(far, part[:cut + 1]), ("東急電鉄", part[cut:])]
+        return self.build(pieces, border, border_id)
+
+    def other(self, ids, company, border, border_id, way, at):
+        """東急以外的公司：邊界站以外整段都是這家。"""
+        part = self.part(ids, border, way, at)
+        return part and self.build([(company, part)], border, border_id)
+
+    def build(self, pieces, border, border_id):
         out = []
         for name, p in pieces:
             seg = {"id": f"other_{name}", "s": [border_id if n == border else n for n, _, _ in p],
@@ -206,6 +196,27 @@ def tokyu_ends(data, tr):
     border = TOKYU.get(letter(first[2]))
     if border and first[1] == border and not tr["origin"]:
         out.append(("in", tr["id"], first))
+    return out
+
+
+# (線, 邊界站) → 另一側的公司（東急、都営、JR 各有專門的處理）
+OTHER = {("H", "北千住"): "東武鉄道", ("Z", "押上"): "東武鉄道", ("C", "代々木上原"): "小田急電鉄",
+         ("T", "西船橋"): "東葉高速鉄道", ("N", "赤羽岩淵"): "埼玉高速鉄道", ("Y", "和光市"): "東武鉄道",
+         ("F", "和光市"): "東武鉄道", ("Y", "小竹向原"): "西武鉄道", ("F", "小竹向原"): "西武鉄道"}
+JR_DEST = {"津田沼", "千葉", "幕張", "稲毛", "船橋"}      # 東西線在西船橋開進 JR 的行先
+
+
+def other_ends(data, tr):
+    """直通 OTHER 各公司的列車 → [(方向, 列車 id, 邊界站那一筆, 公司)]"""
+    first, last = tr["stops"][0], tr["stops"][-1]
+    own = {n for seg in data.seg.values() for n in seg}
+    out = []
+    company = OTHER.get((letter(last[2]), data.end_station(tr)))
+    if company and last[5] not in own and not (company == "東葉高速鉄道" and last[5] in JR_DEST):
+        out.append(("out", tr["last_id"], last, company))
+    company = OTHER.get((letter(first[2]), first[1]))
+    if company and not tr["origin"]:
+        out.append(("in", tr["id"], first, company))
     return out
 
 
@@ -419,7 +430,7 @@ def main():
     problems = Counter()
     for sch, frags in data.fragments().items():
         trains, joined = data.join(frags)
-        jr, mita, tokyu = JRThrough(sch), MitaThrough(sch), TokyuThrough(sch)
+        jr, mita, tokyu = Neighbour("JR_East", sch), MitaThrough(sch), TokyuThrough(sch)
         through = Counter()
         result, types, guessed = [], Counter(), Counter()
         limited = Limited(data, sch)
@@ -463,26 +474,28 @@ def main():
                 g["v"][0], g["v"][-1] = 0, 3
             train = {"no": tr["no"], "fam": family(tr["stops"][0][2]), "type": typ, "segments": segments}
             ip.process_train(train)
-            if tr["stops"][0][2][0] == "T":
-                (t0, first, code, *_), (t9, last, _) = tr["stops"][0], stops[-1]
-                sid = data.seg["tozai"]
-                if last in jr.BORDERS and tr["stops"][-1][5] != last:      # 行先在 Metro 之外
-                    nxt = jr.after(tr["no"], last, t9)
-                    if nxt:
-                        train["segments"].append(jr.segment(nxt, last, sid[last]))
-                    through[f"{last}→{tr['stops'][-1][5]}", bool(nxt)] += 1
-                if first in jr.BORDERS and not tr["origin"]:
-                    prv = jr.before(tr["no"], first, t0)
-                    if prv:
-                        train["segments"].insert(0, jr.segment(prv, first, sid[first]))
-                    through[f"→{first}", bool(prv)] += 1
+            jr_done = set()
+            for way, segs in jr_ends(jr, tr, stops, train):
+                border = stops[-1 if way == "out" else 0][1]
+                if segs or border != "西船橋":
+                    through[f"JR {border} {way}", bool(segs)] += 1
+                if segs:
+                    jr_done.add(way)
+                    if way == "out":
+                        train["segments"] += segs
+                    else:
+                        train["segments"][:0] = segs
             got = mita.attach(train, tr["no"], stops, data.seg["namboku"][mita.BORDER])
             if got is not None:
                 through["三田線", got] += 1
-            for way, op, _ in tokyu_ends(data, tr):
+            ends = [(way, op, None) for way, op, _ in tokyu_ends(data, tr)]
+            ends += [(way, (tr["id"], tr["last_id"]), company) for way, _, _, company in other_ends(data, tr) if way not in jr_done]
+            for way, op, company in ends:
                 t, border, _ = stops[-1 if way == "out" else 0]
-                segs = tokyu.segments(op, border, train["segments"][-1 if way == "out" else 0]["s"][-1 if way == "out" else 0], way, t)
-                through[f"東急 {border} {way}", bool(segs)] += 1
+                border_id = train["segments"][-1 if way == "out" else 0]["s"][-1 if way == "out" else 0]
+                segs = (tokyu.other(op, company, border, border_id, way, t) if company
+                        else tokyu.segments(op, border, border_id, way, t))
+                through[f"{company or '東急'} {border} {way}", bool(segs)] += 1
                 if not segs:
                     continue
                 # 邊界站改用實際的到發時刻（原本的到達是推算的）

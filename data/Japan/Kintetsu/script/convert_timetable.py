@@ -8,11 +8,16 @@ convert_timetable.py — 近鐵 raw → 本專案「車次為中心」格式
   九条（阪神）…）保留括號，避免撞上近鐵自家的十条・九条・京都・松ヶ崎
 - 直通外網（阪神・京都市営地下鉄・大阪メトロ）區間拆成 is_other segment，
   運行圖不畫，底部面板以業者名列出（同智頭急行・阪神）
+- 官網只給開出去那一側；開進近鐵的車由 add_inbound 補（阪神取自 Hanshin 班表，地下鐵取自 raw_subway.json）
 """
 import json
 import os
 import re
+import sys
 from datetime import date
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), *[".."] * 4, "tools"))
+from neighbour import Neighbour   # noqa: E402
 
 # ==========================================
 # 🛠️ 站名對應翻譯蒟蒻 (STATION_MAPPING)
@@ -268,6 +273,7 @@ def format_train(raw_train, station_map):
     suffix = split_external(stops[last:], station_map) if last < len(stops) - 1 else []
 
     return {
+        "_origin": origin,
         "no": raw_train.get("no", "Unknown"),
         "type": clean_train_type(raw_train.get("type")),
         "segments": prefix + segments + suffix,
@@ -307,6 +313,62 @@ def apply_sightseeing_days(trains, day, json_dir):
     return out
 
 
+SUBWAY = {"中央線": ("大阪メトロ", "長田"), "烏丸線": ("京都市営地下鉄", "竹田")}
+
+
+def add_inbound(trains, day, station_map, json_dir):
+    """從阪神、地下鐵開進來的車：官網的車次頁從境界站列起，補上境界站以前的區間。
+
+    阪神：取自本專案的 Hanshin 班表（它列有近鐵區間），以境界站時刻＋近鐵區間的停靠時刻配對。
+    地下鐵：raw_subway.json（subway.py）只有發車時刻，以「始發站相同、前一站發車後 1～5 分到境界站」配對。
+    """
+    names = {v["id"]: k for k, v in station_map.items()}
+    hanshin = Neighbour("Hanshin", day)
+    with open(os.path.join(json_dir, "raw_subway.json"), encoding="utf-8") as f:
+        raw = json.load(f)[day]
+    subway = {}
+    for t in raw:
+        subway.setdefault(t["line"], []).append(t)
+    count = {}
+    for t in trains:
+        origin = t.pop("_origin")
+        first = t["segments"][0]
+        if first.get("is_other") or not origin or origin in station_map:
+            continue
+        sid, dep = first["s"][0], first["t"][1]
+        border = names[sid]
+        head = None
+        if STATION_OPERATOR.get(origin) == "hanshin" and border == "大阪難波":
+            mine = {(names[s], (g["t"][2 * i] + k) % 1440) for k in (-1, 0, 1) for g in t["segments"] if not g.get("is_other") for i, s in enumerate(g["s"])}
+
+            def same(trip):
+                theirs = [(n, g["t"][2 * i] % 1440) for g in trip["tail"] for i, n in enumerate(g["s"])][1:]
+                return trip["stops"][0][0].startswith(origin) and sum(x in mine for x in theirs) >= max(1, len(theirs) - 1)
+            trip = next((x for d in (dep, dep + 1440) for x in [hanshin.before(border, d, check=same, tol=(-1, 15))] if x), None)
+            if trip:
+                head = hanshin.segments(trip, sid, "before")
+                if trip["stops"][-1][1] > dep + 720:      # 阪神把午夜後記成 1440 以上，這裡從 0 起算
+                    for g in head:
+                        g["t"] = [x - 1440 if x >= 1440 else x for x in g["t"]]
+        for line, (op, at) in SUBWAY.items():
+            if border != at:
+                continue
+            hit = [x for x in subway[line] if FOREIGN_OPERATOR_TAG.sub("", origin) == x["deps"][0][1]
+                   and 1 <= (dep - x["deps"][-1][0]) % 1440 <= 5]
+            if len(hit) == 1:
+                shift = round((dep - hit[0]["deps"][-1][0]) / 1440) * 1440      # 午夜後的算法兩家不同
+                stops = [(n, m + shift) for m, n in hit[0]["deps"]]
+                arr = min(first["t"][0], dep)
+                head = [{"id": f"other_{op}", "s": [n for n, _ in stops] + [sid],
+                         "t": [m for _, m in stops for _ in (0, 1)] + [arr, dep],
+                         "v": [0] + [1] * (len(stops) - 1) + [3], "is_other": True, "system_name": op}]
+        key = (border, origin)
+        count.setdefault(key, [0, 0])[head is None] += 1
+        if head:
+            t["segments"][:0] = head
+    print(f"   開進近鐵（補上／對不到）：{count}")
+
+
 def convert_file(raw_name, out_name, station_map, json_dir):
     raw_path = os.path.join(json_dir, raw_name)
     if not os.path.exists(raw_path):
@@ -326,6 +388,7 @@ def convert_file(raw_name, out_name, station_map, json_dir):
             by_no[train["no"]] = (train, n)
 
     trains = sorted((t for t, _ in by_no.values()), key=lambda x: x["no"])
+    add_inbound(trains, 'holiday' if 'holiday' in raw_name else 'weekday', station_map, json_dir)
     trains = apply_sightseeing_days(trains, 'holiday' if 'holiday' in raw_name else 'weekday', json_dir)
     save_compact_json(trains, os.path.join(json_dir, 'timetable', out_name))
     print(f"💾 {raw_name} → {out_name}：{len(trains)} 班")

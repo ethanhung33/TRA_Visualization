@@ -25,6 +25,7 @@ except Exception:
     pass
 
 JSON_DIR = Path(__file__).parent.parent / "json"
+OUTSIDE = set()      # 直通區間出現過的站（檢查有沒有混進不該有的）
 
 
 def load_station_info():
@@ -105,12 +106,28 @@ def compile_train(raw, STATION_INFO):
     return compiled
 
 
+def add_other(segs, raw, STATION_INFO):
+    """京津線直通京都市営地下鉄東西線：御陵 以西的停靠 → is_other 段（面板列出，運行圖不畫）"""
+    stops = raw["stops"]
+    own = [i for i, st in enumerate(stops) if st["name"] in STATION_INFO]
+    for part, at in ((stops[:own[0] + 1], 0), (stops[own[-1]:], len(segs))):
+        if len(part) < 2:
+            continue
+        OUTSIDE.update(st["name"] for st in part if st["name"] not in STATION_INFO)
+        segs.insert(at, {"id": "other_京都市営地下鉄",
+                         "s": [STATION_INFO[st["name"]]["id"] if st["name"] in STATION_INFO else st["name"] for st in part],
+                         "t": [x for st in part for x in (st["arr"], st["dep"])],
+                         "v": [0] + [1] * (len(part) - 2) + [3], "is_other": True, "system_name": "京都市営地下鉄"})
+    return segs
+
+
 def convert_file(raw_list, out_name, STATION_INFO):
 
     trains, skipped = [], 0
     for raw in raw_list:
         segs = compile_train(raw, STATION_INFO)
         if segs:
+            segs = add_other(segs, raw, STATION_INFO)
             trains.append({"no": raw["code"], "type": "快速特急" if "快速特急" in raw["type"] else raw["type"],
                            "segments": segs})
         else:
@@ -136,6 +153,7 @@ def main():
         cable = json.load(f)
     for day in ("weekday", "holiday"):
         convert_file(days[day] + cable[day], f"timetable_{day}.json", STATION_INFO)
+    print("直通地下鐵的站：", sorted(OUTSIDE))
 
 
 if __name__ == "__main__":

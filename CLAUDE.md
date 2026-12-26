@@ -87,13 +87,15 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 **全國路網圖選線**（`NetworkMap.applyNetworkPath`）：路徑只經過一家公司就直接開該系統；跨公司則臨時產生一份組合設定交給 `init(path, given)`，
 不存檔。與北陸那種固定組合的差別是 `prefix_ids: true`（站 id 加系統前綴，`station_links` 只連路徑上換公司的同名站）。
 **跨公司直通車合併**（`mergeComposedTrains`）：先比車次＋同站同時刻，且相符站之間要走同一條路（`sameWay`，否則平行路線的同名站會誤接）；車次不同的（近鉄↔阪神↔山陽）由 `joinByForeignStops` 以他社區間的停靠時刻配對，
-所以轉換腳本的 is_other 段要有 `system_path` 與正確的站名、時刻。
+所以轉換腳本的 is_other 段要有 `system_path` 與正確的站名、時刻（ヶ／ケ、簞／箪 視為同字，`plainName`）。
+一家公司把同一班車拆成兩筆時，要用 `coupled_with` 互標 `direct`，合併時才不會當成兩班。
 兩家的車種名稱不同時，各區間記在 `seg._type`、依序列在 `train._types`，畫線顏色、方案標籤、資訊面板照區間顯示。
 **全國轉乘查詢**（`TransferUI.openNation` → `transfer_worker.js`）：站 id 與全國路網圖相同（「系統目錄名/原 id」）。`systemsBetween` 以里程挑出沿途可能用到的公司，
 worker 只載入那些、用 `prefix_ids` 組合成一份班表再查；符合時間條件的方案不到 3 個就接上隔天（查抵達則前一天）的班表，最多 3 天，時刻以查詢當天 0:00 起算、可為負或超過 1440。
 方案在運行圖上一天一張，由 `NetworkMap.composeAlong` 組出沿途公司的臨時系統（`start_date` 指定日期、`network_country` 讓側欄的轉乘查詢改查全國）。
 `network_spec.json` 的 `transfer_filters` 定義可排除的車種大類，新系統若有需要特急券的車種要補進去。
 **`gap`**（view preset 的 lines 元素，km，選用）：與前一段之間留白，換到不同名的車站時兩個站名才都印得出來。
+**`tools/neighbour.py`**：直通車的他社區間若對方已收錄，就從對方的成品班表取（JR_East⇄Tokyo_Metro、近鉄←阪神）；對方重轉後要跟著重跑。
 **共用工具**：`tools/ekitan.py`（駅探爬蟲＋轉換，日本線）、`tools/wiki_topology.py`（單線系統的維基拓樸）、`tools/opday.py`（「運転日」文字 → 實際行駛日）。
 
 ### 前端層（`core.js`＋`main.js`＋`transfer_worker.js`）
