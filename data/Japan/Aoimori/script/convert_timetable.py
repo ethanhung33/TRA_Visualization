@@ -13,10 +13,9 @@ import ekitan   # noqa: E402
 
 JSON_DIR = Path(__file__).parent.parent / "json"
 NEIGHBORS = [
+    ("IGR岩手銀河鐵道", "data/Japan/IGR_Iwate/"),
     ("JR東日本", "data/Japan/JR_East/", {"ominato_line", "hachinohe_line", "ou_main_line_2", "tsugaru_line"}),
 ]
-IGR = {"盛岡", "青山", "厨川", "巣子", "滝沢", "渋民", "好摩", "岩手川口", "いわて沼宮内", "御堂", "奥中山高原", "小繋", "小鳥谷",
-       "一戸", "二戸", "斗米", "金田一温泉"}      # 尚未收錄的 IGRいわて銀河鉄道（目時 以南直通）
 RAPIDS = {"しもきた", "ふるさと大湊"}      # 駅探只寫愛稱；JR 官方時刻表的種別是快速，不是特急
 
 
@@ -26,6 +25,5 @@ def label(t):
 
 if __name__ == "__main__":
     ops = ekitan.neighbor_stations(JSON_DIR, NEIGHBORS)
-    ops["IGRいわて銀河鉄道"] = IGR
     ekitan.configure(other_operators=ops, other_paths={n: p for n, p, *_ in NEIGHBORS}, label_fn=label)
     ekitan.convert_system(JSON_DIR, link=True)

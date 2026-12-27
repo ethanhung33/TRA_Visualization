@@ -18,5 +18,5 @@ py tools/validate_system.py data/Japan/Aoimori --timetable-sample 0
 ## 注意
 
 - **種別**：駅探對 しもきた、ふるさと大湊 只寫愛稱，共用工具會當成特急；JR 官方時刻表的種別是快速，由 `convert_timetable.py::label` 改成「快速しもきた」，與 JR_East 的寫法相同。
-- **直通他社 (is_other)**：大湊線（野辺地 以北，JR 東日本）；尚未收錄的 IGRいわて銀河鉄道（目時 以南）以 `IGR` 站名列出。
+- **直通他社 (is_other)**：大湊線（野辺地 以北，JR 東日本）；IGRいわて銀河鉄道（目時 以南）。站名都讀對方的拓樸。
 - JR 東日本的轉換腳本會讀這裡的拓樸；改站名後要重轉。
