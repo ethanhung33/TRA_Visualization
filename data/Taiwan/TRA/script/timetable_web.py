@@ -71,33 +71,40 @@ def time_to_min(time_str):
         return parts[0] * 60 + parts[1]
     except: return 0
 
+def round_min(t):
+    """內插的通過時刻保留一位小數（取整數會讓運行線在分岔站轉折）；剛好整數就存整數"""
+    t = round(t, 1)
+    return int(t) if t == int(t) else t
+
 # ==========================================
 # 🌟 1.5 拓撲修補器 (成追線自動內插)
 # ==========================================
 def patch_chengzhui(raw_stops):
-    patched = []
-    for i in range(len(raw_stops)):
-        curr = raw_stops[i]
-        patched.append(curr)
+    """山線⇄海線直達的車補上成功、追分，通過時刻依里程比例內插"""
+    def km(name, seg_id):
+        return STATION_INFO[name]["km_map"][seg_id]
 
+    patched = []
+    for i, curr in enumerate(raw_stops):
+        patched.append(curr)
         if i == len(raw_stops) - 1:
             break
-
         nxt = raw_stops[i + 1]
-        
-        if curr['name'] in COAST_STATIONS and nxt['name'] in MOUNTAIN_STATIONS:
-            diff = nxt['arr'] - curr['dep']
-            t1 = int(curr['dep'] + diff * 0.4)
-            t2 = int(curr['dep'] + diff * 0.6)
-            patched.append({"name": "追分", "arr": t1, "dep": t1, "is_pass": True})
-            patched.append({"name": "成功", "arr": t2, "dep": t2, "is_pass": True})
 
+        if curr['name'] in COAST_STATIONS and nxt['name'] in MOUNTAIN_STATIONS:
+            first, second, seg_in, seg_out = "追分", "成功", "sea_line", "mountain_line"
         elif curr['name'] in MOUNTAIN_STATIONS and nxt['name'] in COAST_STATIONS:
-            diff = nxt['arr'] - curr['dep']
-            t1 = int(curr['dep'] + diff * 0.4)
-            t2 = int(curr['dep'] + diff * 0.6)
-            patched.append({"name": "成功", "arr": t1, "dep": t1, "is_pass": True})
-            patched.append({"name": "追分", "arr": t2, "dep": t2, "is_pass": True})
+            first, second, seg_in, seg_out = "成功", "追分", "mountain_line", "sea_line"
+        else:
+            continue
+
+        d1 = abs(km(first, seg_in) - km(curr['name'], seg_in))
+        d2 = abs(km(second, "chengzhui") - km(first, "chengzhui"))
+        d3 = abs(km(nxt['name'], seg_out) - km(second, seg_out))
+        diff = nxt['arr'] - curr['dep']
+        for name, d in ((first, d1), (second, d1 + d2)):
+            t = round_min(curr['dep'] + diff * d / (d1 + d2 + d3))
+            patched.append({"name": name, "arr": t, "dep": t, "is_pass": True})
 
     return patched
 
@@ -185,7 +192,7 @@ def compile_train_data(raw_stops):
                     d1, d2 = abs(kmJ1 - km1), abs(km2 - kmJ2)
                     total_d = d1 + d2
                     ratio = d1 / total_d if total_d > 0 else 0
-                    t_junc = int(prev_st["dep"] + (st["arr"] - prev_st["dep"]) * ratio)
+                    t_junc = round_min(prev_st["dep"] + (st["arr"] - prev_st["dep"]) * ratio)
                     
                     s_ids.append(junc["id"])
                     t_times.extend([t_junc, t_junc])

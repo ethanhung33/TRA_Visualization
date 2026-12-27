@@ -48,13 +48,13 @@ py data/Taiwan/TRA/script/timetable.py
 
 台鐵看板不顯示成追線的追分/成功停靠，但前端繪圖需要這兩站才能正確切換 segment。
 
-判斷條件：相鄰兩站一個在 `COAST_STATIONS`（海線），另一個在 `MOUNTAIN_STATIONS`（山線），則在中間插入通過的追分→成功（或反向）。時間以前後站時間的 40%/60% 線性插值。
+判斷條件：相鄰兩站一個在 `COAST_STATIONS`（海線），另一個在 `MOUNTAIN_STATIONS`（山線），則在中間插入通過的追分→成功（或反向）。時間依里程比例線性插值（保留一位小數），運行圖上才會是直線。
 
 ### segment 分配演算法 (`compile_train_data`)
 
 從停靠站序列自動判斷每一段屬於哪個 segment：
 - 相鄰兩站有共同 segment → 使用該 segment
-- 無共同 segment → 尋找交會分岔站，依里程比例插值分岔時間，切開為兩段
+- 無共同 segment → 尋找交會分岔站，依里程比例插值分岔時間（保留一位小數），切開為兩段
 
 ### 可用日期更新
 
