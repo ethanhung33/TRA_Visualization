@@ -5511,7 +5511,7 @@ function updateBottomPanelStation(st_id) {
                 <div style="width: 100%; overflow-x: auto; white-space: nowrap; scrollbar-width: none; text-align: left;">
                     <div style="font-size: clamp(20px, 5vw, 26px); font-weight: 900; color: ${theme.textMain}; letter-spacing: 1px; display: inline-block;">${stName}</div>
                 </div>
-                <div style="font-size: clamp(13px, 3.5vw, 16px); color: ${theme.textSub}; margin-top: 4px; font-weight: bold;">即將發車<button type="button" class="direct-map-btn" onclick="event.stopPropagation(); DirectMap.open('${st_id}')">🌳 直達圖</button></div>
+                <div style="font-size: clamp(13px, 3.5vw, 16px); color: ${theme.textSub}; margin-top: 4px; font-weight: bold;">即將發車<button type="button" class="direct-map-btn" onclick="event.stopPropagation(); DirectMap.open('${st_id}')">🌳 直達圖</button><button type="button" class="direct-map-btn" onclick="event.stopPropagation(); NetworkMap.openIso('${st_id}')">⏱️ 等時圈</button></div>
                 <div class="mobile-drag-handle"></div>
             </div>
 
@@ -7865,7 +7865,7 @@ const NetworkMap = (() => {
         if (onPick) path = [];
         hintEl.textContent = (onPick ? PICK_HINT : NET_HINT) + (net.failed.length ? `（未能載入：${net.failed.join('、')}）` : '');
         open();
-        if (isoState) startIso(isoState.origin, isoState);
+        if (isoState) startIso([].concat(isoState.origin).find(id => graph.nodes.has(id)), isoState);
     }
 
     const NET_HINT = '點車站看經過的路線，或畫出從那裡出發的等時圈；從車站按住拖曳選線，可以跨公司。拖曳空白處或雙指移動地圖，滾輪或雙指縮放，放大會顯示更多車站';
@@ -8081,7 +8081,7 @@ const NetworkMap = (() => {
                     time: now < 300 || now >= 1320 ? 480 : now,   // 深夜快沒車了，改看早上 8 點
                     limit: 60 };
         }
-        const { date, time, limit } = given || iso;
+        const { date, time, limit } = { ...iso, ...given };
         iso = { origin, date, time, limit, back, focus: null, reached: null, message: '' };
         const dates = isoDates();
         isoInput('date').min = dates ? dates[0] : '';
@@ -8329,7 +8329,23 @@ const NetworkMap = (() => {
         if (isoState && isOpen()) startIso(isoState.origin, isoState);
     };
 
-    return { load, pick, isoState, openNetwork, getNetwork, stationIndex, composeAlong, setCountry, country, resume, isAvailable: () => !!geo };
+    // 車站面板的「等時圈」：直接打開路網圖並從這站畫圈。臨時組合、組合系統、沒有座標檔的系統改用全國路網圖
+    function openIso(id) {
+        const day = /^\d{4}-/.test(currentDate) ? { date: currentDate } : {};
+        const nation = settings.network_country;
+        if (!nation && geo && !settings.compose) {
+            open();
+            return startIso(id);
+        }
+        const which = nation || networkCountries.find(c => currentSystemPath.includes(`data/${c.id}/`));
+        if (!which) return open();
+        const dirs = settings.compose ? settings.compose.map(c => c.path) : [currentSystemPath];
+        // 組合系統不知道這站是哪家的：每家都試，由 openNetwork 挑出存在的
+        const ids = nation ? [id] : dirs.map(path => `${path.split('/').filter(Boolean).pop()}/${id}`);
+        openNetwork(which, null, { origin: ids, ...day });
+    }
+
+    return { load, pick, openIso, isoState, openNetwork, getNetwork, stationIndex, composeAlong, setCountry, country, resume, isAvailable: () => !!geo };
 })();
 
 // ==========================================
