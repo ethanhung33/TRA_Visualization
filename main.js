@@ -7997,6 +7997,11 @@ const TransferUI = (() => {
 
     let sysTopology = null, sysTimetable = null;
     let from = null, to = null;            // 車站 id
+    let vias = [];                         // 經由站，依序：[{ id, stay, input }]，stay＝至少停留幾分鐘（0＝只經過）
+    const viasEl = $('transfer-vias'), addViaBtn = $('transfer-add-via');
+    const MAX_VIAS = 8;
+    const STAYS = [[0, '只經過'], [15, '停 15 分'], [30, '停 30 分'], [60, '停 1 小時'], [90, '停 1.5 小時'], [120, '停 2 小時'],
+        [180, '停 3 小時'], [240, '停 4 小時'], [360, '停 6 小時'], [480, '停 8 小時'], [720, '停 12 小時']];
     let mode = 'dep';                      // 'dep' 出發時間之後 | 'arr' 抵達時間之前
     let excluded = new Set();
     let sortBy = 'time';                   // 'time' 最早抵達（查抵達時為最晚出發）| 'transfers' | 'duration'
@@ -8065,10 +8070,36 @@ const TransferUI = (() => {
         (which === 'from' ? fromInput : toInput).value = id ? nameOf(id) : '';
     }
 
-    function bindStationInput(input, listEl, which) {
+    // 經由站的輸入列；stops：[{ id, stay }]
+    function setVias(stops) {
+        vias = stops.map(({ id, stay }) => ({ id, stay }));
+        viasEl.replaceChildren(...vias.map((via, i) => {
+            const input = el('input', ''), list = el('div', 'search-dropdown'), stay = el('select', ''), remove = el('button', 'pill-btn', '✕');
+            const label = `經由 ${i + 1}`;
+            input.type = 'text';
+            input.placeholder = '經由站';
+            input.autocomplete = 'off';
+            input.value = via.id ? nameOf(via.id) : '';
+            input.setAttribute('aria-label', label);
+            list.style.display = 'none';
+            stay.append(...STAYS.map(([min, text]) => new Option(text, min, false, min === via.stay)));
+            stay.setAttribute('aria-label', `${label} 停留時間`);
+            stay.addEventListener('change', () => { via.stay = Number(stay.value); if (via.id) run(); });
+            remove.title = '移除這個經由站';
+            remove.addEventListener('click', () => { setVias(vias.filter(v => v !== via)); if (via.id) run(); });
+            via.input = input;
+            bindStationInput(input, list, () => via.id, (id) => { via.id = id; });
+            return el('div', 'transfer-via', el('span', 'transfer-via-label', label), el('div', 'transfer-station', input, list), stay, remove);
+        }));
+        addViaBtn.disabled = vias.length >= MAX_VIAS;
+    }
+
+    // get／set：讀寫這個輸入框對應的車站 id
+    function bindStationInput(input, listEl, get, set) {
         let items = [], focus = -1;
         const hide = () => { listEl.style.display = 'none'; };
-        const pick = (s) => { setStation(which, s.id); hide(); run(); };
+        const choose = (s) => { set(s.id); input.value = nameOf(s.id); };
+        const pick = (s) => { choose(s); hide(); run(); };
         const render = () => {
             items = matchStations(input.value).slice(0, 30);
             focus = items.length ? 0 : -1;
@@ -8082,23 +8113,23 @@ const TransferUI = (() => {
             listEl.style.display = items.length ? 'block' : 'none';
         };
         input.addEventListener('input', () => {
-            if (which === 'from') from = null; else to = null;
+            set(null);
             render();
         });
         input.addEventListener('focus', () => input.select());
         input.addEventListener('blur', () => {
             hide();
             // 沒從清單選：名稱對得上就採用最符合的站
-            if (!(which === 'from' ? from : to) && input.value.trim()) {
+            if (!get() && input.value.trim()) {
                 const best = matchStations(input.value)[0];
-                if (best) { setStation(which, best.id); run(); }
+                if (best) { choose(best); run(); }
             }
         });
         input.addEventListener('keydown', (e) => {
             if (e.isComposing) return;
             if (e.key === 'Enter' && listEl.style.display !== 'none' && items[focus]) {
                 pick(items[focus]);
-                if (which === 'from' && !to) toInput.focus(); else input.blur();
+                if (input === fromInput && !to) toInput.focus(); else input.blur();
             } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && items.length) {
                 e.preventDefault();
                 focus = (focus + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
@@ -8166,19 +8197,32 @@ const TransferUI = (() => {
         journeys = [];
         const message = (text) => resultsEl.replaceChildren(el('div', 'transfer-message', text));
         if (!from || !to) return message('選擇起站與迄站後，就會列出直達與轉乘方案');
+        const typo = vias.find(v => !v.id && v.input.value.trim());
+        if (typo) return message(`找不到經由站「${typo.input.value.trim()}」`);
+        const chosen = vias.filter(v => v.id);         // 還沒填的經由站先不算
+        const stops = [from, ...chosen.map(v => v.id), to], stays = chosen.map(v => v.stay);
         const s = stations();
-        if (s.get(from).group === s.get(to).group) return message('起站與迄站相同');
-        if (nation) return askWorker(message);
-        const maxTransfers = maxSelect.value === '' ? TransferSearch.MAX_TRANSFERS : Number(maxSelect.value);
-        journeys = TransferSearch.search(from, to, { minTransfer: Number(mctSelect.value), excluded, maxTransfers });
-        showResults(message);
+        const twice = stops.findIndex((id, i) => i && s.get(id).group === s.get(stops[i - 1]).group);
+        if (twice > 0) return message(chosen.length ? `「${nameOf(stops[twice])}」連續出現兩次` : '起站與迄站相同');
+        if (nation) return askWorker(message, stops, stays);
+        const search = (list, limit) => TransferSearch.search(list, stays, { minTransfer: Number(mctSelect.value), excluded, maxTransfers: limit });
+        const { MAX_TRANSFERS, MAX_CHAIN } = TransferSearch;
+        // 有經由站時各段都要算一遍，先用少一點的轉乘次數試
+        const limits = maxSelect.value !== '' ? [Number(maxSelect.value)] : chosen.length ? [10, MAX_CHAIN] : [MAX_TRANSFERS];
+        for (const limit of limits) if (!journeys.length) journeys = search(stops, limit);
+        const failed = journeys.length || !chosen.length ? -1
+            : stops.findIndex((id, i) => i + 1 < stops.length && !search([id, stops[i + 1]], limits[limits.length - 1]).length);
+        showResults(message, stops, failed);
     }
 
-    function showResults(message) {
+    // failed：找不到班次的是第幾段（有經由站時），-1＝不是單獨某一段的問題
+    function showResults(message, stops, failed = -1) {
         const max = maxSelect.value;
         const span = nation ? '這幾天' : '這一天';
-        if (!journeys.length) return message(max === '' ? `${span}沒有到得了的方案`
-            : Number(max) ? `${span}找不到轉乘 ${max} 次以內的方案` : `${span}沒有直達車`);
+        const hint = excluded.size ? `。目前排除了 ${[...excluded].join('、')}，可到「更多條件」加回來`
+            : nation && stops.length === 2 && max === '' ? '。可以加幾個經由站，分段查詢' : '';
+        if (!journeys.length) return message((failed >= 0 ? `第 ${failed + 1} 段「${nameOf(stops[failed])} → ${nameOf(stops[failed + 1])}」` : '') +
+            (max === '' ? `${span}沒有到得了的方案` : Number(max) ? `${span}找不到轉乘 ${max} 次以內的方案` : `${span}沒有直達車`) + hint);
 
         rank();
         resultsEl.scrollTop = 0;
@@ -8188,7 +8232,7 @@ const TransferUI = (() => {
     let worker = null, asked = 0, waiting = null, idleTimer = 0;
     const IDLE = 5 * 60 * 1000;            // 視窗關著超過這麼久就結束背景程式，釋放班表佔用的記憶體
 
-    function askWorker(message) {
+    function askWorker(message, stops, stays) {
         if (!worker) {
             // 版本號沿用 index.html 引用 core.js 的那個，改版時才不會讀到舊檔
             const version = new URL(document.querySelector('script[src^="core.js"]').src).search;
@@ -8208,10 +8252,11 @@ const TransferUI = (() => {
             waiting = null;
             if (data.error) return message('時刻表載入失敗，請檢查網路後再試一次');
             journeys = data.journeys;
-            showResults(message);
+            showResults(message, stops, data.failed);
         } };
         worker.postMessage({
-            id, date, from, to, mode, time: parseTime(), paths: systemsBetween(net, from, to),
+            id, date, stops, stays, mode, time: parseTime(), names: stops.map(nameOf),
+            paths: stops.slice(1).map((to, i) => systemsBetween(net, stops[i], to)),
             config: { transfers: net.transfers, holiday_calendar: net.holiday_calendar, filters: net.transfer_filters },
             options: { minTransfer: Number(mctSelect.value), excluded: [...excluded],
                        maxTransfers: maxSelect.value === '' ? null : Number(maxSelect.value) },
@@ -8261,7 +8306,8 @@ const TransferUI = (() => {
         return [...paths];
     }
 
-    async function openNation(country, fromId = null, toId = null, home = null) {
+    // via：從單一系統切過來時一起帶過來的經由站
+    async function openNation(country, fromId = null, toId = null, home = null, via = []) {
         modal.style.display = 'flex';
         if (!nation || nation.country !== country) {
             resultsEl.replaceChildren(el('div', 'transfer-message', '車站資料載入中…'));
@@ -8291,6 +8337,7 @@ const TransferUI = (() => {
                        date: new Date(Date.now() + offset * 3600000).toISOString().slice(0, 10) };
             from = to = null;
             fromInput.value = toInput.value = '';
+            setVias([]);
             excluded = new Set();
             timeInput.value = formatTimeDisplay(getCurrentSystemMinutes(offset));
             sysTopology = sysTimetable = null;     // 回到單一系統時條件重來
@@ -8300,9 +8347,10 @@ const TransferUI = (() => {
         }
         nation.home = home;
         syncScope();
-        if (fromId && toId && nation.stations.has(fromId) && nation.stations.has(toId) && (fromId !== from || toId !== to)) {
+        if (fromId && toId && nation.stations.has(fromId) && nation.stations.has(toId) && (fromId !== from || toId !== to || via.length)) {
             setStation('from', fromId);
             setStation('to', toId);
+            setVias(via);
             run();
         }
         if (!from && matchMedia('(hover: hover)').matches) fromInput.focus();
@@ -8326,12 +8374,14 @@ const TransferUI = (() => {
         const ends = [from, to];
         if (scope === 'nation') {
             const country = countryOf(currentSystemPath);
-            openNation(country, ...(ends[0] && ends[1] ? ends.map(id => `${key}/${id}`) : []), currentSystemPath);
+            openNation(country, ...(ends[0] && ends[1] ? ends.map(id => `${key}/${id}`) : [null, null]), currentSystemPath,
+                vias.filter(v => v.id).map(v => ({ ...v, id: `${key}/${v.id}` })));
         } else {
             // 起訖都在這個系統裡就帶回來
-            const own = ends.map(id => (id ? nation.stations.get(id).group : []).find(x => x.startsWith(`${key}/`)));
+            const local = (id) => (id ? nation.stations.get(id).group : []).find(x => x.startsWith(`${key}/`))?.slice(key.length + 1);
+            const own = ends.map(local), via = vias.map(v => ({ ...v, id: local(v.id) })).filter(v => v.id);
             nation = null;
-            open(...(own[0] && own[1] ? own.map(id => id.slice(key.length + 1)) : []));
+            if (own[0] && own[1]) open(...own, via); else open();
         }
     }
 
@@ -8387,18 +8437,18 @@ const TransferUI = (() => {
     }
 
     function card(j, { fastest, fewest, width }) {
-        const total = j.arr - j.dep;
+        const total = j.arr - j.dep, stops = j.legs.filter(l => l.via && l.via.stay).length;
         const head = el('div', 'transfer-card-head',
             el('b', '', `${clock(j.dep)} → ${clock(j.arr)}`),
             el('span', '', duration(total)),
-            el('span', '', j.transfers ? `轉乘 ${j.transfers} 次` : '直達'));
+            el('span', '', [j.transfers && `轉乘 ${j.transfers} 次`, stops && `停留 ${stops} 站`].filter(Boolean).join('・') || '直達'));
         if (fastest) head.append(el('span', 'transfer-badge', '最快'));
         if (fewest) head.append(el('span', 'transfer-badge alt', '轉乘最少'));
 
         // 色條：長度按時間比例，等車留空
         const bar = el('div', 'transfer-bar');
         bar.style.width = `${Math.max(width * 100, 25)}%`;
-        const changes = [];
+        const changes = [], visited = [];
         const walkGap = (walk) => {
             if (!walk) return;
             const gap = el('div', 'transfer-gap');
@@ -8413,7 +8463,8 @@ const TransferUI = (() => {
                 gap.style.flexGrow = leg.dep - prev.arr;
                 bar.append(gap);
             }
-            if (prev && !leg.through) changes.push(`${nameOf(prev.to)}（${duration(leg.dep - prev.arr)}）`);
+            if (leg.via) visited.push(`${nameOf(leg.via.sid)}（${leg.through ? '同一班車' : `${leg.via.stay ? '停留' : '轉乘'} ${duration(leg.dep - prev.arr)}`}）`);
+            else if (prev && !leg.through) changes.push(`${nameOf(prev.to)}（${duration(leg.dep - prev.arr)}）`);
             const color = trainColor(leg.train);
             const part = el('div', 'transfer-leg', trainLabel(leg.train));
             part.style.cssText = `flex-grow:${Math.max(leg.arr - leg.dep, 1)};background:${color};color:${inkOn(color)}`;
@@ -8423,6 +8474,7 @@ const TransferUI = (() => {
         walkGap(j.walkTo);
 
         const toggle = el('button', 'transfer-card-toggle', head, bar);
+        if (visited.length) toggle.append(el('div', 'transfer-changes via', `經由：${visited.join('、')}`));
         if (changes.length) toggle.append(el('div', 'transfer-changes', `轉乘：${changes.join('、')}`));
         const box = el('div', 'transfer-card', toggle);
         const setOpen = (on) => {
@@ -8452,6 +8504,14 @@ const TransferUI = (() => {
         return '同一列車直通，不用下車';
     }
 
+    // 到了經由站之後：坐同一班車繼續、轉乘，或停留一陣子
+    function viaNote(prev, leg) {
+        const name = nameOf(leg.via.sid), wait = duration(leg.dep - prev.arr);
+        if (leg.through) return `經由 ${name}：${throughNote(prev, leg)}`;
+        const reach = nameOf(prev.to) !== name ? `步行到 ${name} 站，` : '', leave = nameOf(leg.from) !== name ? `，再步行到 ${nameOf(leg.from)} 站` : '';
+        return `經由 ${name}：${reach}${leg.via.stay ? '停留' : '轉乘，等'} ${wait}${leave}`;
+    }
+
     function detail(j) {
         const box = el('div', 'transfer-detail');
         // 行程跨到別天時，在日期改變的地方插一行日期
@@ -8471,7 +8531,7 @@ const TransferUI = (() => {
             const prev = j.legs[i - 1];
             if (prev) {
                 const wait = leg.dep - prev.arr;
-                box.append(el('div', 'transfer-wait', leg.through ? throughNote(prev, leg)
+                box.append(el('div', leg.via ? 'transfer-wait via' : 'transfer-wait', leg.via ? viaNote(prev, leg) : leg.through ? throughNote(prev, leg)
                     : nameOf(prev.to) !== nameOf(leg.from) ? `步行到 ${nameOf(leg.from)} 站轉乘（共 ${duration(wait)}）` : `轉乘，等 ${duration(wait)}`));
             }
             const dest = nameOf(leg.train.dest || (() => {
@@ -8618,7 +8678,7 @@ const TransferUI = (() => {
         });
         const found = trains.filter(Boolean);
         present({ journey: part, nos: new Set(found.map(TransferSearch.noOf)), types: found.map(t => t.type), pieces,
-            names: new Map(part.legs.flatMap(l => [l.from, l.to]).map(id => [id, all.get(id).name])) },
+            names: new Map(part.legs.flatMap(l => [l.from, l.to, ...(l.via ? [l.via.sid] : [])]).map(id => [id, all.get(id).name])) },
             given.view_presets[CUSTOM_VIEW_KEY].lines, first, last);
     }
 
@@ -8717,16 +8777,21 @@ const TransferUI = (() => {
             ctx.fillStyle = halo; ctx.fill();
             ctx.lineWidth = 3; ctx.strokeStyle = accent; ctx.stroke();
         };
-        const legs = shown.journey.legs;
+        const legs = shown.journey.legs, label = (sid) => (shown.names ? shown.names.get(sid) : nameOf(sid));
         ends.forEach(({ start, end }, i) => {
             const next = ends[i + 1];
             if (start && i === 0) { dot(start); text(`${formatTimeDisplay(legs[0].dep)} 上車`, start[0] + 12, start[1] - 4); }
             if (end && !next) { dot(end); text(`${formatTimeDisplay(legs[i].arr)} 抵達`, end[0] + 12, end[1] + 5); }
-            if (!end || !next || !next.start || legs[i + 1].through) return;
+            if (!end || !next || !next.start) return;
+            const { via, through } = legs[i + 1];
+            if (through) {
+                if (via) { dot(end); text(`經由 ${label(via.sid)}`, end[0] + 12, end[1] + 5); }
+                return;
+            }
             ctx.beginPath(); ctx.moveTo(...end); ctx.lineTo(...next.start);
             ctx.lineWidth = 3; ctx.strokeStyle = accent; ctx.setLineDash([4, 6]); ctx.stroke(); ctx.setLineDash([]);
             dot(end); dot(next.start);
-            text(`${shown.names ? shown.names.get(legs[i].to) : nameOf(legs[i].to)} 轉乘 ${duration(legs[i + 1].dep - legs[i].arr)}`, next.start[0] + 12, next.start[1] + 5);
+            text(`${label(via ? via.sid : legs[i].to)} ${via && via.stay ? '停留' : '轉乘'} ${duration(legs[i + 1].dep - legs[i].arr)}`, next.start[0] + 12, next.start[1] + 5);
         });
         ctx.restore();
     }
@@ -8738,6 +8803,7 @@ const TransferUI = (() => {
             sysTimetable = null;
             from = to = null;
             fromInput.value = toInput.value = '';
+            setVias([]);
             excluded = new Set();
             shown = null;
             const now = getCurrentSystemMinutes();
@@ -8752,7 +8818,7 @@ const TransferUI = (() => {
         }
     }
 
-    function open(fromId = null, toId = null) {
+    function open(fromId = null, toId = null, via = []) {
         // 全國選線、全國轉乘開出來的臨時組合只有部分路段，一律查全國
         if (settings && settings.network_country) return openNation(settings.network_country, fromId, toId);
         if (!topology || !timetable.length) return;
@@ -8762,6 +8828,7 @@ const TransferUI = (() => {
         if (fromId && toId) {
             setStation('from', fromId);
             setStation('to', toId);
+            setVias(via);
             run();
         }
         if (!from && matchMedia('(hover: hover)').matches) fromInput.focus();
@@ -8781,12 +8848,17 @@ const TransferUI = (() => {
         return x && y && x.group !== y.group ? [x, y] : null;
     }
 
-    bindStationInput(fromInput, $('transfer-from-list'), 'from');
-    bindStationInput(toInput, $('transfer-to-list'), 'to');
+    bindStationInput(fromInput, $('transfer-from-list'), () => from, (id) => { from = id; });
+    bindStationInput(toInput, $('transfer-to-list'), () => to, (id) => { to = id; });
+    addViaBtn.addEventListener('click', () => {
+        setVias([...vias, { id: null, stay: 0 }]);
+        vias[vias.length - 1].input.focus();
+    });
     $('transfer-swap').addEventListener('click', () => {
         const [a, b] = [from, to];
         setStation('from', b);
         setStation('to', a);
+        setVias([...vias].reverse());
         run();
     });
     modeBtns.forEach(b => b.addEventListener('click', () => {

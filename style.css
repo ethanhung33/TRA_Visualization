@@ -1467,6 +1467,12 @@ body.light-mode .search-item-transfer:hover { background-color: #F9A825; color: 
 body.light-mode .transfer-box input, body.light-mode .transfer-box select { color-scheme: light; }
 .transfer-box select option { background: var(--panel-bg); color: var(--panel-text-main); }
 .transfer-station input { width: 100%; }
+#transfer-vias { display: flex; flex-direction: column; gap: 8px; max-height: 28dvh; overflow-y: auto; }
+#transfer-vias:empty { display: none; }
+#transfer-vias:has(.search-dropdown[style*="block"]) { overflow: visible; }   /* 車站清單不能被捲動區裁掉 */
+.transfer-via { display: flex; align-items: center; gap: 8px; }
+.transfer-via-label { flex: 0 0 auto; font-size: 14px; color: var(--panel-text-sub); }
+.transfer-via select { flex: 0 0 auto; }
 #transfer-date { width: 120px; cursor: pointer; }
 .transfer-line-name {
     margin-left: auto;
@@ -1482,6 +1488,7 @@ body.light-mode .transfer-box input, body.light-mode .transfer-box select { colo
     color: var(--btn-color);
     border-color: var(--btn-border);
 }
+.transfer-box .pill-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .transfer-sort-label { font-size: 14px; color: var(--panel-text-sub); }
 .transfer-options { font-size: 14px; }
 .transfer-options summary { cursor: pointer; color: var(--panel-text-sub); }
@@ -1545,6 +1552,8 @@ body.light-mode .transfer-box input, body.light-mode .transfer-box select { colo
 .transfer-gap { flex-basis: 0; min-width: 4px; align-self: center; border-top: 2px dotted var(--panel-text-sub); }
 .transfer-gap.through { border-top-style: solid; }
 .transfer-changes { margin-top: 8px; font-size: 13px; color: var(--panel-text-sub); }
+.transfer-changes + .transfer-changes { margin-top: 2px; }
+.transfer-changes.via, .transfer-wait.via { color: var(--panel-text-main); }
 .transfer-detail { padding: 4px 14px 14px; font-size: 14px; line-height: 1.7; }
 .transfer-stop { font-size: 16px; }
 .transfer-time { display: inline-block; width: 58px; }
