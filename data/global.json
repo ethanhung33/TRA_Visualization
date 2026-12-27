@@ -190,6 +190,11 @@
                             "is_active": true
                         },
                         {
+                            "id": "Osaka_Metro",
+                            "chinese_name": "大阪メトロ",
+                            "is_active": true
+                        },
+                        {
                             "id": "Hankyu",
                             "chinese_name": "阪急電鐵",
                             "is_active": true

@@ -62,11 +62,16 @@ def _wikidata_fetch(query):
     return out
 
 
+# 現場與班表寫假名、Wikidata 用漢字正式名稱的站（大阪メトロ）
+KANA_NAMES = {"なんば": "難波", "なかもず": "中百舌鳥", "あびこ": "我孫子"}
+
+
 def _norm_ja(name):
     """站名正規化：去掉「駅」與括號註記（如「大久保駅 (東京都)」），ヶ/ケ 視為相同。"""
     name = re.sub(r"[（(].*?[)）]", "", name).strip()
     name = re.sub(r"駅$", "", name)
-    return name.replace("ヶ", "ケ").replace("ヵ", "ケ").replace("　", "").replace(" ", "")
+    name = name.replace("ヶ", "ケ").replace("ヵ", "ケ").replace("　", "").replace(" ", "")
+    return KANA_NAMES.get(name, name)
 
 
 def _fetch_wikidata_japan(topology):

@@ -70,7 +70,7 @@ EXTERNAL_OPERATORS = {
     },
     # 大阪 Metro 中央線（夢洲為 2025 年延伸開業站，けいはんな線直通列車會到此）
     "osaka_metro": {
-        "system_name": "大阪メトロ", "system_path": None,
+        "system_name": "大阪メトロ", "system_path": "data/Japan/Osaka_Metro/",
         "stations": {
             "コスモスクエア", "大阪港", "朝潮橋", "弁天町", "九条（大阪地下鉄）", "阿波座", "本町", "堺筋本町",
             "谷町四丁目", "森ノ宮", "緑橋", "深江橋", "高井田", "夢洲",
@@ -314,6 +314,7 @@ def apply_sightseeing_days(trains, day, json_dir):
 
 
 SUBWAY = {"中央線": ("大阪メトロ", "長田"), "烏丸線": ("京都市営地下鉄", "竹田")}
+SUBWAY_PATHS = {cfg["system_name"]: cfg["system_path"] for cfg in EXTERNAL_OPERATORS.values() if cfg["system_path"]}
 
 
 def add_inbound(trains, day, station_map, json_dir):
@@ -361,7 +362,8 @@ def add_inbound(trains, day, station_map, json_dir):
                 arr = min(first["t"][0], dep)
                 head = [{"id": f"other_{op}", "s": [n for n, _ in stops] + [sid],
                          "t": [m for _, m in stops for _ in (0, 1)] + [arr, dep],
-                         "v": [0] + [1] * (len(stops) - 1) + [3], "is_other": True, "system_name": op}]
+                         "v": [0] + [1] * (len(stops) - 1) + [3], "is_other": True, "system_name": op,
+                         **({"system_path": SUBWAY_PATHS[op]} if op in SUBWAY_PATHS else {})}]
         key = (border, origin)
         count.setdefault(key, [0, 0])[head is None] += 1
         if head:
