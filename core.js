@@ -4,6 +4,99 @@
 //   這裡用到的 topology / settings / timetable / holidaySet 由載入它的一方宣告，不可碰 document。
 // ==========================================
 
+// 讀一份班表。整季／全年共用的班表有壓過的 .bin（tools/pack_timetable.py 產生），下載量約為 gzip 後 JSON 的三成；
+// 沒有 .bin、瀏覽器太舊或內容有問題時改讀 JSON。
+async function loadTimetable(jsonUrl, packed) {
+    if (packed && typeof DecompressionStream !== 'undefined') {
+        try {
+            const res = await fetch(jsonUrl.replace(/\.json$/, '.bin'), { cache: 'no-cache' });
+            if (res.ok && await outdated(res, jsonUrl)) {
+                console.warn(`${jsonUrl} 比 .bin 新，先讀 JSON；上線前要執行 py tools/pack_timetable.py`);
+            } else if (res.ok) {
+                const stream = res.body.pipeThrough(new DecompressionStream('gzip'));
+                return unpackTimetable(new Uint8Array(await new Response(stream).arrayBuffer()));
+            }
+        } catch (e) {
+            console.warn(`${jsonUrl} 的 .bin 讀取失敗，改讀 JSON`, e);
+        }
+    }
+    const res = await fetch(jsonUrl, { cache: 'no-cache' });
+    if (!res.ok) throw new Error(`找不到檔案: ${jsonUrl}`);
+    return res.json();
+}
+
+// 本機開發時檢查：重轉了 JSON 卻忘了重壓 .bin（線上不檢查，少一次連線）
+async function outdated(binRes, jsonUrl) {
+    if (!['localhost', '127.0.0.1'].includes(location.hostname)) return false;
+    const json = await fetch(jsonUrl, { method: 'HEAD', cache: 'no-store' });
+    const time = (res) => Date.parse(res.headers.get('Last-Modified'));
+    return json.ok && time(json) > time(binRes);
+}
+
+// .bin → 與 JSON 相同的車次陣列；格式說明見 tools/pack_timetable.py 檔頭
+function unpackTimetable(bytes) {
+    // 一條 varint 資料流的讀取器
+    const reader = (pos) => () => {
+        let b = bytes[pos++], n = b & 127;
+        for (let shift = 7; b > 127; shift += 7) n |= ((b = bytes[pos++]) & 127) << shift;
+        return n;
+    };
+    let pos = 4;
+    const size = () => {
+        let b, n = 0, shift = 0;
+        do { b = bytes[pos++]; n |= (b & 127) << shift; shift += 7; } while (b > 127);
+        return n;
+    };
+    if (String.fromCharCode(...bytes.subarray(0, 4)) !== 'TTB1') throw new Error('不是班表檔');
+    const tableSize = size();
+    const { shapes, values, stations } = JSON.parse(new TextDecoder().decode(bytes.subarray(pos, pos += tableSize)));
+    const count = size();
+    const [headAt, sAt, runAt, dwellAt, vAt] = [0, 1, 2, 3, 4].map(() => {
+        const length = size();
+        pos += length;
+        return pos - length;
+    });
+    if (pos !== bytes.length) throw new Error('班表檔不完整');
+    const head = reader(headAt), nextS = reader(sAt), nextRun = reader(runAt), nextDwell = reader(dwellAt);
+    let vPos = vAt;
+
+    const signed = (n) => (n >>> 1) ^ -(n & 1);
+    const ticks = (n) => n & 1 ? signed(n >>> 1) : signed(n >>> 1) * 100;   // 單位 0.01 分
+    // 陣列、物件每班各給一份：後面的整理會就地修改
+    const copy = (v) => Array.isArray(v) ? v.map(copy)
+        : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, copy(x)])) : v;
+    const fields = () => {
+        const obj = {};
+        for (const key of shapes[head()]) {
+            const value = values[head()];
+            obj[key] = typeof value === 'object' ? copy(value) : value;
+        }
+        return obj;
+    };
+
+    const trains = new Array(count);
+    for (let i = 0; i < count; i++) {
+        const train = fields();
+        const segments = new Array(head());
+        let clock = 0;
+        for (let j = 0; j < segments.length; j++) {
+            const seg = fields(), n = head();
+            const s = new Array(n), t = new Array(n * 2), v = new Array(n);
+            for (let k = 0, id = 0; k < n; k++) {
+                s[k] = stations[id += signed(nextS())];
+                t[k * 2] = (clock += ticks(nextRun())) / 100;
+                t[k * 2 + 1] = (clock += ticks(nextDwell())) / 100;
+                v[k] = bytes[vPos++];
+            }
+            seg.s = s; seg.t = t; seg.v = v;
+            segments[j] = seg;
+        }
+        train.segments = segments;
+        trains[i] = train;
+    }
+    return trains;
+}
+
 // 抓單一系統某天的原始班表（已依日期過濾 irregular / exclude_dates / 有效期間，未做縫合）。
 // 回傳 { today, yest }：yest 為前一天的檔（抓不到為 null），供跨夜殘影使用。
 // withYest = false：不需要前一天的跨夜車時省下一次讀取與解析
@@ -70,7 +163,8 @@ async function fetchSystemDay(sysPath, sset, dateOrType, holidays = holidaySet, 
         }
 
     const sameFile = yestFileUrl === todayFileUrl;
-    const yestResPromise = sameFile || !withYest ? null : fetch(yestFileUrl, { cache: 'no-cache' }).catch(() => null);
+    const packed = sset.data_fetch_strategy !== "DAILY_FILE";
+    const yestPromise = sameFile || !withYest ? null : loadTimetable(yestFileUrl, packed).catch(() => null);
     // service_calendar（選用）：行駛日很零散、數量又多的系統，各車次以 service 指向共用的行駛日表
     //   {start: 'YYYY-MM-DD', patterns: ['f3…']}：每個十六進位字代表 4 天，最早的一天是最低位元
     const servicePromise = sset.service_calendar
@@ -78,9 +172,7 @@ async function fetchSystemDay(sysPath, sset, dateOrType, holidays = holidaySet, 
             if (!r.ok) throw new Error(`找不到檔案: ${dirc_path}${sset.service_calendar}`);
             return r.json();
         }) : null;
-    const timeRes = await fetch(todayFileUrl, { cache: 'no-cache' });
-    if (!timeRes.ok) throw new Error(`找不到檔案: ${todayFileUrl}`);
-    const todayText = await timeRes.text();
+    const all = await loadTimetable(todayFileUrl, packed);
     const services = await servicePromise;
     const runsOn = (service, dateStr) => {
         const day = Math.round((Date.parse(dateStr) - Date.parse(services.start)) / 86400000);
@@ -106,7 +198,6 @@ async function fetchSystemDay(sysPath, sset, dateOrType, holidays = holidaySet, 
     const useFilter = sset.calendar_type === "WEEKDAY_BITMAP" &&
         (sset.data_fetch_strategy === "WEEKEND_FILE" || sset.data_fetch_strategy === "SINGLE_FILE");
 
-    const all = JSON.parse(todayText);
     const today = useFilter ? all.filter(dayFilter(targetDateStr)) : all;
 
     let yest = null;
@@ -115,8 +206,7 @@ async function fetchSystemDay(sysPath, sset, dateOrType, holidays = holidaySet, 
             // 複製一份乾淨的；先過濾再複製，不必把整份大檔案解析兩次
             yest = JSON.parse(JSON.stringify(useFilter ? all.filter(dayFilter(targetYestStr)) : all));
         } else {
-            const yestRes = await yestResPromise;
-            if (yestRes && yestRes.ok) yest = await yestRes.json();
+            yest = await yestPromise;
         }
         if (yest && useFilter && !sameFile) yest = yest.filter(dayFilter(targetYestStr));
     } catch (e) {
