@@ -579,12 +579,12 @@ function mayCrossMidnight(train) {
     return false;
 }
 
-// 路段依時刻排序。凌晨（4:00 前）的路段算前一天的深夜，避免被丟到最前面
+// 路段依時刻排序。凌晨（4:00 前）的路段算前一天的深夜，避免被丟到最前面；
+// 整班車都沒有傍晚以後的路段時，就是凌晨才開的車（03:33 開、07:25 到），照原本的時刻排
 function sortTrainSegments(train) {
-    const at = (seg) => {
-        const t = (seg.t && seg.t[0] !== null && seg.t[0] !== undefined) ? seg.t[0] : 0;
-        return t < 240 ? t + 1440 : t;
-    };
+    const start = (seg) => (seg.t && seg.t[0] !== null && seg.t[0] !== undefined) ? seg.t[0] : 0;
+    const late = (train.segments || []).some(seg => start(seg) >= 1020);
+    const at = (seg) => late && start(seg) < 240 ? start(seg) + 1440 : start(seg);
     if (train.segments) train.segments.sort((a, b) => at(a) - at(b));
 }
 
