@@ -58,7 +58,8 @@ py tools/validate_system.py data/Japan/Hankyu --timetable-sample 0
 - **外運営者直通（is_other）**：`convert_timetable.py` の `_OTHER_OPERATORS` テーブルで判定。
   各々 `system_path` を持ち、前端で該当システム未建置なら「🚧 尚未建置」通知が出る。境界站
   （阪急拓樸内の交接駅、例：天神橋筋六丁目・川西能勢口）は **站名ではなく阪急 id** で保存する。
-  - **千里線/京都線 → 大阪メトロ堺筋線**（天神橋筋六丁目→天下茶屋方面）: `osaka_metro_sakaisuji`
+  - **千里線/京都線 → 大阪メトロ堺筋線**（天神橋筋六丁目→天下茶屋方面）: `osaka_metro_sakaisuji`。
+    `Osaka_Metro` 的直通車取自這裡的 `raw_timetable.json`，重爬後要重跑它的 `convert_timetable.py`
   - **神戸線 → 神戸高速鉄道**（神戸三宮→新開地、直通特急）: `kobe_kosoku`
   - **宝塚線 → 能勢電鉄**（川西能勢口→日生中央、日生エクスプレス、**平日のみ**）: `nose_line`
 - **今津線（北南分断）**：西宮北口で南北に分かれ、1984 年以降直通なし。

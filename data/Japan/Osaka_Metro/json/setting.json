@@ -1,0 +1,42 @@
+{
+  "system_id": "Osaka_Metro",
+
+  "system_name": "大阪メトロ",
+
+  "short_name": "大阪メトロ",
+
+  "data_fetch_strategy": "WEEKEND_FILE",
+
+  "calendar_type": "WEEKDAY_BITMAP",
+
+  "holiday_calendar": "data/Japan/holidays_yearend.json",
+
+  "time_stretch_ratio": 0.2,
+
+  "show_train_id": false,
+
+  "timezone_offset": 9,
+
+  "search_example": "梅田~なんば",
+
+  "map_transfers": [["OM_011", "OM_035"], ["OM_011", "OM_051"], ["OM_014", "OM_053"]],
+
+  "view_presets": {
+    "midosuji": {"name": "御堂筋線・北大阪急行線 (箕面萱野-なかもず)", "lines": ["kitakyu", "midosuji"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#FF5F66", "#E5171F"]},
+    "tanimachi": {"name": "谷町線 (大日-八尾南)", "lines": ["tanimachi"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#B08BE0", "#522886"]},
+    "yotsubashi": {"name": "四つ橋線 (西梅田-住之江公園)", "lines": ["yotsubashi"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#4FB0EC", "#0078BA"]},
+    "chuo": {"name": "中央線 (夢洲-長田)", "lines": ["chuo"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#35CC96", "#019A66"]},
+    "sennichimae": {"name": "千日前線 (野田阪神-南巽)", "lines": ["sennichimae"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#FF85BA", "#E44D93"]},
+    "sakaisuji": {"name": "堺筋線 (天神橋筋六丁目-天下茶屋)", "lines": ["sakaisuji"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#CC9068", "#814721"]},
+    "nagahori": {"name": "長堀鶴見緑地線 (大正-門真南)", "lines": ["nagahori"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#C3E36B", "#7FA32B"]},
+    "imazatosuji": {"name": "今里筋線 (井高野-今里)", "lines": ["imazatosuji"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#FFA35C", "#EE7B1A"]},
+    "nanko": {"name": "南港ポートタウン線 (コスモスクエア-住之江公園)", "lines": ["nanko"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#5CCBF5", "#00A0DE"]}
+  },
+
+  "train_color": {
+    "普通": ["#B0B0B0", "#969696"]
+  },
+  "through_color": {
+    "準急": ["#86D98A", "#2E7D32"]
+  }
+}

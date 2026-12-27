@@ -236,22 +236,25 @@ def station_page(path, dw=0, dt=None):
     return out
 
 
-def collect_lines(pages, lines, names):
+def collect_lines(pages, lines, names, dates=None):
     """每條線每站一頁 × 平日/休日，以 tx 串出整班車的發車時刻（不必逐班抓列車頁）。
 
     lines = {lineId: 線名}，只掃 names 內的站。
+    dates = {day: date} 時改抓指定日期的班表：平日／休日頁只是某一個代表日，碰到臨時班表的日子就不能用。
     → {day: {"線名|tx": {line, dest, url, deps: [(分, 站, 種別)]}}}；3:00 以前算前一天深夜。
     共用軌道的站頁會混入別家公司的車（成田スカイアクセス線的北総車），tx 開頭不是該線 lineId（去掉最後一碼）的不收。
     """
-    trains = {day: {} for day in DAYS}
+    trains = {day: {} for day in dates or DAYS}
     for lid, line in lines.items():
         first = {}
         for name, p in pages.fetch(f"line|{lid}", lambda: named_direction_links(lid, names)) or []:
             first.setdefault(name, p)
         n = Counter()
-        for day, dw in DAYS.items():
+        for day in trains:
+            dt, dw = dates and dates[day], DAYS[day]
             for name, p in first.items():
-                for tx, dep, typ, dest, url in pages.fetch(f"{p}|{dw}", lambda: station_page(p, dw)) or []:
+                key = f"{p}|{dt:%Y%m%d}" if dt else f"{p}|{dw}"
+                for tx, dep, typ, dest, url in pages.fetch(key, lambda: station_page(p, dw, dt)) or []:
                     if not tx.startswith(lid[:-1]):
                         n["別家"] += 1
                         continue
