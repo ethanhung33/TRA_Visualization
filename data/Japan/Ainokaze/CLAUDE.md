@@ -17,5 +17,5 @@ py tools/validate_system.py data/Japan/Ainokaze --timetable-sample 0
 
 ## 直通他社 (is_other)
 
-`convert_timetable.py` 直接讀相鄰系統（ハピライン／IR／あいの風／JR西日本 的北陸支線段）的
-topology.json 取站名決定歸屬，不必手寫站名清單；尚未收錄的えちごトキめき鉄道 以 `TOKIMEKI` 站名補上。
+`convert_timetable.py` 直接讀相鄰系統（ハピライン／IR／あいの風／えちごトキめき／JR西日本 的北陸支線段）的
+topology.json 取站名決定歸屬，不必手寫站名清單。

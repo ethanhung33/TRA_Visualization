@@ -73,6 +73,23 @@ def configure(other_operators=None, other_paths=None, generic_types=None,
     CFG["skip_tx"] = tuple(skip_tx)
 
 
+def neighbor_stations(json_dir, neighbors):
+    """相鄰系統的 topology.json → configure() 用的 {operator 名: 站名}，不必手寫站名清單。
+
+    neighbors = [(operator 名, "data/Japan/<系統>/"[, {路段 id}])]：先列的優先，自家的站不算；
+    路網大、同名站多的公司（JR）用第三項限定路段。
+    """
+    taken = {st["name"] for seg in json.load(open(Path(json_dir) / "topology.json", encoding="utf-8"))["segments"]
+             for st in seg["stations"]}
+    out = {}
+    for name, path, *only in neighbors:
+        segs = json.load(open(Path(__file__).resolve().parents[1] / path / "json/topology.json", encoding="utf-8"))["segments"]
+        out[name] = {clean_station_name(st["name"]) for seg in segs if not only or seg["id"] in only[0]
+                     for st in seg["stations"]} - taken
+        taken |= out[name]
+    return out
+
+
 # ============================================================ 爬蟲
 SESSION = requests.Session()
 SESSION.headers.update(HEADERS)
@@ -921,7 +938,8 @@ def convert(raw, topo, name2id, seg_name2id, name2segs, seg_order, ip, report):
         seen.add(key)
 
         runs = assign_segments(stops, name2segs, seg_order)
-        if not runs:
+        # 沒有共同路段、但相鄰兩站都在自家拓樸內（長野→上田 直達，中途換路段）→ 留著，由內插找路
+        if not runs and not any(x["sta"] in name2id and y["sta"] in name2id for x, y in zip(stops, stops[1:])):
             report["no_segment"] += 1
             continue
         segments = []

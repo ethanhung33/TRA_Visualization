@@ -1,0 +1,8 @@
+{
+    "step": 1,
+    "lines": [
+        {"route": [["shinano_line", "軽井沢", "篠ノ井"]], "path": [[32, 18], [2, 18], [0, 16]]},
+        {"route": [["shinetsu_line", "篠ノ井", "長野"]], "path": [[0, 16], [0, 10]]},
+        {"route": [["kita_shinano_line", "長野", "妙高高原"]], "path": [[0, 10], [0, 0]]}
+    ]
+}

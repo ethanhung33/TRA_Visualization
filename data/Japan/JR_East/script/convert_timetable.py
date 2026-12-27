@@ -116,8 +116,10 @@ OTHER_OPERATORS["JR東日本 BRT"] = {        # 気仙沼線・大船渡線 改�
 STATION_TO_OPERATOR = {st: op for op, sts in OTHER_OPERATORS.items() for st in sts}
 # 已收錄的公司：面板可點過去；站名沒列在上面的，查該系統的拓樸
 OTHER_PATHS = {"東京メトロ": "data/Japan/Tokyo_Metro/", "JR東海": "data/Japan/JR_Central/", "JR西日本": "data/Japan/JR_West/",
-               "小田急電鉄": "data/Japan/Odakyu/", "東武鉄道": "data/Japan/Tobu/"}
-for _op in ("JR東海", "JR西日本", "小田急電鉄", "東武鉄道"):
+               "小田急電鉄": "data/Japan/Odakyu/", "東武鉄道": "data/Japan/Tobu/",
+               "えちごトキめき鉄道": "data/Japan/Echigo_Tokimeki/", "しなの鉄道": "data/Japan/Shinano_Railway/",
+               "青い森鉄道": "data/Japan/Aoimori/"}
+for _op in ("えちごトキめき鉄道", "しなの鉄道", "青い森鉄道", "JR東海", "JR西日本", "小田急電鉄", "東武鉄道"):
     _topo = json.loads((ROOT / OTHER_PATHS[_op] / "json/topology.json").read_text(encoding="utf-8"))
     for _g in _topo["segments"]:
         for _s in _g["stations"]:
