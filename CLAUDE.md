@@ -36,7 +36,7 @@ py data/Italy/Rail/script/convert_timetable.py
 py data/Japan/<路線>/script/timetable.py
 ```
 
-**壓縮時刻表**（重轉任何班表後都要執行，否則線上仍是舊班表；`update.ps1` 會自動執行）
+**壓縮時刻表**（重轉任何班表後都要執行，再 commit `.bin`，否則線上仍是舊班表。放在 `neighbour.py`、`through_types.py` 等會改 JSON 的工具之後；`update.ps1` 會自動壓縮，但不會 commit）
 ```
 py tools/pack_timetable.py                  # 只重做 JSON 比 .bin 新的
 py tools/pack_timetable.py --unpack         # 從 .bin 還原本機缺少的 JSON（剛 clone 下來時先執行）
@@ -47,6 +47,7 @@ py tools/pack_timetable.py --unpack         # 從 .bin 還原本機缺少的 JSO
 py tools/raw_data.py save                   # 重爬後執行，再 git push origin raw-data
 py tools/raw_data.py restore                # 還原本機缺少的檔案（剛 clone 下來、要重轉班表時）
 ```
+`save` 只新增與更新：本機刪掉的檔案仍留在分支上，`restore` 會再還原回來；真的不要的檔案得另外從 `raw-data` 分支移除。
 
 **更新可用日期清單**
 ```
