@@ -1,0 +1,45 @@
+{
+  "system_id": "Aoimori",
+  "system_name": "青森鐵道",
+  "data_fetch_strategy": "WEEKEND_FILE",
+  "calendar_type": "WEEKDAY_BITMAP",
+  "time_stretch_ratio": 1.0,
+  "show_train_id": true,
+  "timezone_offset": 9,
+  "holiday_calendar": "data/Japan/holidays.json",
+  "view_presets": {
+    "main": {
+      "name": "青森鐵道線 (目時-八戸-青森)",
+      "lines": [
+        "aoimori_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#64C8F0",
+        "#0077B6"
+      ]
+    }
+  },
+  "train_color": {
+    "普通": {
+      "普通": [
+        "#B0B0B0",
+        "#969696"
+      ]
+    },
+    "快速": {
+      "快速": [
+        "#5BD1C4",
+        "#00796B"
+      ],
+      "快速しもきた": [
+        "#FFCA5F",
+        "#EF6C00"
+      ],
+      "快速ふるさと大湊": [
+        "#FF9472",
+        "#D84315"
+      ]
+    }
+  }
+}

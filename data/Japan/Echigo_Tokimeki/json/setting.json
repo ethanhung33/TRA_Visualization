@@ -1,0 +1,54 @@
+{
+  "system_id": "Echigo_Tokimeki",
+  "system_name": "越後心動鐵道",
+  "data_fetch_strategy": "WEEKEND_FILE",
+  "calendar_type": "WEEKDAY_BITMAP",
+  "time_stretch_ratio": 0.6,
+  "show_train_id": true,
+  "timezone_offset": 9,
+  "holiday_calendar": "data/Japan/holidays.json",
+  "view_presets": {
+    "hisui": {
+      "name": "日本海翡翠線 (市振-直江津)",
+      "lines": [
+        "hisui_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4DD0B1",
+        "#00806A"
+      ]
+    },
+    "haneuma": {
+      "name": "妙高躍馬線 (妙高高原-直江津)",
+      "lines": [
+        "haneuma_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#F48FB1",
+        "#AD1457"
+      ]
+    }
+  },
+  "train_color": {
+    "普通": {
+      "普通": [
+        "#B0B0B0",
+        "#969696"
+      ]
+    },
+    "快速": {
+      "ホリデーライナー": [
+        "#B98EFF",
+        "#6A1B9A"
+      ]
+    },
+    "特急": {
+      "特急しらゆき": [
+        "#7FB2FF",
+        "#1E4FBF"
+      ]
+    }
+  }
+}

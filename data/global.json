@@ -62,6 +62,11 @@
                             "is_active": true
                         },
                         {
+                            "id": "Aoimori",
+                            "chinese_name": "青森鐵道",
+                            "is_active": true
+                        },
+                        {
                             "id": "Toei",
                             "chinese_name": "都營交通",
                             "is_active": true
@@ -125,6 +130,16 @@
                         {
                             "id": "Meitetsu",
                             "chinese_name": "名古屋鐵道",
+                            "is_active": true
+                        },
+                        {
+                            "id": "Shinano_Railway",
+                            "chinese_name": "信濃鐵道",
+                            "is_active": true
+                        },
+                        {
+                            "id": "Echigo_Tokimeki",
+                            "chinese_name": "越後心動鐵道（日本海翡翠線・妙高躍馬線）",
                             "is_active": true
                         }
                     ]

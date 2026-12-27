@@ -111,7 +111,7 @@ worker 只載入那些、用 `prefix_ids` 組合成一份班表再查；符合�
 **`tools/through_types.py`**：直通車各區間的種別（都營、Metro、東急、京急、京成、京王、小田急、東武、西武；任一家重轉後都要最後再跑一次，可重複執行）。
 都營、Metro 標的是下一家公司的種別，自家區間每站都停的改成 `type: "各駅停車"`、原標示留在 `label`；沿途種別不只一種時把 `[種別, 公司簡稱]` 依序寫進 `_types`（面板標題「各駅停車 908K – 急行（東急）」），畫線與篩選仍看 `type`。
 簡稱取自 setting.json 的 `short_name`；自家班表沒有的種別，標題顏色寫在 `through_color`（不會出現在車種篩選）。
-**共用工具**：`tools/ekitan.py`（駅探爬蟲＋轉換，日本線）、`tools/wiki_topology.py`（單線系統的維基拓樸）、`tools/opday.py`（「運転日」文字 → 實際行駛日）。
+**共用工具**：`tools/ekitan.py`（駅探爬蟲＋轉換，日本線；直通他社的站名用 `neighbor_stations()` 讀對方拓樸）、`tools/wiki_topology.py`（單線系統的維基拓樸）、`tools/opday.py`（「運転日」文字 → 實際行駛日）。
 
 ### 前端層（`core.js`＋`main.js`＋`transfer_worker.js`）
 
