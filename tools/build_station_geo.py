@@ -228,7 +228,11 @@ FIXED = {
     "Japan/Hanshin": {"HS20": (135.30403, 34.72806)},            # 芦屋（誤：JR）
     "Japan/Sanyo": {"SY40": (134.67487, 34.79978), "SY41": (134.67686, 34.81089)},   # 飾磨、亀山（誤：播但線）
     "Japan/JR_East": {"JRE_TOH_091": (140.88556, 38.22639)},     # 長町（誤：地下鐵）
-    "Japan/JR_West": {"JRW_Kansai_B04": (136.032, 35.3986)},     # 近江今津（誤：江若鉄道）
+    "Japan/JR_West": {"JRW_Kansai_B04": (136.032, 35.3986),      # 近江今津（誤：江若鉄道）
+                      "JRW_Sanin_54": (133.67345, 35.50315)},    # 八橋（Wikidata 填錯，取自 OpenStreetMap）
+    "Japan/JR_Central": {"JRC_IID_016": (137.55183, 34.92055)},   # 鳥居（Wikidata 偏南 1.8 km，取自 OpenStreetMap）
+    # 北友田、南友田（Wikidata 填錯，取自 OpenStreetMap）
+    "Japan/JR_Kyushu": {"JRK_HK41": (130.9039, 33.32541), "JRK_HK42": (130.91284, 33.3247)},
 }
 
 
