@@ -1,0 +1,2920 @@
+{
+  "system_id": "Rail",
+  "system_name": "義大利鐵路",
+  "short_name": "義鐵",
+  "search_example": "Milano Centrale~Roma Termini",
+  "data_fetch_strategy": "SINGLE_FILE",
+  "calendar_type": "WEEKDAY_BITMAP",
+  "service_calendar": "service_calendar.json",
+  "map_transfers": [
+    [
+      "01645",
+      "S01647"
+    ],
+    [
+      "09218",
+      "09109"
+    ],
+    [
+      "S01714",
+      "S01792"
+    ],
+    [
+      "00248",
+      "S00023",
+      "walk"
+    ],
+    [
+      "S01205",
+      "S01738",
+      "walk"
+    ],
+    [
+      "05254",
+      "ER_Reggio_Mediopadana",
+      "walk"
+    ],
+    [
+      "ER_Sassuolo_Radici",
+      "ER_Sassuolo_Terminal",
+      "walk"
+    ]
+  ],
+  "timezone": "Europe/Rome",
+  "timezone_offset": 1,
+  "view_presets": {
+    "v001": {
+      "name": "AV Torino–Milano–Bologna–Firenze–Roma–Napoli",
+      "lines": [
+        {
+          "id": "torino_milano",
+          "start": "Torino Porta Nuova",
+          "end": "Torino Stura"
+        },
+        "av_to_mi",
+        {
+          "id": "torino_milano",
+          "start": "Rho Fiera Milano",
+          "end": "Milano Certosa"
+        },
+        "centrale_rho",
+        "milano_lambrate",
+        {
+          "id": "passante",
+          "start": "Milano Forlanini",
+          "end": "Milano Rogoredo"
+        },
+        {
+          "id": "milano_bologna",
+          "start": "Milano Rogoredo",
+          "end": "Borgolombardo"
+        },
+        "av_mi_bo",
+        {
+          "id": "bologna_firenze",
+          "start": "Bologna Centrale",
+          "end": "Bologna Mazzini"
+        },
+        "av_bo_fi",
+        {
+          "id": "bologna_firenze",
+          "start": "Firenze Castello",
+          "end": "Firenze S. Maria Novella"
+        },
+        {
+          "id": "firenze_roma",
+          "start": "Firenze S. Maria Novella",
+          "end": "Firenze Rovezzano"
+        },
+        "dd_nord",
+        {
+          "id": "firenze_roma",
+          "start": "Orvieto",
+          "end": "Orte"
+        },
+        "dd_sud",
+        {
+          "id": "firenze_roma",
+          "start": "Sette Bagni",
+          "end": "Roma Termini"
+        },
+        {
+          "id": "roma_sulmona",
+          "start": "Roma Termini",
+          "end": "Salone"
+        },
+        "av_rm_na",
+        {
+          "id": "caserta_napoli",
+          "start": "Napoli Afragola",
+          "end": "Napoli Gianturco"
+        },
+        {
+          "id": "aversa",
+          "start": "Napoli Gianturco",
+          "end": "Napoli Centrale"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#2196F3",
+        "#1565C0"
+      ]
+    },
+    "v002": {
+      "name": "AV Roma–Napoli–Salerno–Reggio di Calabria–Sicilia",
+      "lines": [
+        {
+          "id": "roma_sulmona",
+          "start": "Roma Termini",
+          "end": "Salone"
+        },
+        "av_rm_na",
+        {
+          "id": "caserta_napoli",
+          "start": "Napoli Afragola",
+          "end": "Casalnuovo"
+        },
+        "lmv_afragola",
+        {
+          "id": "salerno_reggio",
+          "start": "Salerno",
+          "end": "Villa S. Giovanni"
+        },
+        "stretto"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF5722",
+        "#BF360C"
+      ]
+    },
+    "v003": {
+      "name": "Roma–Caserta–Benevento–Foggia–Bari–Lecce",
+      "lines": [
+        {
+          "id": "roma_sulmona",
+          "start": "Roma Termini",
+          "end": "Salone"
+        },
+        "av_rm_ce",
+        {
+          "id": "roma_cassino",
+          "start": "Capua",
+          "end": "Caserta"
+        },
+        {
+          "id": "caserta_napoli",
+          "start": "Caserta",
+          "end": "Maddaloni Inferiore"
+        },
+        "caserta_foggia",
+        "foggia_bari"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#9C27B0",
+        "#7B1FA2"
+      ]
+    },
+    "v004": {
+      "name": "Napoli–Salerno（Linea a Monte del Vesuvio）",
+      "lines": [
+        {
+          "id": "aversa",
+          "start": "Napoli Centrale",
+          "end": "Napoli Gianturco"
+        },
+        {
+          "id": "caserta_napoli",
+          "start": "Napoli Gianturco",
+          "end": "Traccia"
+        },
+        "lmv"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#E91E63",
+        "#C2185B"
+      ]
+    },
+    "v005": {
+      "name": "Milano–Verona–Venezia–Trieste",
+      "lines": [
+        {
+          "id": "milano_lambrate",
+          "start": "Milano Centrale",
+          "end": "Milano Lambrate"
+        },
+        {
+          "id": "milano_venezia",
+          "start": "Milano Lambrate",
+          "end": "Venezia Mestre"
+        },
+        "venezia_trieste"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#009688",
+        "#00796B"
+      ]
+    },
+    "v006": {
+      "name": "Venezia–Padova–Bologna–Firenze",
+      "lines": [
+        {
+          "id": "milano_venezia",
+          "start": "Venezia S. Lucia",
+          "end": "Padova"
+        },
+        "bologna_padova",
+        "bologna_firenze"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF9800",
+        "#F57C00"
+      ]
+    },
+    "v007": {
+      "name": "Brennero–Verona–Bologna–Firenze",
+      "lines": [
+        "brennero",
+        "bologna_verona",
+        {
+          "id": "bologna_firenze",
+          "start": "Bologna Centrale",
+          "end": "Bologna Mazzini"
+        },
+        "av_bo_fi",
+        {
+          "id": "bologna_firenze",
+          "start": "Firenze Castello",
+          "end": "Firenze S. Maria Novella"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#3F51B5",
+        "#303F9F"
+      ]
+    },
+    "v008": {
+      "name": "Milano–Piacenza–Bologna–Rimini–Ancona–Pescara",
+      "lines": [
+        "milano_lambrate",
+        {
+          "id": "passante",
+          "start": "Milano Forlanini",
+          "end": "Milano Rogoredo"
+        },
+        "milano_bologna",
+        {
+          "id": "bologna_firenze",
+          "start": "Bologna Centrale",
+          "end": "Bologna S. Vitale"
+        },
+        "adriatica_nord",
+        "adriatica_centro"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4CAF50",
+        "#2E7D32"
+      ]
+    },
+    "v009": {
+      "name": "Ancona–Pescara–Foggia–Bari",
+      "lines": [
+        "adriatica_centro",
+        "adriatica_sud",
+        {
+          "id": "foggia_bari",
+          "start": "Foggia",
+          "end": "Bari Centrale"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#2196F3",
+        "#1565C0"
+      ]
+    },
+    "v010": {
+      "name": "Firenze–Arezzo–Chiusi–Roma",
+      "lines": [
+        "firenze_roma"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF5722",
+        "#BF360C"
+      ]
+    },
+    "v011": {
+      "name": "Firenze–Arezzo（Direttissima）",
+      "lines": [
+        {
+          "id": "firenze_roma",
+          "start": "Firenze S. Maria Novella",
+          "end": "Firenze Rovezzano"
+        },
+        "dd_arezzo"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#9C27B0",
+        "#7B1FA2"
+      ]
+    },
+    "v012": {
+      "name": "Firenze–Figline–Arezzo（Direttissima）",
+      "lines": [
+        {
+          "id": "firenze_roma",
+          "start": "Firenze S. Maria Novella",
+          "end": "Firenze Rovezzano"
+        },
+        "dd_figline",
+        {
+          "id": "firenze_roma",
+          "start": "Figline Valdarno",
+          "end": "Terontola Cortona"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#E91E63",
+        "#C2185B"
+      ]
+    },
+    "v013": {
+      "name": "Torino–Genova–Pisa–Roma（Tirrenica）",
+      "lines": [
+        "torino_genova",
+        "genova_pisa",
+        "tirrenica"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#009688",
+        "#00796B"
+      ]
+    },
+    "v014": {
+      "name": "Milano–Genova–La Spezia",
+      "lines": [
+        "milano_lambrate",
+        {
+          "id": "passante",
+          "start": "Milano Forlanini",
+          "end": "Milano Rogoredo"
+        },
+        "milano_genova",
+        {
+          "id": "torino_genova",
+          "start": "Arquata Scrivia",
+          "end": "Genova Piazza Principe"
+        },
+        {
+          "id": "genova_pisa",
+          "start": "Genova Piazza Principe",
+          "end": "La Spezia Centrale"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF9800",
+        "#F57C00"
+      ]
+    },
+    "v015": {
+      "name": "Milano–Genova–Ventimiglia",
+      "lines": [
+        "milano_lambrate",
+        {
+          "id": "passante",
+          "start": "Milano Forlanini",
+          "end": "Milano Rogoredo"
+        },
+        "milano_genova",
+        {
+          "id": "torino_genova",
+          "start": "Arquata Scrivia",
+          "end": "Genova Sampierdarena"
+        },
+        "genova_ventimiglia"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#3F51B5",
+        "#303F9F"
+      ]
+    },
+    "v016": {
+      "name": "Roma–Formia–Napoli–Salerno–Reggio di Calabria",
+      "lines": [
+        "roma_formia",
+        "napoli_salerno",
+        "salerno_reggio"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4CAF50",
+        "#2E7D32"
+      ]
+    },
+    "v017": {
+      "name": "Roma–Cassino–Caserta–Napoli",
+      "lines": [
+        "roma_cassino",
+        "caserta_napoli",
+        {
+          "id": "aversa",
+          "start": "Napoli Gianturco",
+          "end": "Napoli Centrale"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#2196F3",
+        "#1565C0"
+      ]
+    },
+    "v018": {
+      "name": "Roma–Aversa–Napoli Centrale",
+      "lines": [
+        {
+          "id": "roma_formia",
+          "start": "Roma Termini",
+          "end": "Villa Literno"
+        },
+        "aversa"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF5722",
+        "#BF360C"
+      ]
+    },
+    "v019": {
+      "name": "Torino–Novara–Milano",
+      "lines": [
+        "torino_milano"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#9C27B0",
+        "#7B1FA2"
+      ]
+    },
+    "v020": {
+      "name": "Torino–Modane",
+      "lines": [
+        "frejus"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#E91E63",
+        "#C2185B"
+      ]
+    },
+    "v021": {
+      "name": "Torino–Susa",
+      "lines": [
+        {
+          "id": "frejus",
+          "start": "Torino Porta Nuova",
+          "end": "Bussoleno"
+        },
+        "susa"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#009688",
+        "#00796B"
+      ]
+    },
+    "v022": {
+      "name": "Torino–Cuneo–Ventimiglia",
+      "lines": [
+        {
+          "id": "torino_genova",
+          "start": "Torino Porta Nuova",
+          "end": "Trofarello"
+        },
+        "cuneo"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF9800",
+        "#F57C00"
+      ]
+    },
+    "v023": {
+      "name": "Torino–Fossano–Savona",
+      "lines": [
+        {
+          "id": "torino_genova",
+          "start": "Torino Porta Nuova",
+          "end": "Trofarello"
+        },
+        {
+          "id": "cuneo",
+          "start": "Trofarello",
+          "end": "Fossano"
+        },
+        "fossano_savona"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#3F51B5",
+        "#303F9F"
+      ]
+    },
+    "v024": {
+      "name": "Pinerolo–Torino–Chivasso",
+      "lines": [
+        "pinerolo",
+        "torino_link",
+        {
+          "id": "torino_milano",
+          "start": "Torino Porta Susa",
+          "end": "Chivasso"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4CAF50",
+        "#2E7D32"
+      ]
+    },
+    "v025": {
+      "name": "Chieri–Torino–Rivarolo（SFM1）",
+      "lines": [
+        "chieri",
+        {
+          "id": "torino_genova",
+          "start": "Trofarello",
+          "end": "Torino Lingotto"
+        },
+        "torino_link",
+        {
+          "id": "torino_milano",
+          "start": "Torino Porta Susa",
+          "end": "Settimo"
+        },
+        "canavese"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#2196F3",
+        "#1565C0"
+      ]
+    },
+    "v026": {
+      "name": "Bra–Torino–Ceres（SFM4・SFM6・SFM7）",
+      "lines": [
+        {
+          "id": "alba",
+          "start": "Bra",
+          "end": "Carmagnola"
+        },
+        {
+          "id": "cuneo",
+          "start": "Carmagnola",
+          "end": "Trofarello"
+        },
+        {
+          "id": "torino_genova",
+          "start": "Trofarello",
+          "end": "Torino Lingotto"
+        },
+        "torino_link",
+        {
+          "id": "torino_milano",
+          "start": "Torino Porta Susa",
+          "end": "Torino Rebaudengo Fossata"
+        },
+        "ceres"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF5722",
+        "#BF360C"
+      ]
+    },
+    "v027": {
+      "name": "Torino–Ivrea–Pont-Saint-Martin",
+      "lines": [
+        {
+          "id": "torino_milano",
+          "start": "Torino Porta Nuova",
+          "end": "Chivasso"
+        },
+        "ivrea"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#9C27B0",
+        "#7B1FA2"
+      ]
+    },
+    "v028": {
+      "name": "Carmagnola–Alba–Asti–Genova",
+      "lines": [
+        "alba",
+        "asti_genova"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#E91E63",
+        "#C2185B"
+      ]
+    },
+    "v029": {
+      "name": "Alessandria–Acqui Terme–Savona",
+      "lines": [
+        "alessandria_cairo",
+        "santuario"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#009688",
+        "#00796B"
+      ]
+    },
+    "v030": {
+      "name": "Novara–Biella–Santhià",
+      "lines": [
+        "biella"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF9800",
+        "#F57C00"
+      ]
+    },
+    "v031": {
+      "name": "Chivasso–Casale–Alessandria",
+      "lines": [
+        {
+          "id": "torino_milano",
+          "start": "Chivasso",
+          "end": "Castelrosso"
+        },
+        "casale",
+        {
+          "id": "novara_alessandria",
+          "start": "Valenza",
+          "end": "Alessandria"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#3F51B5",
+        "#303F9F"
+      ]
+    },
+    "v032": {
+      "name": "Casale–Mortara–Milano",
+      "lines": [
+        "casale_mortara",
+        "mortara"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4CAF50",
+        "#2E7D32"
+      ]
+    },
+    "v033": {
+      "name": "Novara–Mortara–Alessandria",
+      "lines": [
+        "novara_alessandria"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#2196F3",
+        "#1565C0"
+      ]
+    },
+    "v034": {
+      "name": "Novara–Arona",
+      "lines": [
+        "arona_novara"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF5722",
+        "#BF360C"
+      ]
+    },
+    "v035": {
+      "name": "Novara–Domodossola",
+      "lines": [
+        {
+          "id": "arona_novara",
+          "start": "Novara",
+          "end": "Vignale"
+        },
+        "domodossola_novara",
+        {
+          "id": "sempione",
+          "start": "Cuzzago",
+          "end": "Vogogna Ossola"
+        },
+        "domodossola_ovest"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#9C27B0",
+        "#7B1FA2"
+      ]
+    },
+    "v036": {
+      "name": "Vercelli–Mortara–Pavia–Codogno",
+      "lines": [
+        "vercelli_pavia",
+        "pavia_codogno"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#E91E63",
+        "#C2185B"
+      ]
+    },
+    "v037": {
+      "name": "Pavia–Torreberetti–Alessandria",
+      "lines": [
+        {
+          "id": "vercelli_pavia",
+          "start": "Pavia",
+          "end": "Cava Carbonara"
+        },
+        "pavia_torreberetti",
+        {
+          "id": "novara_alessandria",
+          "start": "Torreberetti",
+          "end": "Alessandria"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#009688",
+        "#00796B"
+      ]
+    },
+    "v038": {
+      "name": "Sairano–Pavia",
+      "lines": [
+        "sairano",
+        {
+          "id": "pavia_torreberetti",
+          "start": "Sairano Zinasco",
+          "end": "Cava Carbonara"
+        },
+        {
+          "id": "vercelli_pavia",
+          "start": "Cava Carbonara",
+          "end": "Pavia"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF9800",
+        "#F57C00"
+      ]
+    },
+    "v039": {
+      "name": "Asti–Alessandria–Tortona–Piacenza",
+      "lines": [
+        {
+          "id": "torino_genova",
+          "start": "Asti",
+          "end": "Alessandria"
+        },
+        "alessandria_tortona",
+        {
+          "id": "milano_genova",
+          "start": "Tortona",
+          "end": "Voghera"
+        },
+        "voghera_piacenza"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#3F51B5",
+        "#303F9F"
+      ]
+    },
+    "v040": {
+      "name": "Novi Ligure–Tortona",
+      "lines": [
+        "novi_tortona"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4CAF50",
+        "#2E7D32"
+      ]
+    },
+    "v041": {
+      "name": "Milano–Domodossola–Brig",
+      "lines": [
+        "centrale_rho",
+        {
+          "id": "torino_milano",
+          "start": "Milano Certosa",
+          "end": "Rho"
+        },
+        "sempione"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#2196F3",
+        "#1565C0"
+      ]
+    },
+    "v042": {
+      "name": "Milano–Varese–Porto Ceresio",
+      "lines": [
+        {
+          "id": "torino_milano",
+          "start": "Milano Porta Garibaldi",
+          "end": "Rho"
+        },
+        {
+          "id": "sempione",
+          "start": "Rho",
+          "end": "Gallarate"
+        },
+        "porto_ceresio"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF5722",
+        "#BF360C"
+      ]
+    },
+    "v043": {
+      "name": "Milano–Como–Lugano–Airolo",
+      "lines": [
+        "gottardo"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#9C27B0",
+        "#7B1FA2"
+      ]
+    },
+    "v044": {
+      "name": "Milano–Lugano–Bellinzona–Locarno（Ceneri）",
+      "lines": [
+        {
+          "id": "gottardo",
+          "start": "Milano Centrale",
+          "end": "Lugano"
+        },
+        {
+          "id": "ceneri",
+          "start": "Lugano",
+          "end": "S. Antonino"
+        },
+        "locarno"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#E91E63",
+        "#C2185B"
+      ]
+    },
+    "v045": {
+      "name": "Como–Varese–Malpensa（S40・S50）",
+      "lines": [
+        {
+          "id": "gottardo",
+          "start": "Como S. Giovanni",
+          "end": "Mendrisio"
+        },
+        "stabio",
+        {
+          "id": "porto_ceresio",
+          "start": "Arcisate",
+          "end": "Gallarate"
+        },
+        {
+          "id": "sempione",
+          "start": "Gallarate",
+          "end": "Busto Arsizio"
+        },
+        "busto",
+        {
+          "id": "malpensa",
+          "start": "Busto Arsizio Nord",
+          "end": "Malpensa Aeroporto T2"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#009688",
+        "#00796B"
+      ]
+    },
+    "v046": {
+      "name": "Bellinzona–Lugano–Varese（S50）",
+      "lines": [
+        {
+          "id": "gottardo",
+          "start": "Biasca",
+          "end": "Bellinzona"
+        },
+        "ceneri",
+        {
+          "id": "gottardo",
+          "start": "Lugano",
+          "end": "Mendrisio"
+        },
+        "stabio",
+        {
+          "id": "porto_ceresio",
+          "start": "Arcisate",
+          "end": "Varese"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF9800",
+        "#F57C00"
+      ]
+    },
+    "v047": {
+      "name": "Gallarate–Luino–Bellinzona",
+      "lines": [
+        "luino",
+        {
+          "id": "locarno",
+          "start": "Cadenazzo",
+          "end": "S. Antonino"
+        },
+        {
+          "id": "ceneri",
+          "start": "S. Antonino",
+          "end": "Bellinzona"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#3F51B5",
+        "#303F9F"
+      ]
+    },
+    "v048": {
+      "name": "Malpensa Express（Milano Cadorna–Malpensa）",
+      "lines": [
+        {
+          "id": "fn_laveno",
+          "start": "Milano Cadorna",
+          "end": "Saronno"
+        },
+        "malpensa"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4CAF50",
+        "#2E7D32"
+      ]
+    },
+    "v049": {
+      "name": "Malpensa Express（Milano Centrale–Malpensa）",
+      "lines": [
+        "centrale_garibaldi",
+        "garibaldi_bovisa",
+        {
+          "id": "fn_laveno",
+          "start": "Milano Bovisa Politecnico",
+          "end": "Saronno"
+        },
+        {
+          "id": "malpensa",
+          "start": "Saronno",
+          "end": "Malpensa Aeroporto T2"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#2196F3",
+        "#1565C0"
+      ]
+    },
+    "v050": {
+      "name": "Milano Cadorna–Varese–Laveno",
+      "lines": [
+        "fn_laveno"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF5722",
+        "#BF360C"
+      ]
+    },
+    "v051": {
+      "name": "Milano Cadorna–Como Lago",
+      "lines": [
+        {
+          "id": "fn_laveno",
+          "start": "Milano Cadorna",
+          "end": "Saronno"
+        },
+        "fn_como"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#9C27B0",
+        "#7B1FA2"
+      ]
+    },
+    "v052": {
+      "name": "Milano Cadorna–Novara Nord",
+      "lines": [
+        {
+          "id": "fn_laveno",
+          "start": "Milano Cadorna",
+          "end": "Saronno"
+        },
+        {
+          "id": "malpensa",
+          "start": "Saronno",
+          "end": "Busto Arsizio Nord"
+        },
+        "novara_nord"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#E91E63",
+        "#C2185B"
+      ]
+    },
+    "v053": {
+      "name": "Milano Cadorna–Asso",
+      "lines": [
+        {
+          "id": "fn_laveno",
+          "start": "Milano Cadorna",
+          "end": "Milano Bovisa Politecnico"
+        },
+        "fn_asso"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#009688",
+        "#00796B"
+      ]
+    },
+    "v054": {
+      "name": "Milano–Seveso–Camnago（S2・S4）",
+      "lines": [
+        {
+          "id": "passante",
+          "start": "Milano Rogoredo",
+          "end": "Milano Lancetti"
+        },
+        "passante_bovisa",
+        {
+          "id": "fn_asso",
+          "start": "Milano Bovisa Politecnico",
+          "end": "Seveso"
+        },
+        "fn_camnago"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF9800",
+        "#F57C00"
+      ]
+    },
+    "v055": {
+      "name": "S1・S13 Saronno–Passante–Lodi",
+      "lines": [
+        {
+          "id": "fn_laveno",
+          "start": "Saronno",
+          "end": "Milano Bovisa Politecnico"
+        },
+        "passante_bovisa",
+        {
+          "id": "passante",
+          "start": "Milano Lancetti",
+          "end": "Milano Rogoredo"
+        },
+        {
+          "id": "milano_bologna",
+          "start": "Milano Rogoredo",
+          "end": "Lodi"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#3F51B5",
+        "#303F9F"
+      ]
+    },
+    "v056": {
+      "name": "S5 Varese–Passante–Treviglio",
+      "lines": [
+        {
+          "id": "porto_ceresio",
+          "start": "Varese",
+          "end": "Gallarate"
+        },
+        {
+          "id": "sempione",
+          "start": "Gallarate",
+          "end": "Rho"
+        },
+        {
+          "id": "torino_milano",
+          "start": "Rho",
+          "end": "Milano Villapizzone"
+        },
+        {
+          "id": "passante",
+          "start": "Milano Villapizzone",
+          "end": "Milano Forlanini"
+        },
+        "passante_est",
+        {
+          "id": "milano_venezia",
+          "start": "Segrate",
+          "end": "Treviglio"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4CAF50",
+        "#2E7D32"
+      ]
+    },
+    "v057": {
+      "name": "S6 Novara–Passante–Pioltello",
+      "lines": [
+        {
+          "id": "torino_milano",
+          "start": "Novara",
+          "end": "Milano Villapizzone"
+        },
+        {
+          "id": "passante",
+          "start": "Milano Villapizzone",
+          "end": "Milano Forlanini"
+        },
+        "passante_est",
+        {
+          "id": "milano_venezia",
+          "start": "Segrate",
+          "end": "Pioltello Limito"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#2196F3",
+        "#1565C0"
+      ]
+    },
+    "v058": {
+      "name": "S9 Saronno–Seregno–Milano–Albairate",
+      "lines": [
+        "saronno_seregno",
+        {
+          "id": "gottardo",
+          "start": "Seregno",
+          "end": "Milano Greco Pirelli"
+        },
+        "greco_lambrate",
+        {
+          "id": "milano_lambrate",
+          "start": "Milano Lambrate",
+          "end": "Milano Forlanini"
+        },
+        "forlanini_romana",
+        {
+          "id": "mortara",
+          "start": "Milano Scalo Romana",
+          "end": "Albairate"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF5722",
+        "#BF360C"
+      ]
+    },
+    "v059": {
+      "name": "S8・S11 Milano Porta Garibaldi–Monza–Lecco",
+      "lines": [
+        "greco_garibaldi",
+        {
+          "id": "gottardo",
+          "start": "Milano Greco Pirelli",
+          "end": "Monza"
+        },
+        "lecco"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#9C27B0",
+        "#7B1FA2"
+      ]
+    },
+    "v060": {
+      "name": "S11 Como–Monza–Milano–Rho",
+      "lines": [
+        {
+          "id": "gottardo",
+          "start": "Chiasso",
+          "end": "Milano Greco Pirelli"
+        },
+        "greco_garibaldi",
+        {
+          "id": "torino_milano",
+          "start": "Milano Porta Garibaldi",
+          "end": "Rho"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#E91E63",
+        "#C2185B"
+      ]
+    },
+    "v061": {
+      "name": "S7 Milano–Molteno–Lecco",
+      "lines": [
+        "greco_garibaldi",
+        {
+          "id": "gottardo",
+          "start": "Milano Greco Pirelli",
+          "end": "Monza"
+        },
+        "besanino"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#009688",
+        "#00796B"
+      ]
+    },
+    "v062": {
+      "name": "Milano–Lecco–Sondrio–Tirano",
+      "lines": [
+        {
+          "id": "gottardo",
+          "start": "Milano Centrale",
+          "end": "Monza"
+        },
+        "lecco",
+        "valtellina"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF9800",
+        "#F57C00"
+      ]
+    },
+    "v063": {
+      "name": "Lecco–Colico–Chiavenna",
+      "lines": [
+        {
+          "id": "valtellina",
+          "start": "Lecco",
+          "end": "Colico"
+        },
+        "chiavenna"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#3F51B5",
+        "#303F9F"
+      ]
+    },
+    "v064": {
+      "name": "Seregno–Carnate–Bergamasca",
+      "lines": [
+        "seregno_carnate",
+        "ponte_s_pietro"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4CAF50",
+        "#2E7D32"
+      ]
+    },
+    "v065": {
+      "name": "Milano–Treviglio Ovest–Bergamo–Rovato",
+      "lines": [
+        {
+          "id": "milano_lambrate",
+          "start": "Milano Centrale",
+          "end": "Milano Lambrate"
+        },
+        {
+          "id": "milano_venezia",
+          "start": "Milano Lambrate",
+          "end": "Melzo"
+        },
+        "treviglio_ovest",
+        {
+          "id": "bergamo",
+          "start": "Treviglio Ovest",
+          "end": "Rovato"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#2196F3",
+        "#1565C0"
+      ]
+    },
+    "v066": {
+      "name": "Treviglio–Bergamo–Brescia",
+      "lines": [
+        "bergamo",
+        {
+          "id": "milano_venezia",
+          "start": "Rovato",
+          "end": "Brescia"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF5722",
+        "#BF360C"
+      ]
+    },
+    "v067": {
+      "name": "Brescia–Iseo–Edolo",
+      "lines": [
+        "edolo"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#9C27B0",
+        "#7B1FA2"
+      ]
+    },
+    "v068": {
+      "name": "Rovato–Iseo",
+      "lines": [
+        "rovato_bornato",
+        {
+          "id": "edolo",
+          "start": "Bornato-Calino",
+          "end": "Iseo"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#E91E63",
+        "#C2185B"
+      ]
+    },
+    "v069": {
+      "name": "Brescia–Cremona–Fidenza",
+      "lines": [
+        "brescia_cremona",
+        "fidenza_cremona"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#009688",
+        "#00796B"
+      ]
+    },
+    "v070": {
+      "name": "Brescia–Parma",
+      "lines": [
+        {
+          "id": "brescia_cremona",
+          "start": "Brescia",
+          "end": "S. Zeno Folzano"
+        },
+        "brescia_parma"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF9800",
+        "#F57C00"
+      ]
+    },
+    "v071": {
+      "name": "Milano–Treviglio–Cremona",
+      "lines": [
+        {
+          "id": "milano_lambrate",
+          "start": "Milano Centrale",
+          "end": "Milano Lambrate"
+        },
+        {
+          "id": "milano_venezia",
+          "start": "Milano Lambrate",
+          "end": "Treviglio"
+        },
+        "treviglio_cremona",
+        {
+          "id": "brescia_cremona",
+          "start": "Olmeneta",
+          "end": "Cremona"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#3F51B5",
+        "#303F9F"
+      ]
+    },
+    "v072": {
+      "name": "Milano–Codogno–Cremona–Bozzolo",
+      "lines": [
+        "milano_lambrate",
+        {
+          "id": "passante",
+          "start": "Milano Forlanini",
+          "end": "Milano Rogoredo"
+        },
+        {
+          "id": "milano_bologna",
+          "start": "Milano Rogoredo",
+          "end": "Codogno"
+        },
+        "codogno_mantova"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4CAF50",
+        "#2E7D32"
+      ]
+    },
+    "v073": {
+      "name": "Milano–Pavia–Stradella–Piacenza",
+      "lines": [
+        {
+          "id": "passante",
+          "start": "Milano Lancetti",
+          "end": "Milano Rogoredo"
+        },
+        {
+          "id": "milano_genova",
+          "start": "Milano Rogoredo",
+          "end": "Bressana Bottarone"
+        },
+        "bressana_broni",
+        {
+          "id": "voghera_piacenza",
+          "start": "Broni",
+          "end": "Piacenza"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#2196F3",
+        "#1565C0"
+      ]
+    },
+    "v074": {
+      "name": "Bolzano–Merano",
+      "lines": [
+        "merano"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF5722",
+        "#BF360C"
+      ]
+    },
+    "v075": {
+      "name": "Fortezza–San Candido–Lienz",
+      "lines": [
+        "pusteria"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#9C27B0",
+        "#7B1FA2"
+      ]
+    },
+    "v076": {
+      "name": "Trento–Primolano（Valsugana）",
+      "lines": [
+        "valsugana"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#E91E63",
+        "#C2185B"
+      ]
+    },
+    "v077": {
+      "name": "Verona–Mantova–Modena",
+      "lines": [
+        "verona_modena"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#009688",
+        "#00796B"
+      ]
+    },
+    "v078": {
+      "name": "Mantova–Legnago–Monselice",
+      "lines": [
+        "mantova_legnago",
+        {
+          "id": "verona_rovigo",
+          "start": "Cerea",
+          "end": "Legnago"
+        },
+        "legnago_monselice"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF9800",
+        "#F57C00"
+      ]
+    },
+    "v079": {
+      "name": "Verona–Legnago–Rovigo–Chioggia",
+      "lines": [
+        {
+          "id": "bologna_verona",
+          "start": "Verona Porta Nuova",
+          "end": "Isola della Scala"
+        },
+        "verona_rovigo",
+        "chioggia"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#3F51B5",
+        "#303F9F"
+      ]
+    },
+    "v080": {
+      "name": "Schio–Vicenza–Castelfranco–Treviso",
+      "lines": [
+        "schio",
+        "vicenza_treviso"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4CAF50",
+        "#2E7D32"
+      ]
+    },
+    "v081": {
+      "name": "Venezia–Castelfranco–Bassano",
+      "lines": [
+        {
+          "id": "milano_venezia",
+          "start": "Venezia S. Lucia",
+          "end": "Venezia Mestre"
+        },
+        "castelfranco_bassano"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#2196F3",
+        "#1565C0"
+      ]
+    },
+    "v082": {
+      "name": "Padova–Cittadella–Bassano",
+      "lines": [
+        {
+          "id": "padova_belluno",
+          "start": "Padova",
+          "end": "Camposampiero"
+        },
+        "padova_cittadella",
+        "cittadella_bassano"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF5722",
+        "#BF360C"
+      ]
+    },
+    "v083": {
+      "name": "Padova–Montebelluna–Belluno",
+      "lines": [
+        "padova_belluno"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#9C27B0",
+        "#7B1FA2"
+      ]
+    },
+    "v084": {
+      "name": "Venezia–Treviso–Montebelluna–Belluno",
+      "lines": [
+        {
+          "id": "milano_venezia",
+          "start": "Venezia S. Lucia",
+          "end": "Venezia Mestre"
+        },
+        {
+          "id": "venezia_tarvisio",
+          "start": "Venezia Mestre",
+          "end": "Treviso Centrale"
+        },
+        "treviso_montebelluna",
+        {
+          "id": "padova_belluno",
+          "start": "Montebelluna",
+          "end": "Ponte nelle Alpi Polpet"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#E91E63",
+        "#C2185B"
+      ]
+    },
+    "v085": {
+      "name": "Venezia–Conegliano–Calalzo",
+      "lines": [
+        {
+          "id": "milano_venezia",
+          "start": "Venezia S. Lucia",
+          "end": "Venezia Mestre"
+        },
+        {
+          "id": "venezia_tarvisio",
+          "start": "Venezia Mestre",
+          "end": "Conegliano"
+        },
+        "calalzo"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#009688",
+        "#00796B"
+      ]
+    },
+    "v086": {
+      "name": "Venezia–Udine–Tarvisio",
+      "lines": [
+        {
+          "id": "milano_venezia",
+          "start": "Venezia S. Lucia",
+          "end": "Venezia Mestre"
+        },
+        "venezia_tarvisio"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF9800",
+        "#F57C00"
+      ]
+    },
+    "v087": {
+      "name": "Venezia–Udine–Trieste",
+      "lines": [
+        {
+          "id": "venezia_tarvisio",
+          "start": "Venezia Mestre",
+          "end": "Udine"
+        },
+        "udine_monfalcone",
+        {
+          "id": "venezia_trieste",
+          "start": "Monfalcone",
+          "end": "Trieste Centrale"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#3F51B5",
+        "#303F9F"
+      ]
+    },
+    "v088": {
+      "name": "Treviso–Portogruaro–Casarsa",
+      "lines": [
+        "treviso_portogruaro",
+        "casarsa_portogruaro"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4CAF50",
+        "#2E7D32"
+      ]
+    },
+    "v089": {
+      "name": "Udine–Cervignano–Trieste",
+      "lines": [
+        "udine_cervignano",
+        {
+          "id": "venezia_trieste",
+          "start": "Cervignano-Aquileia-Grado",
+          "end": "Trieste Centrale"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#2196F3",
+        "#1565C0"
+      ]
+    },
+    "v090": {
+      "name": "Sacile–Maniago",
+      "lines": [
+        "maniago"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF5722",
+        "#BF360C"
+      ]
+    },
+    "v091": {
+      "name": "Trieste–Villa Opicina",
+      "lines": [
+        "opicina"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#9C27B0",
+        "#7B1FA2"
+      ]
+    },
+    "v092": {
+      "name": "Parma–La Spezia（Pontremolese）",
+      "lines": [
+        "pontremolese",
+        {
+          "id": "genova_pisa",
+          "start": "Vezzano Ligure",
+          "end": "La Spezia Centrale"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#E91E63",
+        "#C2185B"
+      ]
+    },
+    "v093": {
+      "name": "Fidenza–Fornovo–Pisa",
+      "lines": [
+        "fidenza_fornovo",
+        {
+          "id": "pontremolese",
+          "start": "Fornovo",
+          "end": "S. Stefano di Magra"
+        },
+        "arcola",
+        {
+          "id": "genova_pisa",
+          "start": "Arcola",
+          "end": "Pisa Centrale"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#009688",
+        "#00796B"
+      ]
+    },
+    "v094": {
+      "name": "Firenze–Faenza–Ravenna–Rimini",
+      "lines": [
+        {
+          "id": "firenze_roma",
+          "start": "Firenze S. Maria Novella",
+          "end": "Firenze S. Marco Vecchio"
+        },
+        "faentina",
+        "ravenna"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF9800",
+        "#F57C00"
+      ]
+    },
+    "v095": {
+      "name": "Firenze–Pontassieve–Borgo S. Lorenzo",
+      "lines": [
+        {
+          "id": "firenze_roma",
+          "start": "Firenze S. Maria Novella",
+          "end": "Pontassieve"
+        },
+        "borgo_pontassieve"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#3F51B5",
+        "#303F9F"
+      ]
+    },
+    "v096": {
+      "name": "Bologna–Porretta Terme–Pistoia",
+      "lines": [
+        "bologna_porretta",
+        "porrettana"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4CAF50",
+        "#2E7D32"
+      ]
+    },
+    "v097": {
+      "name": "Bologna–Vignola",
+      "lines": [
+        {
+          "id": "bologna_porretta",
+          "start": "Bologna Centrale",
+          "end": "Casalecchio Garibaldi"
+        },
+        "vignola"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#2196F3",
+        "#1565C0"
+      ]
+    },
+    "v098": {
+      "name": "Budrio–Portomaggiore",
+      "lines": [
+        "budrio_portomaggiore"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF5722",
+        "#BF360C"
+      ]
+    },
+    "v099": {
+      "name": "Ferrara–Portomaggiore–Ravenna–Rimini",
+      "lines": [
+        "ferrara_ravenna",
+        {
+          "id": "ravenna",
+          "start": "Ravenna",
+          "end": "Rimini"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#9C27B0",
+        "#7B1FA2"
+      ]
+    },
+    "v100": {
+      "name": "Bologna–Castelbolognese–Lugo–Ravenna",
+      "lines": [
+        {
+          "id": "bologna_firenze",
+          "start": "Bologna Centrale",
+          "end": "Bologna S. Vitale"
+        },
+        {
+          "id": "adriatica_nord",
+          "start": "Bologna S. Vitale",
+          "end": "Castelbolognese"
+        },
+        "castelbolognese_russi",
+        {
+          "id": "ravenna",
+          "start": "Russi",
+          "end": "Ravenna"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#E91E63",
+        "#C2185B"
+      ]
+    },
+    "v101": {
+      "name": "Parma–Guastalla–Suzzara–Ferrara",
+      "lines": [
+        "parma_suzzara",
+        "suzzara_ferrara"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#009688",
+        "#00796B"
+      ]
+    },
+    "v102": {
+      "name": "Reggio Emilia–Guastalla",
+      "lines": [
+        "reggio_guastalla"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF9800",
+        "#F57C00"
+      ]
+    },
+    "v103": {
+      "name": "Reggio Emilia–Sassuolo",
+      "lines": [
+        "reggio_sassuolo"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#3F51B5",
+        "#303F9F"
+      ]
+    },
+    "v104": {
+      "name": "Reggio Emilia–Ciano d'Enza",
+      "lines": [
+        "reggio_ciano"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4CAF50",
+        "#2E7D32"
+      ]
+    },
+    "v105": {
+      "name": "Modena–Sassuolo",
+      "lines": [
+        "modena_sassuolo"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#2196F3",
+        "#1565C0"
+      ]
+    },
+    "v106": {
+      "name": "Fidenza–Salsomaggiore Terme",
+      "lines": [
+        "salsomaggiore"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF5722",
+        "#BF360C"
+      ]
+    },
+    "v107": {
+      "name": "Firenze–Prato–Lucca–Viareggio",
+      "lines": [
+        {
+          "id": "bologna_firenze",
+          "start": "Firenze S. Maria Novella",
+          "end": "Prato Centrale"
+        },
+        "prato_viareggio"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#9C27B0",
+        "#7B1FA2"
+      ]
+    },
+    "v108": {
+      "name": "Firenze–Empoli–Pisa–Livorno",
+      "lines": [
+        {
+          "id": "bologna_firenze",
+          "start": "Firenze S. Maria Novella",
+          "end": "Firenze Rifredi"
+        },
+        "firenze_pisa",
+        {
+          "id": "tirrenica",
+          "start": "Pisa Centrale",
+          "end": "Livorno Centrale"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#E91E63",
+        "#C2185B"
+      ]
+    },
+    "v109": {
+      "name": "Pontassieve–Firenze–Empoli（Rifredi–Statuto）",
+      "lines": [
+        {
+          "id": "firenze_roma",
+          "start": "Pontassieve",
+          "end": "Firenze Statuto"
+        },
+        "rifredi_statuto",
+        {
+          "id": "firenze_pisa",
+          "start": "Firenze Rifredi",
+          "end": "Empoli"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#009688",
+        "#00796B"
+      ]
+    },
+    "v110": {
+      "name": "Lucca–Pisa",
+      "lines": [
+        "lucca_pisa",
+        {
+          "id": "genova_pisa",
+          "start": "Pisa San Rossore",
+          "end": "Pisa Centrale"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF9800",
+        "#F57C00"
+      ]
+    },
+    "v111": {
+      "name": "Lucca–Aulla（Garfagnana）",
+      "lines": [
+        "garfagnana"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#3F51B5",
+        "#303F9F"
+      ]
+    },
+    "v112": {
+      "name": "Firenze–Siena–Chiusi",
+      "lines": [
+        {
+          "id": "bologna_firenze",
+          "start": "Firenze S. Maria Novella",
+          "end": "Firenze Rifredi"
+        },
+        {
+          "id": "firenze_pisa",
+          "start": "Firenze Rifredi",
+          "end": "Empoli"
+        },
+        "siena"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4CAF50",
+        "#2E7D32"
+      ]
+    },
+    "v113": {
+      "name": "Siena–Grosseto",
+      "lines": [
+        "siena_grosseto",
+        {
+          "id": "tirrenica",
+          "start": "Montepescali",
+          "end": "Grosseto"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#2196F3",
+        "#1565C0"
+      ]
+    },
+    "v114": {
+      "name": "Campiglia–Piombino",
+      "lines": [
+        "piombino"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF5722",
+        "#BF360C"
+      ]
+    },
+    "v115": {
+      "name": "Arezzo–Stia",
+      "lines": [
+        "stia"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#9C27B0",
+        "#7B1FA2"
+      ]
+    },
+    "v116": {
+      "name": "Roma–Foligno–Ancona",
+      "lines": [
+        {
+          "id": "firenze_roma",
+          "start": "Roma Termini",
+          "end": "Sette Bagni"
+        },
+        "dd_sud",
+        "orte_falconara",
+        {
+          "id": "adriatica_nord",
+          "start": "Falconara Marittima",
+          "end": "Ancona"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#E91E63",
+        "#C2185B"
+      ]
+    },
+    "v117": {
+      "name": "Arezzo–Perugia–Foligno–Terni",
+      "lines": [
+        {
+          "id": "firenze_roma",
+          "start": "Arezzo",
+          "end": "Terontola Cortona"
+        },
+        "terontola_foligno",
+        {
+          "id": "orte_falconara",
+          "start": "Foligno",
+          "end": "Terni"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#009688",
+        "#00796B"
+      ]
+    },
+    "v118": {
+      "name": "Fabriano–Civitanova Marche",
+      "lines": [
+        {
+          "id": "orte_falconara",
+          "start": "Fabriano",
+          "end": "Albacina"
+        },
+        "civitanova"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF9800",
+        "#F57C00"
+      ]
+    },
+    "v119": {
+      "name": "Ascoli Piceno–Porto d'Ascoli",
+      "lines": [
+        "ascoli"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#3F51B5",
+        "#303F9F"
+      ]
+    },
+    "v120": {
+      "name": "Teramo–Giulianova",
+      "lines": [
+        "teramo"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4CAF50",
+        "#2E7D32"
+      ]
+    },
+    "v121": {
+      "name": "Terni–L'Aquila–Sulmona",
+      "lines": [
+        "terni_sulmona"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#2196F3",
+        "#1565C0"
+      ]
+    },
+    "v122": {
+      "name": "Roma–Avezzano–Sulmona–Pescara",
+      "lines": [
+        "roma_sulmona",
+        "sulmona_pescara"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF5722",
+        "#BF360C"
+      ]
+    },
+    "v123": {
+      "name": "Avezzano–Cassino",
+      "lines": [
+        "avezzano_roccasecca",
+        {
+          "id": "roma_cassino",
+          "start": "Roccasecca",
+          "end": "Cassino"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#9C27B0",
+        "#7B1FA2"
+      ]
+    },
+    "v124": {
+      "name": "FL1 Orte–Roma–Fiumicino Aeroporto",
+      "lines": [
+        {
+          "id": "firenze_roma",
+          "start": "Orte",
+          "end": "Roma Tiburtina"
+        },
+        "tuscolana_tiburtina",
+        {
+          "id": "tirrenica",
+          "start": "Roma Tuscolana",
+          "end": "Roma Trastevere"
+        },
+        "fl1"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#E91E63",
+        "#C2185B"
+      ]
+    },
+    "v125": {
+      "name": "Leonardo Express（Roma Termini–Fiumicino）",
+      "lines": [
+        {
+          "id": "tirrenica",
+          "start": "Roma Termini",
+          "end": "Roma Trastevere"
+        },
+        "fl1"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#009688",
+        "#00796B"
+      ]
+    },
+    "v126": {
+      "name": "FL2 Roma Tiburtina–Tivoli",
+      "lines": [
+        "prenestina_tiburtina",
+        {
+          "id": "roma_sulmona",
+          "start": "Roma Prenestina",
+          "end": "Avezzano"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF9800",
+        "#F57C00"
+      ]
+    },
+    "v127": {
+      "name": "FL3 Roma–Viterbo–Attigliano",
+      "lines": [
+        {
+          "id": "tirrenica",
+          "start": "Roma Tuscolana",
+          "end": "Valle Aurelia"
+        },
+        "viterbo"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#3F51B5",
+        "#303F9F"
+      ]
+    },
+    "v128": {
+      "name": "Roma Ostiense–Vigna Clara",
+      "lines": [
+        {
+          "id": "tirrenica",
+          "start": "Roma Ostiense",
+          "end": "Valle Aurelia"
+        },
+        "vigna_clara"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4CAF50",
+        "#2E7D32"
+      ]
+    },
+    "v129": {
+      "name": "FL4 Roma–Frascati",
+      "lines": [
+        {
+          "id": "roma_cassino",
+          "start": "Roma Termini",
+          "end": "Ciampino"
+        },
+        "frascati"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#2196F3",
+        "#1565C0"
+      ]
+    },
+    "v130": {
+      "name": "FL4 Roma–Velletri",
+      "lines": [
+        {
+          "id": "roma_cassino",
+          "start": "Roma Termini",
+          "end": "Ciampino"
+        },
+        "velletri"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF5722",
+        "#BF360C"
+      ]
+    },
+    "v131": {
+      "name": "FL4 Roma–Albano",
+      "lines": [
+        {
+          "id": "roma_cassino",
+          "start": "Roma Termini",
+          "end": "Ciampino"
+        },
+        "albano"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#9C27B0",
+        "#7B1FA2"
+      ]
+    },
+    "v132": {
+      "name": "Roma–Nettuno",
+      "lines": [
+        {
+          "id": "roma_formia",
+          "start": "Roma Termini",
+          "end": "Campoleone"
+        },
+        "nettuno"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#E91E63",
+        "#C2185B"
+      ]
+    },
+    "v133": {
+      "name": "Maccarese–Ponte Galeria",
+      "lines": [
+        "maccarese"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#009688",
+        "#00796B"
+      ]
+    },
+    "v134": {
+      "name": "Roma Tiburtina–Val d'Ala",
+      "lines": [
+        "val_d_ala"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF9800",
+        "#F57C00"
+      ]
+    },
+    "v135": {
+      "name": "Napoli–Aversa–Caserta",
+      "lines": [
+        {
+          "id": "aversa",
+          "start": "Napoli Centrale",
+          "end": "Aversa"
+        },
+        "caserta_aversa"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#3F51B5",
+        "#303F9F"
+      ]
+    },
+    "v136": {
+      "name": "Caserta–Marcianise–Napoli Afragola",
+      "lines": [
+        {
+          "id": "caserta_aversa",
+          "start": "Caserta",
+          "end": "Marcianise"
+        },
+        "marcianise_afragola",
+        {
+          "id": "caserta_napoli",
+          "start": "Napoli Afragola",
+          "end": "Napoli Gianturco"
+        },
+        {
+          "id": "aversa",
+          "start": "Napoli Gianturco",
+          "end": "Napoli Centrale"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4CAF50",
+        "#2E7D32"
+      ]
+    },
+    "v137": {
+      "name": "Caserta–Nola–Salerno",
+      "lines": [
+        {
+          "id": "caserta_napoli",
+          "start": "Caserta",
+          "end": "Cancello"
+        },
+        "nola"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#2196F3",
+        "#1565C0"
+      ]
+    },
+    "v138": {
+      "name": "Nocera Inferiore–Mercato S. Severino–Salerno",
+      "lines": [
+        "codola",
+        {
+          "id": "nola",
+          "start": "Codola",
+          "end": "Salerno"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF5722",
+        "#BF360C"
+      ]
+    },
+    "v139": {
+      "name": "Napoli–Nocera–Salerno（Santa Lucia）",
+      "lines": [
+        {
+          "id": "aversa",
+          "start": "Napoli Centrale",
+          "end": "Napoli Gianturco"
+        },
+        {
+          "id": "napoli_salerno",
+          "start": "Napoli Gianturco",
+          "end": "Nocera Superiore"
+        },
+        "santa_lucia"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#9C27B0",
+        "#7B1FA2"
+      ]
+    },
+    "v140": {
+      "name": "Torre Annunziata–Castellammare",
+      "lines": [
+        "castellammare"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#E91E63",
+        "#C2185B"
+      ]
+    },
+    "v141": {
+      "name": "Roma–Cassino–Isernia–Boiano",
+      "lines": [
+        {
+          "id": "roma_cassino",
+          "start": "Roma Termini",
+          "end": "Rocca d'Evandro"
+        },
+        "evandro_venafro",
+        {
+          "id": "isernia",
+          "start": "Venafro",
+          "end": "Boiano"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#009688",
+        "#00796B"
+      ]
+    },
+    "v142": {
+      "name": "Caserta–Isernia",
+      "lines": [
+        {
+          "id": "roma_cassino",
+          "start": "Caserta",
+          "end": "Vairano"
+        },
+        "isernia"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF9800",
+        "#F57C00"
+      ]
+    },
+    "v143": {
+      "name": "Napoli–Potenza–Taranto",
+      "lines": [
+        {
+          "id": "aversa",
+          "start": "Napoli Centrale",
+          "end": "Napoli Gianturco"
+        },
+        {
+          "id": "napoli_salerno",
+          "start": "Napoli Gianturco",
+          "end": "Salerno"
+        },
+        {
+          "id": "salerno_reggio",
+          "start": "Salerno",
+          "end": "Battipaglia"
+        },
+        "battipaglia_metaponto",
+        {
+          "id": "jonica",
+          "start": "Metaponto",
+          "end": "Taranto"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#3F51B5",
+        "#303F9F"
+      ]
+    },
+    "v144": {
+      "name": "Melfi–Potenza",
+      "lines": [
+        "melfi_potenza"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4CAF50",
+        "#2E7D32"
+      ]
+    },
+    "v145": {
+      "name": "Bari–Taranto–Brindisi",
+      "lines": [
+        "bari_taranto",
+        "brindisi_taranto",
+        {
+          "id": "foggia_bari",
+          "start": "Brindisi-Perrino",
+          "end": "Lecce"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#2196F3",
+        "#1565C0"
+      ]
+    },
+    "v146": {
+      "name": "Bari–Bitritto",
+      "lines": [
+        "bitritto"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF5722",
+        "#BF360C"
+      ]
+    },
+    "v147": {
+      "name": "Taranto–Sibari–Catanzaro Lido–Reggio di Calabria（Jonica）",
+      "lines": [
+        "jonica"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#9C27B0",
+        "#7B1FA2"
+      ]
+    },
+    "v148": {
+      "name": "Paola–Cosenza",
+      "lines": [
+        "cosenza"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#E91E63",
+        "#C2185B"
+      ]
+    },
+    "v149": {
+      "name": "Sibari–Cosenza",
+      "lines": [
+        "sibari_cosenza",
+        {
+          "id": "cosenza",
+          "start": "Castiglione Cosentino",
+          "end": "Cosenza"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#009688",
+        "#00796B"
+      ]
+    },
+    "v150": {
+      "name": "Lamezia–Catanzaro Lido",
+      "lines": [
+        "catanzaro"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF9800",
+        "#F57C00"
+      ]
+    },
+    "v151": {
+      "name": "Lamezia–Tropea–Rosarno",
+      "lines": [
+        "tropea"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#3F51B5",
+        "#303F9F"
+      ]
+    },
+    "v152": {
+      "name": "Messina–Palermo",
+      "lines": [
+        "messina_palermo"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4CAF50",
+        "#2E7D32"
+      ]
+    },
+    "v153": {
+      "name": "Messina–Catania–Siracusa",
+      "lines": [
+        "messina_siracusa"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#2196F3",
+        "#1565C0"
+      ]
+    },
+    "v154": {
+      "name": "Siracusa–Ragusa–Gela–Canicattì",
+      "lines": [
+        "siracusa_canicatti"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF5722",
+        "#BF360C"
+      ]
+    },
+    "v155": {
+      "name": "Catania–Enna–Palermo",
+      "lines": [
+        {
+          "id": "messina_siracusa",
+          "start": "Catania Centrale",
+          "end": "Catania Aeroporto Fontanarossa"
+        },
+        "catania_palermo",
+        {
+          "id": "agrigento",
+          "start": "Roccapalumba-Alia",
+          "end": "Termini Imerese"
+        },
+        {
+          "id": "messina_palermo",
+          "start": "Termini Imerese",
+          "end": "Palermo Centrale"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#9C27B0",
+        "#7B1FA2"
+      ]
+    },
+    "v156": {
+      "name": "Palermo–Agrigento",
+      "lines": [
+        {
+          "id": "messina_palermo",
+          "start": "Palermo Centrale",
+          "end": "Termini Imerese"
+        },
+        "agrigento"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#E91E63",
+        "#C2185B"
+      ]
+    },
+    "v157": {
+      "name": "Caltanissetta–Canicattì–Agrigento",
+      "lines": [
+        "canicatti",
+        {
+          "id": "agrigento",
+          "start": "Aragona Caldare",
+          "end": "Agrigento Centrale"
+        }
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#009688",
+        "#00796B"
+      ]
+    },
+    "v158": {
+      "name": "Catania–Caltagirone",
+      "lines": [
+        {
+          "id": "messina_siracusa",
+          "start": "Catania Centrale",
+          "end": "Catania Aeroporto Fontanarossa"
+        },
+        "caltagirone"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF9800",
+        "#F57C00"
+      ]
+    },
+    "v159": {
+      "name": "Palermo–Punta Raisi",
+      "lines": [
+        "palermo_aeroporto"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#3F51B5",
+        "#303F9F"
+      ]
+    },
+    "v160": {
+      "name": "Palermo–Castelvetrano–Trapani",
+      "lines": [
+        {
+          "id": "palermo_aeroporto",
+          "start": "Palermo Centrale",
+          "end": "Piraineto"
+        },
+        "trapani"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4CAF50",
+        "#2E7D32"
+      ]
+    },
+    "v161": {
+      "name": "Anello ferroviario di Palermo",
+      "lines": [
+        "palermo_anello"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#2196F3",
+        "#1565C0"
+      ]
+    },
+    "v162": {
+      "name": "Cagliari–Oristano–Olbia–Golfo Aranci",
+      "lines": [
+        "sardegna"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF5722",
+        "#BF360C"
+      ]
+    },
+    "v163": {
+      "name": "Cagliari–Sassari–Porto Torres",
+      "lines": [
+        {
+          "id": "sardegna",
+          "start": "Cagliari",
+          "end": "Ozieri Chilivani"
+        },
+        "sassari"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#9C27B0",
+        "#7B1FA2"
+      ]
+    }
+  },
+  "train_color": {
+    "高速列車": {
+      "Frecciarossa": [
+        "#FF7B7B",
+        "#C62828"
+      ],
+      "Frecciargento": [
+        "#CFD8DC",
+        "#546E7A"
+      ],
+      "Frecciabianca": [
+        "#FFFFFF",
+        "#212121"
+      ],
+      "Italo": [
+        "#E67CFF",
+        "#8E24AA"
+      ]
+    },
+    "長途": {
+      "Intercity": [
+        "#8FC9FF",
+        "#1565C0"
+      ],
+      "Intercity Notte": [
+        "#9FA8DA",
+        "#283593"
+      ],
+      "EuroCity": [
+        "#5BD1C4",
+        "#00796B"
+      ],
+      "EuroNight": [
+        "#B98EFF",
+        "#6A1B9A"
+      ],
+      "Espresso": [
+        "#A1887F",
+        "#5D4037"
+      ]
+    },
+    "區間車": {
+      "Regionale Veloce": [
+        "#FFCA5F",
+        "#EF6C00"
+      ],
+      "RegioExpress": [
+        "#FF9472",
+        "#D84315"
+      ],
+      "Regionale": [
+        "#B0B0B0",
+        "#6E6E6E"
+      ],
+      "Suburbano": [
+        "#86D98A",
+        "#2E7D32"
+      ],
+      "SFM": [
+        "#DCE775",
+        "#827717"
+      ],
+      "Metropolitano": [
+        "#81D4FA",
+        "#0277BD"
+      ]
+    }
+  }
+}
