@@ -39,6 +39,17 @@ HIGH_SPEED = [
     ("Chiusi-Chianciano Terme", "Orvieto"), ("Orte", "Sette Bagni"), ("Salone", "Napoli Afragola"),
     ("Salone", "Capua"), ("Casalnuovo", "Salerno"), ("Traccia", "Salerno"),
 ]
+# 只有高速列車走的新線（25 kV）。來源的軌跡把 IC、夜車、EuroCity 也畫在上面，但平均時速只有 60～130 公里；
+# 2026-03-07～08 傳統線施工、新線照常時，這些車也是改繞 Verona → 一律改走傳統線
+FAST_KINDS = {"FR", "FA", "Italo"}
+NEW_LINES = [
+    ("Torino Stura", "Rho Fiera Milano"), ("Borgolombardo", "Reggio Emilia AV"), ("Reggio Emilia AV", "Bologna Centrale"),
+    ("Reggio Emilia AV", "Parma"), ("Reggio Emilia AV", "Modena"),
+    ("Bologna Mazzini", "Firenze Castello"), ("Salone", "Napoli Afragola"), ("Salone", "Capua"), ("Salone", "Venafro"),
+]
+# 走新線才會經過的站（Salone 之前那幾站是新線出羅馬時貼著走的）
+NEW_ONLY = {"Reggio Emilia AV", "Roma Prenestina", "Serenissima", "Palmiro Togliatti", "Tor Sapienza", "La Rustica Città", "La Rustica Uir",
+            "Salone", "Napoli Afragola"}
 CASSINO = {"Colleferro-Segni-Paliano", "Anagni-Fiuggi", "Sgurgola", "Morolo", "Ferentino-Supino", "Frosinone", "Ceccano",
            "Castro-Pofi", "Ceprano-Falvaterra", "Isoletta-S. Giovanni Incarico", "Roccasecca", "Piedimonte-Villa S. Lucia-Aquino",
            "Cassino", "Fontanarosa", "Rocca d'Evandro", "Mignano di Monte Lungo", "Tora Presenzano", "Vairano", "Riardo",
@@ -454,14 +465,34 @@ class Feed:
             else:
                 self.adj[a][b] = self.adj[b][a] = d
         self.guess = {k for k, v in pairs.items() if v[0]}
+        self.new = {ids(*e) for e in NEW_LINES}
+        self._leave_new_lines()
+
+    def _leave_new_lines(self):
+        """不是高速列車卻畫在新線上的，只把那一段換成傳統線，其餘照來源的軌跡。"""
+        on_new = lambda path: any(tuple(sorted(e)) in self.new for e in zip(path, path[1:]))
+        for t in self.trips:
+            if t.kind in FAST_KINDS:
+                continue
+            for i, old in enumerate(t.paths):
+                if not old or not on_new(old):
+                    continue
+                keep = [x for k, x in enumerate(old) if k in (0, len(old) - 1) or self.name[x] not in NEW_ONLY]
+                path = keep[:1]
+                for a, b in zip(keep, keep[1:]):
+                    known = b in self.adj[a] and tuple(sorted((a, b))) not in self.new
+                    path += (b,) if known else self.route(a, b, False)[1:]
+                if len(set(path)) < len(path):                  # 折返：整段重找
+                    path = self.route(old[0], old[-1], False)
+                t.paths[i] = tuple(path)
 
     @lru_cache(maxsize=None)
     def route(self, a, b, fast):
-        """沒有軌跡的區間 a→b 走的路；fast＝高速列車，優先走新線（不然里程差不多的傳統線也可能中選）。"""
-        found = self.shortest(a, b, fast=fast)
+        """沒有軌跡的區間 a→b 走的路；fast＝高速列車，優先走新線（不然里程差不多的傳統線也可能中選），其他車不走新線。"""
+        found = self.shortest(a, b, fast=fast, avoid=() if fast else self.new)
         return found and found[1]
 
-    def shortest(self, a, b, limit=math.inf, fast=False):
+    def shortest(self, a, b, limit=math.inf, fast=False, avoid=()):
         best, heap = {}, [(0.0, a, (a,))]
         while heap:
             d, n, path = heapq.heappop(heap)
@@ -471,6 +502,8 @@ class Feed:
                 continue
             best[n] = d
             for m, w in self.adj[n].items():
+                if avoid and tuple(sorted((n, m))) in avoid:
+                    continue
                 if fast and tuple(sorted((n, m))) in self.fast:
                     w *= 0.75
                 if m not in best and d + w <= limit:

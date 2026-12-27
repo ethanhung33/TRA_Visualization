@@ -36,6 +36,8 @@ py tools/validate_system.py data/Italy/Rail --timetable-sample 0
   566 個車次有 484 個全年行駛日完全相同（其餘多半差 1、2 天，因為 PDF 是 12/12 的版本）。
 - **走哪條路**：Trenitalia 看軌跡（`feed.py` 的 `_read_tracks`），所以高鐵新線（`av_`、`dd_`）與平行的傳統線分得開；
   Trenord、Italo 沒有軌跡，在推出來的路網上找路，高速列車優先走 `HIGH_SPEED`。`build_topology.py` 的 `LINES` 只寫起訖與必經站。
+- **IC、夜車、EuroCity 不走 25 kV 新線**：來源的軌跡會把它們畫在新線上，不能照用（時速只有 60～130 公里；2026-03-07～08
+  傳統線施工、新線照常時，它們改繞 Verona）。`_leave_new_lines` 只把新線那一段換成傳統線；3 kV 的 Direttissima（`dd_`）不受限。
 - **Trenitalia 的行駛日** 讀 `busone_calendar.json`：GTFS 自己的 calendar 在 2026-12-26～2027-01-03 混有暫定的假資料。
 - **站 id** 是 Trenitalia 的站碼；Trenord 的代碼去掉開頭字母就是同一套，例外寫在 `SAME`、`ALIAS`。
   只有 Tper 停的站用 `ER_站名`。
