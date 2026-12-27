@@ -1,0 +1,8 @@
+{
+    "step": 1,
+    "lines": [
+        {"route": [["hisatsu_orange_line", "八代", "水俣"]], "path": [[26, 0], [2, 0]]},
+        {"route": [["hisatsu_orange_line", "水俣", "袋"]], "path": [[2, 0], [0, 0], [0, 1]]},
+        {"route": [["hisatsu_orange_line", "袋", "川内"]], "path": [[0, 1], [0, 15]]}
+    ]
+}

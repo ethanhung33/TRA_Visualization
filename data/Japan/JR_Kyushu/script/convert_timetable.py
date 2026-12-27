@@ -39,7 +39,7 @@ OTHER_OPERATORS = {
         "長陽", "加勢", "阿蘇下田城", "南阿蘇水の生まれる里白水高原", "中松", "阿蘇白川", "南阿蘇白川水源",
         "見晴台", "高森"},
 }
-OTHER_PATHS = {"JR西日本": "data/Japan/JR_West/"}
+OTHER_PATHS = {"JR西日本": "data/Japan/JR_West/", "肥薩おれんじ鉄道": "data/Japan/Hisatsu_Orange/"}
 
 _to_stops = ekitan.to_stops
 

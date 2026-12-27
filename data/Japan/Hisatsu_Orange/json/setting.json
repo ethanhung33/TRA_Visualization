@@ -1,0 +1,31 @@
+{
+  "system_id": "Hisatsu_Orange",
+  "system_name": "肥薩橙鐵道",
+  "data_fetch_strategy": "WEEKEND_FILE",
+  "calendar_type": "WEEKDAY_BITMAP",
+  "time_stretch_ratio": 1.0,
+  "show_train_id": true,
+  "timezone_offset": 9,
+  "holiday_calendar": "data/Japan/holidays.json",
+  "view_presets": {
+    "main": {
+      "name": "肥薩橙鐵道線 (八代-出水-川内)",
+      "lines": [
+        "hisatsu_orange_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FFA64D",
+        "#D9660A"
+      ]
+    }
+  },
+  "train_color": {
+    "普通": {
+      "普通": [
+        "#B0B0B0",
+        "#969696"
+      ]
+    }
+  }
+}

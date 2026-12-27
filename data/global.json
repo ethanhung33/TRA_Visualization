@@ -295,6 +295,11 @@
                             "id": "Nishitetsu",
                             "chinese_name": "西日本鐵道",
                             "is_active": true
+                        },
+                        {
+                            "id": "Hisatsu_Orange",
+                            "chinese_name": "肥薩橙鐵道",
+                            "is_active": true
                         }
                     ]
                 }
