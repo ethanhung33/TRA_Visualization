@@ -1281,6 +1281,11 @@ body.light-mode .search-item.search-item-active {
     font-weight: bold;
 }
 .network-map-hint { font-size: 13px; color: var(--panel-text-sub); }
+.network-map-legend { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 6px; font-size: 13px; }
+.network-map-legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+/* !important：手機版的 canvas 一律 100% 寬 */
+.network-map-legend canvas { position: static; flex: none; width: 36px !important; height: 12px !important; cursor: default; }
+.network-map-modal:not(.network) .network-map-legend { display: none; }
 .network-map-canvas-wrap {
     position: relative;
     flex: 1;

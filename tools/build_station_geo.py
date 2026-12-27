@@ -119,6 +119,11 @@ def _add_by_label(cands, lost, merge=False):
             cands[n] = (cands[n] | found) if merge else found
 
 
+def _ground_km(p, q):
+    k = math.cos(math.radians((p[1] + q[1]) / 2))
+    return math.hypot((p[0] - q[0]) * 111.32 * k, (p[1] - q[1]) * 110.57)
+
+
 def _resolve(topology, names, cands):
     """先定下唯一的，再讓同名的挑最靠近已定鄰站的那個，反覆到穩定。回傳 (選定座標, 離鄰站太遠的站)。"""
     nbrs = defaultdict(set)
@@ -152,10 +157,6 @@ def _resolve(topology, names, cands):
         pending = rest
 
     # 跟每個鄰站的直線距離都遠超過營業里程的，多半是比對到別處的同名站（如偏了 16 km 的另一個「新宿」）
-    def ground_km(p, q):
-        k = math.cos(math.radians((p[1] + q[1]) / 2))
-        return math.hypot((p[0] - q[0]) * 111.32 * k, (p[1] - q[1]) * 110.57)
-
     # 鄰站本身可能也沒查到座標（日田彦山線BRT 的畑川），故往兩側各找最近一個有座標的站來比
     near = defaultdict(dict)
     for seg in topology["segments"]:
@@ -164,12 +165,12 @@ def _resolve(topology, names, cands):
             near[a["id"]][b["id"]] = near[b["id"]][a["id"]] = abs(b["km"] - a["km"])
 
     far = [sid for sid, c in chosen.items()
-           if near[sid] and all(ground_km(c, chosen[n]) > max(3 * d, d + 8) for n, d in near[sid].items())]
+           if near[sid] and all(_ground_km(c, chosen[n]) > max(3 * d, d + 8) for n, d in near[sid].items())]
 
     # 相鄰兩站座標幾乎相同：Wikidata 填錯（田村、坂田都填成長浜的座標）。
     # 只留跟其他鄰站的距離最符合里程的那一站，其餘改用內插
     def misfit(sid, same):
-        gaps = [abs(ground_km(chosen[sid], chosen[n]) - d) for n, d in near[sid].items() if n not in same]
+        gaps = [abs(_ground_km(chosen[sid], chosen[n]) - d) for n, d in near[sid].items() if n not in same]
         return min(gaps, default=math.inf)
 
     done = set()
@@ -180,7 +181,7 @@ def _resolve(topology, names, cands):
         while todo:
             cur = todo.pop()
             for n, d in near[cur].items():
-                if n not in same and d > 0.4 and ground_km(chosen[n], chosen[cur]) < 0.1:
+                if n not in same and d > 0.4 and _ground_km(chosen[n], chosen[cur]) < 0.1:
                     same.add(n)
                     todo.append(n)
         done |= same
@@ -215,6 +216,36 @@ SOURCES = {
     "Japan/Toei": ("ODPT", _fetch_odpt_toei),
     "Netherlands/Rail": ("OVapi GTFS", _fetch_netherlands),
 }
+
+
+# 比對到別家公司或廢線同名站的，手寫正確座標（Wikidata 上該公司的那一筆）。
+# 銀座線的淺草與東武共用同一筆
+FIXED = {
+    "Japan/Tokyo_Metro": {"TM_019": (139.79833, 35.71194)},      # 浅草（誤：つくばエクスプレス）
+    "Japan/Keisei": {"KS_087": (140.38719, 35.76972)},           # 東成田（誤：成田鉄道多古線）
+    "Japan/Odakyu": {"OD_039": (139.22583, 35.37028)},           # 秦野（誤：湘南軌道）
+    "Japan/Meitetsu": {"MT_210": (136.93712, 35.23522)},         # 味美（誤：城北線）
+    "Japan/Hanshin": {"HS20": (135.30403, 34.72806)},            # 芦屋（誤：JR）
+    "Japan/Sanyo": {"SY40": (134.67487, 34.79978), "SY41": (134.67686, 34.81089)},   # 飾磨、亀山（誤：播但線）
+    "Japan/JR_East": {"JRE_TOH_091": (140.88556, 38.22639)},     # 長町（誤：地下鐵）
+    "Japan/JR_West": {"JRW_Kansai_B04": (136.032, 35.3986)},     # 近江今津（誤：江若鉄道）
+}
+
+
+def warn_suspicious(topology, coords):
+    """直線距離不可能比里程長：與每個鄰站都不合（超過 0.25 km 且 15%）、或終點站離鄰站不到里程的 55%，
+    多半是比對到同名的別站（終點站只有一個鄰站，最容易錯）。只提醒，確認後寫進 FIXED。"""
+    near, names = defaultdict(dict), {}
+    for seg in topology["segments"]:
+        sts = [st for st in seg["stations"] if st["id"] in coords]
+        names.update((st["id"], st["name"]) for st in sts)
+        for a, b in zip(sts, sts[1:]):
+            near[a["id"]][b["id"]] = near[b["id"]][a["id"]] = abs(b["km"] - a["km"])
+    for sid, nbrs in near.items():
+        gaps = [(_ground_km(coords[sid], coords[n]), d) for n, d in nbrs.items()]
+        if all(g > max(d + 0.25, d * 1.15) for g, d in gaps) or (len(gaps) == 1 and gaps[0][0] < gaps[0][1] * 0.55):
+            detail = "、".join(f"{names[n]} 直線 {g:.1f}／里程 {d:.1f} km" for n, (g, d) in zip(nbrs, gaps))
+            print(f"   ⚠️ 座標可疑（同名的別站？）：{names[sid]} {sid}（{detail}）")
 
 
 def source_for(key):
@@ -263,6 +294,8 @@ def build(key):
 
     topo_ids = {st["id"] for seg in topology["segments"] for st in seg["stations"]}
     coords = {sid: source[sid] for sid in topo_ids if sid in source}
+    coords.update(FIXED.get(key, {}))
+    warn_suspicious(topology, coords)
     filled = interpolate_missing(topology, coords)
     coords.update(filled)
 
