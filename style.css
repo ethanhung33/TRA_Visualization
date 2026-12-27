@@ -585,6 +585,8 @@ body.light-mode #landing-page { background-color: #F2F2F2; }
 @media (max-width: 768px) {
     #landing-page { padding: 24px 16px; }
     #landing-page h1 { margin-bottom: 20px; font-size: 26px; }
+    .landing-utility { gap: 6px; }
+    .landing-utility .pill-btn { padding: 6px 10px; }
     #system-menu-container { gap: 10px; }
     .home-card { flex-basis: 100%; padding: 12px 14px; }
     /* 小國家縮成一列：國名在左、按鈕在右 */
@@ -1193,6 +1195,11 @@ body.light-mode .search-item.search-item-active {
     cursor: pointer;
 }
 .info-modal-close:hover { color: var(--panel-text-main); }
+
+/* 上一頁／下一頁 */
+.nav-back:disabled, .nav-next:disabled { opacity: 0.35; cursor: default; filter: none; transform: none; }
+#sidebar .nav-next { margin-right: auto; }     /* 靠左，與右邊的工具按鈕分開 */
+.landing-utility:not(:has(.nav-back:enabled, .nav-next:enabled)) :is(.nav-back, .nav-next) { display: none; }
 
 /* 首頁右上角的 ℹ️ / ❓ */
 .landing-utility {
