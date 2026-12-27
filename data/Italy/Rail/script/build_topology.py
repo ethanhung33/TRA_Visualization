@@ -326,7 +326,7 @@ def main():
                 km += feed.adj[path[i - 1]][x] / 1000
             area = "法國" if feed.name[x] in FRENCH_TENDA else "瑞士" if feed.name[x] in SWISS else abroad(x, feed)
             stations.append({"id": x, "name": feed.name[x], "km": round(km, 1), **({"area": area} if area else {})})
-        fast = {"map_color": ["#FF7B7B", "#C62828"], "map_style": "thick"} if sid.startswith(("av_", "dd_")) else {}
+        fast = {"map_style": "rail"} if sid.startswith(("av_", "dd_")) else {}
         segments.append({"id": sid, "name": title, **fast, "stations": stations})
 
     errors += [f"{a} 與 {b} 重疊 {len(v)} 段：{v[0]} … {v[-1]}" for (a, b), v in clash.items()]

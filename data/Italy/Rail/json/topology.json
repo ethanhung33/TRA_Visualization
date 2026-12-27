@@ -4,11 +4,7 @@
   {
    "id": "av_to_mi",
    "name": "AV Torino–Milano",
-   "map_color": [
-    "#FF7B7B",
-    "#C62828"
-   ],
-   "map_style": "thick",
+   "map_style": "rail",
    "stations": [
     {
      "id": "00228",
@@ -25,11 +21,7 @@
   {
    "id": "av_mi_bo",
    "name": "AV Milano–Bologna",
-   "map_color": [
-    "#FF7B7B",
-    "#C62828"
-   ],
-   "map_style": "thick",
+   "map_style": "rail",
    "stations": [
     {
      "id": "S01830",
@@ -51,11 +43,7 @@
   {
    "id": "av_bo_fi",
    "name": "AV Bologna–Firenze",
-   "map_color": [
-    "#FF7B7B",
-    "#C62828"
-   ],
-   "map_style": "thick",
+   "map_style": "rail",
    "stations": [
     {
      "id": "05140",
@@ -72,11 +60,7 @@
   {
    "id": "dd_nord",
    "name": "Direttissima (Firenze–Orvieto)",
-   "map_color": [
-    "#FF7B7B",
-    "#C62828"
-   ],
-   "map_style": "thick",
+   "map_style": "rail",
    "stations": [
     {
      "id": "06901",
@@ -98,11 +82,7 @@
   {
    "id": "dd_sud",
    "name": "Direttissima (Orte–Roma)",
-   "map_color": [
-    "#FF7B7B",
-    "#C62828"
-   ],
-   "map_style": "thick",
+   "map_style": "rail",
    "stations": [
     {
      "id": "08209",
@@ -119,11 +99,7 @@
   {
    "id": "dd_figline",
    "name": "Direttissima (Figline)",
-   "map_color": [
-    "#FF7B7B",
-    "#C62828"
-   ],
-   "map_style": "thick",
+   "map_style": "rail",
    "stations": [
     {
      "id": "06901",
@@ -140,11 +116,7 @@
   {
    "id": "dd_arezzo",
    "name": "Direttissima (Arezzo)",
-   "map_color": [
-    "#FF7B7B",
-    "#C62828"
-   ],
-   "map_style": "thick",
+   "map_style": "rail",
    "stations": [
     {
      "id": "06901",
@@ -161,11 +133,7 @@
   {
    "id": "av_rm_na",
    "name": "AV Roma–Napoli",
-   "map_color": [
-    "#FF7B7B",
-    "#C62828"
-   ],
-   "map_style": "thick",
+   "map_style": "rail",
    "stations": [
     {
      "id": "08502",
@@ -182,11 +150,7 @@
   {
    "id": "av_rm_ce",
    "name": "AV Roma–Caserta",
-   "map_color": [
-    "#FF7B7B",
-    "#C62828"
-   ],
-   "map_style": "thick",
+   "map_style": "rail",
    "stations": [
     {
      "id": "08502",
