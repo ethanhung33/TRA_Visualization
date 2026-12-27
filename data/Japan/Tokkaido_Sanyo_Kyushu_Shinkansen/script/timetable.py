@@ -11,7 +11,7 @@ timetable.py — 東海道・山陽・九州・西九州新幹線時刻表爬蟲
   2. 每個 tx 的列車頁只抓一次 → 各站時刻
   3. 用 dw=0 / dw=2 掃全部車站，檢查 HUBS 有沒有漏掉的車（有漏就中止、不寫檔）
 
-輸出 json/raw_timetable.json：
+輸出 raw/raw_timetable.json：
   {"dates": [掃描的日期], "trains": [{no, tx, type, dest, line, opday, stops, run:[行駛日]}]}
 
 用法：py .../timetable.py [--until 2027-02-28] [--workers 4]
@@ -29,6 +29,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools"))
 import ekitan   # noqa: E402
 
 JSON_DIR = Path(__file__).parent.parent / "json"
+RAW_DIR = JSON_DIR.parent / "raw"
+RAW_DIR.mkdir(exist_ok=True)
 
 # 直通車會出現在多條路線，以 tx 去重
 LINES = {
@@ -114,9 +116,9 @@ def main():
             if i % 300 == 0:
                 print(f"  列車頁 {i}/{len(txs)}", flush=True)
 
-    with open(JSON_DIR / "raw_timetable.json", "w", encoding="utf-8") as f:
+    with open(RAW_DIR / "raw_timetable.json", "w", encoding="utf-8") as f:
         json.dump({"dates": [d.isoformat() for d in dates], "trains": trains}, f, ensure_ascii=False)
-    print(f"✅ {len(trains)} 班 → {JSON_DIR / 'raw_timetable.json'}")
+    print(f"✅ {len(trains)} 班 → {RAW_DIR / 'raw_timetable.json'}")
 
 
 if __name__ == "__main__":

@@ -19,6 +19,7 @@ import wiki_topology                                 # noqa: E402
 from wikitable import table_to_grid, flat_columns    # noqa: E402
 
 JSON_DIR = Path(__file__).parent.parent / "json"
+RAW_DIR = JSON_DIR.parent / "raw"
 OEDO_SPLIT = 15        # 清澄白河 的站序
 # ODPT 路線, segment id, 顯示名, 維基條目, [深色, 淺色]
 LINES = [
@@ -47,7 +48,7 @@ def tram_run(soup):
 
 
 def main():
-    raw = json.loads((JSON_DIR / "raw_railway.json").read_text(encoding="utf-8"))
+    raw = json.loads((RAW_DIR / "raw_railway.json").read_text(encoding="utf-8"))
     order = {r["owl:sameAs"].split(".")[-1]: [s["odpt:station"] for s in r["odpt:stationOrder"]] for r in raw["railways"]}
     info = {s["owl:sameAs"]: (s["dc:title"].replace("ヶ", "ケ"), s["odpt:stationCode"].replace("-", "")) for s in raw["stations"]}
     ids, segments = {}, []

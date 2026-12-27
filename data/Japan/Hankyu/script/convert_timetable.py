@@ -3,7 +3,7 @@
 """
 convert_timetable.py — 駅探 raw_timetable.json → 本專案「車次為中心」多 segment 格式
 
-輸入：json/raw_timetable.json（timetable.py 產生）
+輸入：raw/raw_timetable.json（timetable.py 產生）
       每筆 = {code, type, stops:[{name, arr, dep}...]}
 輸出：json/timetable/timetable_weekday.json、timetable_holiday.json
 

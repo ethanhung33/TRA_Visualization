@@ -6171,7 +6171,9 @@ async function loadTimetableData(dateOrType, { redraw = true } = {}) {
         if (redraw) redrawAll();
 
     } catch (e) {
-        alert(`無法載入時刻表 (${dateOrType})！\n可能是資料尚未爬取。`);
+        alert(typeof DecompressionStream === 'undefined'
+            ? '瀏覽器版本太舊，無法讀取時刻表。\n請更新到 Chrome 80、Safari（iOS）16.4、Firefox 113 以上。'
+            : `無法載入時刻表 (${dateOrType})！\n可能是資料尚未爬取。`);
         console.error(e);
     }
 }

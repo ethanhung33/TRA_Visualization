@@ -26,6 +26,7 @@ except Exception:
     pass
 
 JSON_DIR = Path(__file__).parent.parent / "json"
+RAW_DIR = JSON_DIR.parent / "raw"
 TYPES = {"μS": "ミュースカイ", "μＳ": "ミュースカイ", "快特": "快速特急", "快急": "快速急行", "": "普通"}
 SUBWAY = "名古屋市営地下鉄"
 ALIAS = {"名古屋": "名鉄名古屋", "一宮": "名鉄一宮", "岐阜": "名鉄岐阜"}   # 記事欄用的略稱
@@ -283,7 +284,7 @@ def convert_day(raw, topo, label):
 
 
 def main():
-    raw = json.load(open(JSON_DIR / "raw_timetable.json", encoding="utf-8"))
+    raw = json.load(open(RAW_DIR / "raw_timetable.json", encoding="utf-8"))
     topo = json.load(open(JSON_DIR / "topology.json", encoding="utf-8"))
     out = JSON_DIR / "timetable"
     out.mkdir(exist_ok=True)

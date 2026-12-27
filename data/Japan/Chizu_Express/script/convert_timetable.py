@@ -3,7 +3,7 @@
 """
 convert_timetable.py — 智頭急行 raw → 本專案「車次為中心」格式
 
-入力：json/raw_timetable.json
+入力：raw/raw_timetable.json
 輸出：json/timetable/timetable_weekday.json、timetable_holiday.json
 
 単一線（智頭線）。特急スーパーはくと/いなばは 上郡以西の JR 山陽本線（岡山・京都方面）と

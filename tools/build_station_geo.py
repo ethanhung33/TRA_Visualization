@@ -194,7 +194,7 @@ def _resolve(topology, names, cands):
 
 def _fetch_odpt_toei(topology):
     """ODPT 的車站資料（已存在 raw_railway.json）；同名站共用一個 id，取第一個座標。"""
-    raw = json.loads((ROOT / "data/Japan/Toei/json/raw_railway.json").read_text(encoding="utf-8"))
+    raw = json.loads((ROOT / "data/Japan/Toei/raw/raw_railway.json").read_text(encoding="utf-8"))
     pos = {}
     for s in raw["stations"]:
         pos.setdefault(_norm_ja(s["dc:title"]), (s["geo:long"], s["geo:lat"]))

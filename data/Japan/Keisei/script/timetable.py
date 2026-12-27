@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-timetable.py — 京成電鉄 時刻表爬蟲（駅探 ekitan.com → json/raw_timetable.json）
+timetable.py — 京成電鉄 時刻表爬蟲（駅探 ekitan.com → raw/raw_timetable.json）
 
 1. 每條線每站一頁 × 平日/休日，以 tx 串出每班車的發車時刻（ekitan.collect_lines）。
 2. 逐班抓列車頁（到達時刻、他社區間）。同一班車在本線、押上線、スカイアクセス線各有一個 tx，
@@ -25,6 +25,7 @@ ekitan.INTERVAL = 0.5
 ekitan.COOLDOWNS = ()        # 被擋就停，不自動重試
 
 JSON_DIR = Path(__file__).parent.parent / "json"
+RAW_DIR = JSON_DIR.parent / "raw"
 LINES = {"9400": "本線", "9600": "押上線", "57300": "成田スカイアクセス線", "9700": "千葉線", "12100": "千原線",
          "9500": "金町線", "61200": "松戸線"}
 SIMPLE = {"金町線", "松戸線"}
@@ -44,7 +45,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--stations-only", action="store_true")
     args = ap.parse_args()
-    pages = ekitan.PageCache(JSON_DIR / "raw_timetable.json.partial.jsonl")
+    pages = ekitan.PageCache(RAW_DIR / "raw_timetable.json.partial.jsonl")
     trains = ekitan.collect_lines(pages, LINES, ekitan.topo_names(JSON_DIR))
 
     jobs, sampled = [], Counter()
@@ -89,7 +90,7 @@ def main():
             if key in detail[day]:
                 r["stops"], r["type"], r["opday"] = (detail[day][key][k] for k in ("stops", "type", "opday"))
             out[day].append(r)
-    (JSON_DIR / "raw_timetable.json").write_text(
+    (RAW_DIR / "raw_timetable.json").write_text(
         "{" + ",\n".join(f'"{d}":[\n' + ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in rs) + "]"
                          for d, rs in out.items()) + "}", encoding="utf-8")
     pages.done()

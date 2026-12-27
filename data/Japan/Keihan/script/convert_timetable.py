@@ -3,7 +3,7 @@
 """
 convert_timetable.py — 駅探 raw_timetable.json → 本專案「車次為中心」多 segment 格式
 
-輸入：json/raw_timetable.json（timetable.py 產生）
+輸入：raw/raw_timetable.json（timetable.py 產生）
       每筆 = {code, type, stops:[{name, arr, dep}...]}（stops 已為行進順序、已跨夜處理）
 輸出：json/timetable/timetable_weekday.json、timetable_holiday.json
 
@@ -25,6 +25,7 @@ except Exception:
     pass
 
 JSON_DIR = Path(__file__).parent.parent / "json"
+RAW_DIR = JSON_DIR.parent / "raw"
 OUTSIDE = set()      # 直通區間出現過的站（檢查有沒有混進不該有的）
 
 
@@ -149,7 +150,7 @@ def main():
     STATION_INFO = load_station_info()
     days = ekitan.load_days(JSON_DIR)
     # 鋼索線（男山ケーブル）駅探沒有收錄 → 沿用 2026-06 從 navitime 取得的班表
-    with open(JSON_DIR / "raw_cable.json", encoding="utf-8") as f:
+    with open(RAW_DIR / "raw_cable.json", encoding="utf-8") as f:
         cable = json.load(f)
     for day in ("weekday", "holiday"):
         convert_file(days[day] + cable[day], f"timetable_{day}.json", STATION_INFO)

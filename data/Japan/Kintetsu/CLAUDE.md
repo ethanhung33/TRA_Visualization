@@ -71,7 +71,7 @@ py data/Japan/Kintetsu/script/timetable.py
 
 原始資料只有「從近鐵開往他社」的停站，開進來的車從邊界站才開始。補法：
 - 阪神：讀本專案的 `Hanshin` 班表，以它記的近鐵區間停靠時刻配對；Hanshin 重爬後要重跑這裡的 `convert_timetable.py`。
-- 大阪 Metro 中央線、京都地下鐵烏丸線：`script/subway.py` 抓駅探站頁存成 `json/raw_subway.json`（改點時重抓）。
+- 大阪 Metro 中央線、京都地下鐵烏丸線：`script/subway.py` 抓駅探站頁存成 `raw/raw_subway.json`（改點時重抓）。
   邊界站的發車歸在近鐵線，所以終點要指定為前一站（高井田、くいな橋）。
   中央線連到 `Osaka_Metro`，它的直通區間取自這裡的成品班表，所以近鐵重轉後要重跑 `Osaka_Metro` 的 `convert_timetable.py`。
 

@@ -4,33 +4,23 @@
 //   這裡用到的 topology / settings / timetable / holidaySet 由載入它的一方宣告，不可碰 document。
 // ==========================================
 
-// 讀一份班表。整季／全年共用的班表有壓過的 .bin（tools/pack_timetable.py 產生），下載量約為 gzip 後 JSON 的三成；
-// 沒有 .bin、瀏覽器太舊或內容有問題時改讀 JSON。
-async function loadTimetable(jsonUrl, packed) {
-    if (packed && typeof DecompressionStream !== 'undefined') {
-        try {
-            const res = await fetch(jsonUrl.replace(/\.json$/, '.bin'), { cache: 'no-cache' });
-            if (res.ok && await outdated(res, jsonUrl)) {
-                console.warn(`${jsonUrl} 比 .bin 新，先讀 JSON；上線前要執行 py tools/pack_timetable.py`);
-            } else if (res.ok) {
-                const stream = res.body.pipeThrough(new DecompressionStream('gzip'));
-                return unpackTimetable(new Uint8Array(await new Response(stream).arrayBuffer()));
-            }
-        } catch (e) {
-            console.warn(`${jsonUrl} 的 .bin 讀取失敗，改讀 JSON`, e);
-        }
+// 讀一份班表（.bin 由 tools/pack_timetable.py 從同名的 JSON 壓成；JSON 只留在本機，不在網站上）
+async function loadTimetable(url) {
+    // 本機開發：重轉了 JSON 但還沒重壓時，讀較新的 JSON
+    const jsonUrl = url.replace(/\.bin$/, '.json');
+    const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
+    const [res, json] = await Promise.all([
+        fetch(url, { cache: 'no-cache' }),
+        isLocal ? fetch(jsonUrl, { method: 'HEAD', cache: 'no-store' }) : null,
+    ]);
+    const time = (r) => Date.parse(r.headers.get('Last-Modified'));
+    if (json && json.ok && !(res.ok && time(res) >= time(json))) {
+        console.warn(`${jsonUrl} 比 .bin 新，先讀 JSON；上線前要執行 py tools/pack_timetable.py`);
+        return (await fetch(jsonUrl, { cache: 'no-cache' })).json();
     }
-    const res = await fetch(jsonUrl, { cache: 'no-cache' });
-    if (!res.ok) throw new Error(`找不到檔案: ${jsonUrl}`);
-    return res.json();
-}
-
-// 本機開發時檢查：重轉了 JSON 卻忘了重壓 .bin（線上不檢查，少一次連線）
-async function outdated(binRes, jsonUrl) {
-    if (!['localhost', '127.0.0.1'].includes(location.hostname)) return false;
-    const json = await fetch(jsonUrl, { method: 'HEAD', cache: 'no-store' });
-    const time = (res) => Date.parse(res.headers.get('Last-Modified'));
-    return json.ok && time(json) > time(binRes);
+    if (!res.ok) throw new Error(`找不到檔案: ${url}`);
+    const stream = res.body.pipeThrough(new DecompressionStream('gzip'));
+    return unpackTimetable(new Uint8Array(await new Response(stream).arrayBuffer()));
 }
 
 // .bin → 與 JSON 相同的車次陣列；格式說明見 tools/pack_timetable.py 檔頭
@@ -112,10 +102,10 @@ async function fetchSystemDay(sysPath, sset, dateOrType, holidays = holidaySet, 
         // 0. 根據策略，決定「今天」與「昨天」的檔案路徑
         // ------------------------------------------
         if (sset.data_fetch_strategy === "SINGLE_FILE") {
-            // 🚃 情境 4 (觀光單一班表，如嵐山小火車)：全年共用一份 timetable_all.json
+            // 🚃 情境 4 (觀光單一班表，如嵐山小火車)：全年共用一份 timetable_all
             // 由 available_dates.json 限定可選營運日（公休日於月曆中反灰）。
             targetDateStr = dateOrType;
-            todayFileUrl = `${dirc_path}timetable/timetable_all.json`;
+            todayFileUrl = `${dirc_path}timetable/timetable_all.bin`;
             yestFileUrl = todayFileUrl; // 同一份，由下面的日期過濾分出今天與昨天
             const yestObj = new Date(dateOrType);
             yestObj.setDate(yestObj.getDate() - 1);
@@ -124,12 +114,12 @@ async function fetchSystemDay(sysPath, sset, dateOrType, holidays = holidaySet, 
             // 🚄 情境 2 (台鐵/高鐵)：每日獨立檔案
             targetDateStr = dateOrType;
             let formattedDate = dateOrType.replace(/-/g, '');
-            todayFileUrl = `${dirc_path}timetable/timetable_${formattedDate}.json`;
+            todayFileUrl = `${dirc_path}timetable/timetable_${formattedDate}.bin`;
 
             let yestObj = new Date(dateOrType);
             yestObj.setDate(yestObj.getDate() - 1); 
             targetYestStr = `${yestObj.getFullYear()}-${String(yestObj.getMonth() + 1).padStart(2, '0')}-${String(yestObj.getDate()).padStart(2, '0')}`;
-            yestFileUrl = `${dirc_path}timetable/timetable_${targetYestStr.replace(/-/g, '')}.json`;
+            yestFileUrl = `${dirc_path}timetable/timetable_${targetYestStr.replace(/-/g, '')}.bin`;
             
         } else if (sset.data_fetch_strategy === "WEEKEND_FILE") {
             // 情境 1 & 3 都是讀取平假日檔案，但來源參數不同
@@ -158,13 +148,12 @@ async function fetchSystemDay(sysPath, sset, dateOrType, holidays = holidaySet, 
                 yestType = dateOrType; // 私鐵殘影借用同一份推算
             }
 
-            todayFileUrl = `${dirc_path}timetable/timetable_${todayType}.json`;
-            yestFileUrl = `${dirc_path}timetable/timetable_${yestType}.json`;
+            todayFileUrl = `${dirc_path}timetable/timetable_${todayType}.bin`;
+            yestFileUrl = `${dirc_path}timetable/timetable_${yestType}.bin`;
         }
 
     const sameFile = yestFileUrl === todayFileUrl;
-    const packed = sset.data_fetch_strategy !== "DAILY_FILE";
-    const yestPromise = sameFile || !withYest ? null : loadTimetable(yestFileUrl, packed).catch(() => null);
+    const yestPromise = sameFile || !withYest ? null : loadTimetable(yestFileUrl).catch(() => null);
     // service_calendar（選用）：行駛日很零散、數量又多的系統，各車次以 service 指向共用的行駛日表
     //   {start: 'YYYY-MM-DD', patterns: ['f3…']}：每個十六進位字代表 4 天，最早的一天是最低位元
     const servicePromise = sset.service_calendar
@@ -172,7 +161,7 @@ async function fetchSystemDay(sysPath, sset, dateOrType, holidays = holidaySet, 
             if (!r.ok) throw new Error(`找不到檔案: ${dirc_path}${sset.service_calendar}`);
             return r.json();
         }) : null;
-    const all = await loadTimetable(todayFileUrl, packed);
+    const all = await loadTimetable(todayFileUrl);
     const services = await servicePromise;
     const runsOn = (service, dateStr) => {
         const day = Math.round((Date.parse(dateStr) - Date.parse(services.start)) / 86400000);

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-timetable.py — 阪神電気鉄道 時刻表爬蟲（駅探 ekitan.com → json/raw_timetable.json）
+timetable.py — 阪神電気鉄道 時刻表爬蟲（駅探 ekitan.com → raw/raw_timetable.json）
 
 2026-12 起 navitime 連不上（一律 403），改用駅探。爬蟲本體在 tools/ekitan.py。
 

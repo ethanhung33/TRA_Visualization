@@ -36,9 +36,16 @@ py data/Italy/Rail/script/convert_timetable.py
 py data/Japan/<路線>/script/timetable.py
 ```
 
-**壓縮時刻表**（重轉任何整季／全年共用的班表後都要執行，否則線上仍是舊班表；`update.ps1` 會自動執行）
+**壓縮時刻表**（重轉任何班表後都要執行，否則線上仍是舊班表；`update.ps1` 會自動執行）
 ```
 py tools/pack_timetable.py                  # 只重做 JSON 比 .bin 新的
+py tools/pack_timetable.py --unpack         # 從 .bin 還原本機缺少的 JSON（剛 clone 下來時先執行）
+```
+
+**備份原始爬蟲資料**（`raw/` 底下的 `raw_*.json` 等；`main` 不追蹤，備份在 `raw-data` 分支）
+```
+py tools/raw_data.py save                   # 重爬後執行，再 git push origin raw-data
+py tools/raw_data.py restore                # 還原本機缺少的檔案（剛 clone 下來、要重轉班表時）
 ```
 
 **更新可用日期清單**
@@ -70,14 +77,17 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 每個路線目錄的結構：
 - `json/topology.json` — 路線拓樸（車站清單、里程、分岔/環狀連通性）
 - `json/setting.json` — 視覺設定（車種顏色、view presets、時區、日曆類型）
-- `json/timetable/timetable_YYYYMMDD.json` — 每日編譯後時刻表（前端直接讀取）
-- `json/timetable/timetable_*.bin` — 上面 JSON 的壓縮版（`WEEKEND_FILE`、`SINGLE_FILE` 的系統才有），前端優先讀它；由 `tools/pack_timetable.py` 產生，要提交，不可手改
+- `json/timetable/timetable_YYYYMMDD.json` — 每日編譯後時刻表（整季共用的是 `timetable_weekday/holiday.json`，全年一份的是 `timetable_all.json`）。
+  只存在本機，`.gitignore` 排除；所有腳本與工具都讀寫這份
+- `json/timetable/timetable_*.bin` — 上面 JSON 的壓縮版，前端讀的是它；由 `tools/pack_timetable.py` 產生，要提交，不可手改
 - `json/available_dates.json` — 可用日期清單
 - `json/schematic_spec.json` — 手寫的示意路網圖版面（選用；格點折線 + 支線方向，見 `tools/schematic_layout.py` 檔頭）。沒有此檔時以約束圖自動排版：只用相對關係（各交會站的環繞順序、相鄰站的左右上下）與站數，LP 求解（需 scipy）
 - `json/stations_geo.json` — 車站經緯度與示意座標 `schematic`／轉角 `schematic_bends`（選用）。有此檔才顯示「🗺️ 從路網圖選線」；刻意不放進 topology.json，因為 `build_topology.py` 重新產生時會整份覆寫
 - `script/` — 爬蟲與資料轉換腳本；手工整理的對照表也放這裡（要提交）
-- `raw/` — 下載來的原始檔（GTFS、NeTEx、PDF…）與解析暫存檔，`.gitignore` 以 `data/**/raw/` 排除。只存在本機，所以下載網址要寫在該系統的 `CLAUDE.md`，以後可能抓不到的檔案另外備份。
-  日本系統的 `json/raw_*.json` 是例外：`tools/ekitan.py` 固定讀寫這個位置，且已提交，維持原位（重爬很慢，git 是唯一的備份）
+- `raw/` — 原始檔，`.gitignore` 以 `data/**/raw/` 排除，網站上沒有。分兩種：
+  - 爬下來的 `raw_*.json`（以及高鐵的 `timetable_*.json`、JR 西日本的 `data_new.json`）：重爬很慢，備份在 `raw-data` 分支，由 `tools/raw_data.py` 存取。
+    不要直接 `git switch raw-data`，切回來時 git 會刪掉本機的檔案
+  - 下載來的 GTFS、NeTEx、PDF 與解析暫存檔：只存在本機，所以下載網址要寫在該系統的 `CLAUDE.md`，以後可能抓不到的檔案另外備份
 
 `data/global.json` 定義所有國家與路線的入口清單（`is_active` 控制首頁是否顯示）。首頁一國一張卡片（`makeCountryCard`）：
 直接列 `systems` 的國家是小卡片；改用 `groups` 依地區分組的國家（日本）排最後、佔滿整列，一次只列出一個地區，並記住上次看的地區。
@@ -98,9 +108,9 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 **`timezone`**（setting.json，選用）：IANA 時區名稱，給有夏令時間的地區；載入時換算成 `timezone_offset`，「今天」也改用當地日期。
 **行駛日**：`dates`／`exclude_dates` 只在 `calendar_type: WEEKDAY_BITMAP` 生效，`WEEKEND_SELECT` 會忽略。
 **`day_kind`**（車次，選用）：`"saturday"`／`"holiday"`，給週六與假日班表不同、但同放在休日檔的車（範例 `data/Japan/Toei/`）。國定假日落在週六時算 `holiday`。
-**`.bin` 班表**：格式見 `tools/pack_timetable.py` 檔頭，由 `core.js` 的 `unpackTimetable` 解碼；下載量約為 gzip 後 JSON 的三成，解碼也比 `JSON.parse` 快。
-JSON 仍是唯一的原始資料，工具一律讀寫 JSON。沒有 `.bin`、瀏覽器不支援 `DecompressionStream` 或檔案損壞時自動改讀 JSON；
-在 localhost 若 JSON 比 `.bin` 新，會改讀 JSON 並在主控台警告（線上不檢查）。時刻只存到 0.01 分。
+**`.bin` 班表**：格式見 `tools/pack_timetable.py` 檔頭，由 `core.js` 的 `unpackTimetable` 解碼；下載量約為 gzip 後 JSON 的三成，解碼也比 `JSON.parse` 快。時刻只存到 0.01 分。
+在 localhost 若 JSON 比 `.bin` 新（或還沒有 `.bin`），會改讀 JSON 並在主控台警告；線上只有 `.bin`。需要 `DecompressionStream`（Chrome 80、Safari 16.4、Firefox 113 以上）。
+2026-12 以前的 commit 有提交這些 JSON 與原始爬蟲資料：切到那些舊分支再切回來，git 會刪掉本機的檔案，用 `--unpack` 與 `raw_data.py restore` 還原。
 **快取**：`index.html` 以 `core.js?v=…`、`main.js?v=…`、`style.css?v=…` 引用；改了哪個就換哪個的版本號（改 `transfer_worker.js` 則換 `core.js` 的，worker 沿用它），
 否則瀏覽器（GitHub Pages `max-age=600`、手機更久）會用舊檔配新資料（曾造成組合系統新幹線全變白色）。
 **組合系統路網圖**：`py tools/compose_topology.py Japan/Hokuriku` 產生合併拓樸（只給離線工具用，前端不讀），
@@ -156,7 +166,7 @@ worker 只載入那些、用 `prefix_ids` 組合成一份班表再查；符合�
 | `StopPattern` | 停站圖：由當天時刻表統計目前視圖各車種的停靠比例，畫成車種×車站的對照圖 |
 | `DirectMap` | 直達圖（車站面板的按鈕）：從本站不換車能到的站疊成樹，依出發方向分頁，各站標出指定時刻以後最早抵達的那班車。通過站由拓樸補上（很多系統的班表省略通過站），他社區間讀 `system_path` 的拓樸，沒收錄的公司以停站最多的列車當站序；`rejoin()` 把分開又會合的路（山線／海線）接回主線，環狀線的兩個方向不合併。以站名認站，但他社區間裡與自家車站同名的站算另一站（key 為「池袋@東京メトロ」），除非該公司的區間用自家站碼記過它、它接著自家區間，或連續兩站在自家路線上也相鄰（共用軌道）。`coupled_with` 接續的車視為同一班 |
 
-### 時刻表 JSON 格式
+### 時刻表 JSON 格式（本機；前端解開 `.bin` 後也是同樣的內容）
 
 編譯後的時刻表以「車次為中心」儲存：
 ```json
@@ -196,7 +206,7 @@ worker 只載入那些、用 `prefix_ids` 組合成一份班表再查；符合�
 
 1. 在 `data/<國家>/<路線>/json/` 建立 `topology.json`、`setting.json`
 2. 撰寫 `script/timetable.py` 產生 `timetable_YYYYMMDD.json`
-   整季／全年共用的班表再執行 `py tools/pack_timetable.py <國家>/<路線>`
+   再執行 `py tools/pack_timetable.py <國家>/<路線>` 壓成前端讀的 `.bin`
 3. 在 `data/global.json` 新增路線項目（`is_active: true`）
 4. 前端 `index.html` 視需要新增對應按鈕，觸發 `init('data/<國家>/<路線>/')`
 5. 執行 `py tools/subset_font.py` 重新產生字型子集（`fonts/GlowSans-subset.woff2` 只含已收錄的字，新站名若有新字會改用系統字型顯示）

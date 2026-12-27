@@ -20,12 +20,13 @@ except Exception:
     pass
 
 JSON_DIR = Path(__file__).parent.parent / "json"
+RAW_DIR = JSON_DIR.parent / "raw"
 WEDNESDAY = 2
 
 
 def published_season(today):
     """→ (開始日, 終了日, 運休日の集合)。読めなければ None。"""
-    with open(JSON_DIR / "raw_timetable.json", encoding="utf-8") as f:
+    with open(RAW_DIR / "raw_timetable.json", encoding="utf-8") as f:
         raw = json.load(f)
     text = next((t["opday"] for t in raw["weekday"] if "運休" in t["opday"]), "")
     text = unicodedata.normalize("NFKC", text)

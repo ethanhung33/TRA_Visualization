@@ -65,7 +65,7 @@ py data/Japan/JR_West/script/patch_ir_through.py     # 補 IR／のと鉄道 區
 駅探轉出的班次只派到 JR 區間：七尾線列車在津幡斷掉，特急能登かがり火（金沢發著、津幡不停）
 看起來從羽咋出發；のと鉄道直通車也看不到穴水側。`convert_jrwest.py` 之後執行
 `py data/Japan/JR_West/script/patch_ir_through.py [--fetch]`：用駅探的七尾線各站清單
-（`json/raw_nanao_ekitan.json`）以「車次＋共同站時刻」配對，把 金沢–津幡 包成
+（`raw/raw_nanao_ekitan.json`）以「車次＋共同站時刻」配對，把 金沢–津幡 包成
 `IRいしかわ鉄道`、和倉温泉–穴水 包成 `のと鉄道` 的 is_other 段。
 只掃 IR 各站不夠：上行能登かがり火在 IR 區間只停終點金沢，不會出現在任何 IR 站的發車清單。
 

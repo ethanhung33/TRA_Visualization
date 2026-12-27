@@ -28,6 +28,7 @@ except Exception:
     pass
 
 JSON_DIR = Path(__file__).parent.parent / "json"
+RAW_DIR = JSON_DIR.parent / "raw"
 DAY_START = 180        # 3:00 前始發的車算前一天的深夜
 BORDER, TOEI, TOEI_PATH = "新宿", "都営交通", "data/Japan/Toei/"
 
@@ -169,7 +170,7 @@ def build(no, typ, stops, topo, ips, problems):
 
 def main():
     topo = Topo()
-    raw = load(JSON_DIR / "raw_timetable.json")
+    raw = load(RAW_DIR / "raw_timetable.json")
     ips = interpolators(topo)
     problems = Counter()
     (JSON_DIR / "timetable").mkdir(exist_ok=True)

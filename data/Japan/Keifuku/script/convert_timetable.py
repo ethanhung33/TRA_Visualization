@@ -3,7 +3,7 @@
 """
 convert_timetable.py — 京福電気鉄道（嵐電）raw → 本專案「車次為中心」格式
 
-入力：json/raw_timetable.json
+入力：raw/raw_timetable.json
 輸出：json/timetable/timetable_weekday.json、timetable_holiday.json
 
 嵐山本線・北野線は帷子ノ辻（RD08）で交會。多 segment 切分は阪急/京阪と同じ

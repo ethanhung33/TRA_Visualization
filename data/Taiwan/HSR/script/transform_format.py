@@ -111,9 +111,10 @@ if __name__ == "__main__":
     # 使用 pathlib 處理路徑
     SCRIPT_DIR = Path(__file__).parent
     JSON_DIR = SCRIPT_DIR.parent / "json"
+    RAW_DIR = JSON_DIR.parent / "raw"
     
-    # 使用你自訂的路徑結構 (raw_data -> timetable)
-    input_file = JSON_DIR / "raw_data" / f"timetable_{date}.json"
+    # 使用你自訂的路徑結構 (raw -> timetable)
+    input_file = RAW_DIR / f"timetable_{date}.json"
     remove_dash_date = date.replace("-", "")
     output_file = JSON_DIR / "timetable" / f"timetable_{remove_dash_date}.json"
     

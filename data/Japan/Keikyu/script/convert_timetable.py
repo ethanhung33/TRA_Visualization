@@ -24,6 +24,7 @@ except Exception:
     pass
 
 JSON_DIR = Path(__file__).parent.parent / "json"
+RAW_DIR = JSON_DIR.parent / "raw"
 TOEI = Path(__file__).resolve().parents[2] / "Toei" / "json"
 KAMATA, SENGAKUJI = "京急蒲田", "泉岳寺"
 DAY_START = 180        # 3:00 前的時刻算前一天的深夜
@@ -158,7 +159,7 @@ def main():
     router = Router(topo)
     km = {frozenset((a["name"], b["name"])): b["km"] - a["km"] for seg in topo["segments"] for a, b in zip(seg["stations"], seg["stations"][1:])}
     sid = {s["name"]: s["id"] for seg in topo["segments"] for s in seg["stations"]}
-    raw = load(JSON_DIR / "raw_timetable.json")
+    raw = load(RAW_DIR / "raw_timetable.json")
     for day in ("weekday", "holiday"):
         print(day)
         legs = join_at_kamata([to_leg(c) for c in raw if c["day"] == day])

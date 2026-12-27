@@ -180,13 +180,16 @@ foreach ($route in $selected) {
     Log ""
 }
 
-# 前端讀的是壓過的 .bin，JSON 有更新就要重壓（只做比 .bin 新的檔案）
+# 前端讀的是壓過的 .bin（JSON 不提交），有更新就要重壓（只做比 .bin 新的檔案）
 Log ">>> 壓縮時刻表 (.bin)" "Cyan"
 $code = Invoke-Logged -ScriptPath "tools/pack_timetable.py"
 if ($code -ne 0) {
     $results += [PSCustomObject]@{ Route = "壓縮時刻表 (.bin)"; Key = "pack"; Status = "FAILED"; Seconds = 0 }
     Log "    [失敗] tools/pack_timetable.py 結束碼 $code" "Red"
 }
+Log ""
+
+Log "[提醒] 有重爬原始資料的話，執行 py tools/raw_data.py save 備份到 raw-data 分支，再 git push origin raw-data" "Yellow"
 Log ""
 
 Log "============================================"

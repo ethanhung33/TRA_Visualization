@@ -30,6 +30,7 @@ except Exception:
     pass
 
 JSON_DIR = Path(__file__).parent.parent / "json"
+RAW_DIR = JSON_DIR.parent / "raw"
 SEG = {"天神大牟田線": "omuta", "太宰府線": "dazaifu", "甘木線": "amagi", "貝塚線": "kaizuka"}
 DAY_START = 180        # 3:00 前始發的車算前一天的深夜
 # 平日班表每天一班（https://www.nishitetsu.jp/train/service/nliner/）。天神、薬院 只能上車，其餘只能下車；到達時刻即發車時刻
@@ -96,7 +97,7 @@ def service_days(r, dates):
 
 def dated_records(problems):
     """→ {day: [列車＋run（該檔所屬日期中有開的）]}，與各檔的日期"""
-    raw, dated, off = load(JSON_DIR / "raw_timetable.json"), load(JSON_DIR / "raw_dates.json"), set(load(JSON_DIR / "holidays.json"))
+    raw, dated, off = load(RAW_DIR / "raw_timetable.json"), load(RAW_DIR / "raw_dates.json"), set(load(JSON_DIR / "holidays.json"))
     pool = {"weekday": [], "holiday": []}
     for d in dated["dates"]:
         pool["holiday" if date.fromisoformat(d).weekday() >= 5 or d in off else "weekday"].append(d)

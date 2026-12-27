@@ -5,14 +5,14 @@ patch_ir_through.py — 補上七尾線列車在 IRいしかわ鉄道 區間（�
 
 JR 西日本的原始資料（data_new.json）只有 JR 區間：七尾線列車在津幡就斷掉，
 特急能登かがり火（金沢發著、津幡不停）更是看起來從羽咋出發。
-駅探的七尾線各站清單有這些車的全程（json/raw_nanao_ekitan.json，`--fetch` 重爬；
+駅探的七尾線各站清單有這些車的全程（raw/raw_nanao_ekitan.json，`--fetch` 重爬；
 只掃 IR 各站不夠：上行能登かがり火在 IR 區間只停終點金沢，不會出現在任何 IR 站的發車清單），
 以「車次（| 之前）＋ 某個七尾線停靠站的時刻相同」配對，把 IR 區間包成 is_other 段
 （境界站用 JR 拓樸 id）。前端在底部資訊面板列出 IR 區間停靠。
 
 另外補上**現行的觀光列車**（`append_tourist`）：data_new.json 是上半年的資料，花嫁のれん・べるもんた
-都標 valid_until 2026-06-28 而不再顯示；改從駅探（七尾線＋城端線＋氷見線，json/raw_*_ekitan.json）取
-現行班次，行駛日取自逐日掃描（json/raw_*_dates.json），以 irregular＋dates 加進兩個檔（標 `source: "ekitan"`，重跑時先移除再加，冪等）。
+都標 valid_until 2026-06-28 而不再顯示；改從駅探（七尾線＋城端線＋氷見線，raw/raw_*_ekitan.json）取
+現行班次，行駛日取自逐日掃描（raw/raw_*_dates.json），以 irregular＋dates 加進兩個檔（標 `source: "ekitan"`，重跑時先移除再加，冪等）。
 
 需在 convert_jrwest.py 之後執行（會改寫 timetable_weekday/holiday.json）：
     py data/Japan/JR_West/script/convert_jrwest.py
@@ -31,11 +31,12 @@ except Exception:
 
 ROOT = Path(__file__).resolve().parents[4]
 JSON_DIR = Path(__file__).parent.parent / "json"
-RAW = JSON_DIR / "raw_nanao_ekitan.json"
+RAW_DIR = JSON_DIR.parent / "raw"
+RAW = RAW_DIR / "raw_nanao_ekitan.json"
 NANAO_EKITAN = {"38400": "JR七尾線"}
-RAW_JH = JSON_DIR / "raw_johana_himi_ekitan.json"
+RAW_JH = RAW_DIR / "raw_johana_himi_ekitan.json"
 # 逐日掃描結果（實際行駛日＋代表日沒列的臨時列車），對應上面兩個 raw
-DATES = {RAW: JSON_DIR / "raw_nanao_dates.json", RAW_JH: JSON_DIR / "raw_johana_himi_dates.json"}
+DATES = {RAW: RAW_DIR / "raw_nanao_dates.json", RAW_JH: RAW_DIR / "raw_johana_himi_dates.json"}
 JH_EKITAN = {"37500": "JR城端線", "37200": "JR氷見線"}
 TOURIST_SEGS = ("nanao_line", "johana_line", "himi_line")
 # 駅探種別 → JR_West 既有的 type 標籤（沿用其 train_color）；不在此表的非普通車照 ekitan 預設規則

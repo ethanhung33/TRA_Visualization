@@ -124,7 +124,7 @@ def process_date(date_str, json_dir):
         return False
         
     # 保存原始資料
-    raw_dir = json_dir / "raw_data"
+    raw_dir = json_dir.parent / "raw"
     raw_dir.mkdir(parents=True, exist_ok=True)
     raw_file = raw_dir / f"timetable_{date_str}.json"
     with open(raw_file, "w", encoding="utf-8") as f:

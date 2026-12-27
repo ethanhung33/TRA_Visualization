@@ -29,6 +29,7 @@ import ekitan            # noqa: E402
 import convert_jrwest    # noqa: E402
 
 JSON_DIR = HERE.parent / "json"
+RAW_DIR = JSON_DIR.parent / "raw"
 # 由 patch_ir_through.py 另行加入（實際行駛日來自逐日掃描）
 SKIP_TYPES = {"花嫁のれん", "ベル・モンターニュ・エ・メール(べるもんた)", "ベル・モンターニュ・エ・メールべるもんた"}
 MIN_SHARED = 3           # 連續幾個站間時刻相同才算同一列車（複線並走偶爾會同分）
@@ -75,7 +76,7 @@ HOLS = {date.fromisoformat(d) for d in json.load(open(ekitan.HOLIDAYS_JSON, enco
 def old_breaks():
     """舊資料的（前車次, 後車次）→ 換號站。沒有舊檔時只靠路線範圍判斷。"""
     out = defaultdict(set)
-    p = JSON_DIR / "data_new.json"
+    p = RAW_DIR / "data_new.json"
     for t in json.load(open(p, encoding="utf-8")) if p.exists() else []:
         if t.get("直通運転"):
             out[(t["列車番号"], t["直通運転"])].add(ekitan.clean_station_name(t["data"][-1]["sta"]))
@@ -272,8 +273,8 @@ def load_dated():
     by_day, holidays = defaultdict(list), {d.isoformat() for d in HOLS}
     dates = None
     for raw_name, dates_name in (("raw_timetable.json", "raw_dates.json"), ("raw_extra.json", "raw_extra_dates.json")):
-        raw = json.load(open(JSON_DIR / raw_name, encoding="utf-8"))
-        dated = json.load(open(JSON_DIR / dates_name, encoding="utf-8"))
+        raw = json.load(open(RAW_DIR / raw_name, encoding="utf-8"))
+        dated = json.load(open(RAW_DIR / dates_name, encoding="utf-8"))
         dates = dates or dated["dates"]
         assert dates == dated["dates"], "兩份逐日掃描的日期範圍不同，請重跑 timetable.py --dates-only"
         extra = {t["tx"]: t for t in dated["extra"]}

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-timetable.py — 下載名鐵官方「路線別時刻表」PDF 並解析 → json/raw_timetable.json
+timetable.py — 下載名鐵官方「路線別時刻表」PDF 並解析 → raw/raw_timetable.json
 
 資料源：https://www.meitetsu.co.jp/train/timetable/index.html（約 60 個 PDF，每線 × 平日/土休 × 上下行）
 檔名 `YYYYMMDD_<線>_<W|H><1|2>.pdf`：W=平日、H=土・休日；1=下り、2=上り。
@@ -39,7 +39,8 @@ except Exception:
 BASE = "https://www.meitetsu.co.jp"
 INDEX = BASE + "/train/timetable/index.html"
 HEADERS = {"User-Agent": "Mozilla/5.0"}
-OUT = Path(__file__).parent.parent / "json" / "raw_timetable.json"
+OUT = Path(__file__).parent.parent / "raw" / "raw_timetable.json"
+OUT.parent.mkdir(exist_ok=True)
 NAME = re.compile(r"(\d{8})_([A-Z]{2})_([WH])([12])(?:_\d+)?\.pdf$")
 
 

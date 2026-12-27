@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-limited.py — 直通他社的座席指定列車（THライナー、ロマンスカー、S-TRAIN）整班車的時刻 → json/raw_limited.json
+limited.py — 直通他社的座席指定列車（THライナー、ロマンスカー、S-TRAIN）整班車的時刻 → raw/raw_limited.json
 
 各站時刻表只列「能上車」的發車，Metro 線內只供下車的車會缺一段或整班不見，所以另外處理：
 1. 站頁上有的車：以列車 id 查官網停靠頁（/api/stop），取得含他社區間的整班車。
@@ -16,7 +16,7 @@ import re
 import sys
 import unicodedata
 
-from convert_timetable import Data, JSON_DIR, LIMITED, clean
+from convert_timetable import Data, RAW_DIR, LIMITED, clean
 from arrivals import API, iso
 from through import minutes
 
@@ -62,7 +62,7 @@ def main():
                 out[sch].append({"id": "", "no": tx.split("-")[-1], "type": kind, "dest": dest, "opday": page["opday"], "stops": stops})
     if ekitan.FAILS:
         sys.exit(f"失敗，不寫檔：{ekitan.FAILS}")
-    (JSON_DIR / "raw_limited.json").write_text(
+    (RAW_DIR / "raw_limited.json").write_text(
         "{" + ",\n".join(f'"{d}":[\n' + ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in rs) + "]"
                          for d, rs in out.items()) + "}", encoding="utf-8")
     for d, rs in out.items():

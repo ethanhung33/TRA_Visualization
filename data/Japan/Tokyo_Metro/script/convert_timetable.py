@@ -27,6 +27,7 @@ except Exception:
     pass
 
 JSON_DIR = Path(__file__).parent.parent / "json"
+RAW_DIR = JSON_DIR.parent / "raw"
 METRO, TOEI = 113, 121
 LOCAL = "各駅停車"
 MERGE_GAP = 15      # 同番号的兩段相隔幾分鐘以內視為同一班車
@@ -135,7 +136,7 @@ class TokyuThrough:
              "東武鉄道": "data/Japan/Tobu/", "西武鉄道": "data/Japan/Seibu/"}
 
     def __init__(self, schedule):
-        path = JSON_DIR / "raw_through.json"
+        path = RAW_DIR / "raw_through.json"
         raw = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
         self.stops = {k.split("|")[1]: v for k, v in raw.items() if k.startswith(schedule + "|")}
 
@@ -225,7 +226,7 @@ class Data:
     def __init__(self):
         self.topo = json.loads((JSON_DIR / "topology.json").read_text(encoding="utf-8"))
         self.seg = {s["id"]: {st["name"]: st["id"] for st in s["stations"]} for s in self.topo["segments"]}
-        self.raw = json.loads((JSON_DIR / "raw_timetable.json").read_text(encoding="utf-8"))
+        self.raw = json.loads((RAW_DIR / "raw_timetable.json").read_text(encoding="utf-8"))
         self.seibu = {clean(o[5]) for r in self.raw if r["code"] == "F06"
                       for b in r["boards"] if b["company"] not in (METRO, TOEI, 120, 123) for o in b["ops"]}
 
@@ -358,7 +359,7 @@ class Limited:
 
     def __init__(self, data, schedule):
         self.data = data
-        self.raw = json.loads((JSON_DIR / "raw_limited.json").read_text(encoding="utf-8"))[schedule]
+        self.raw = json.loads((RAW_DIR / "raw_limited.json").read_text(encoding="utf-8"))[schedule]
         self.ids = {r["id"] for r in self.raw if r["id"]}
 
     def outside(self, part, company, border_id, border):
@@ -424,7 +425,7 @@ class Limited:
 
 def main():
     data = Data()
-    runs = json.loads((JSON_DIR / "raw_arrivals.json").read_text(encoding="utf-8"))
+    runs = json.loads((RAW_DIR / "raw_arrivals.json").read_text(encoding="utf-8"))
     ip = PassInterpolator(data.topo)
     out_dir = JSON_DIR / "timetable"
     out_dir.mkdir(exist_ok=True)

@@ -3,7 +3,7 @@
 """
 convert_timetable.py — 阪神電気鉄道 raw → 本專案「車次為中心」格式
 
-入力：json/raw_timetable.json
+入力：raw/raw_timetable.json
 輸出：json/timetable/timetable_weekday.json、timetable_holiday.json
 
 本線・なんば線・武庫川線は大物（HS08）・武庫川（HS12）で交會 → compile_train で切分。

@@ -32,6 +32,7 @@ except Exception:
     pass
 
 JSON_DIR = Path(__file__).parent.parent / "json"
+RAW_DIR = JSON_DIR.parent / "raw"
 DAY_START = 180        # 3:00 前始發的車算前一天的深夜
 # 不加「特急」的種別；其餘都是特急的列車名（けごん、りょうもう、スカイツリーライナー…）
 PLAIN = {"普通", "区間準急", "準急", "区間急行", "急行", "快速", "快速急行", "川越特急", "Fライナー", "THライナー", "TJライナー",
@@ -354,7 +355,7 @@ def sl_items(merged, day):
 
 def th_liners(day):
     """下行 THライナー 在東武區間只能下車，各站的時刻表不列 → 整班車取自 Tokyo_Metro 的 raw_limited.json"""
-    raw = load(ROOT / "data/Japan/Tokyo_Metro/json/raw_limited.json")[day]
+    raw = load(ROOT / "data/Japan/Tokyo_Metro/raw/raw_limited.json")[day]
     return [{"no": r["no"], "type": "THライナー", "stops": ekitan.to_stops(r["stops"], DAY_START), "links": [], "op": "daily",
              "dates": [], "west": False, "second": False}
             for r in raw if r["type"] == "THライナー" and clean_station_name(r["stops"][-1][0]) in ("久喜", "南栗橋")]
@@ -362,7 +363,7 @@ def th_liners(day):
 
 def main():
     topo = Topo()
-    raw = load(JSON_DIR / "raw_timetable.json")
+    raw = load(RAW_DIR / "raw_timetable.json")
     ip = PassInterpolator(topo.raw)
     problems = Counter()
     (JSON_DIR / "timetable").mkdir(exist_ok=True)

@@ -31,7 +31,7 @@ py data/Taiwan/HSR/script/fetch_and_transform_hsr.py
 **每日額度限制**：TDX 免註冊模式有速率限制，實測一天大約只能抓 ~20 天就會開始回傳 429；腳本偵測到 429 會直接停止該次抓取（不會浪費請求硬撞剩餘天數），額度隔天重置後重跑即可接續往後補。
 
 **流程**:
-1. 下載原始 TDX JSON → 存至 `json/raw_data/timetable_{date}.json`（備份用）
+1. 下載原始 TDX JSON → 存至 `raw/timetable_{date}.json`（備份用）
 2. 轉換格式：`ArrivalTime`/`DepartureTime` (`HH:MM`) → 分鐘數，小於 4 點視為跨夜加 1440
 3. `v` 值：首站 `0`、末站 `3`、中間站 `1`（注意：TRA 腳本用 `PASS=2`，HSR 只用 `0/1/3`）
 4. 輸出至 `json/timetable/timetable_YYYYMMDD.json`

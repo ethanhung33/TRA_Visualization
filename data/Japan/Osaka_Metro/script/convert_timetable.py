@@ -31,6 +31,7 @@ except Exception:
 
 JAPAN = ROOT / "data/Japan"
 JSON_DIR = Path(__file__).parent.parent / "json"
+RAW_DIR = JSON_DIR.parent / "raw"
 SEG = {"御堂筋線": "midosuji", "谷町線": "tanimachi", "四つ橋線": "yotsubashi", "中央線": "chuo", "千日前線": "sennichimae",
        "堺筋線": "sakaisuji", "長堀鶴見緑地線": "nagahori", "今里筋線": "imazatosuji", "南港ポートタウン線": "nanko"}
 BORDER = {"堺筋線": ("阪急", "Hankyu", "天神橋筋六丁目"), "中央線": ("近鉄", "Kintetsu", "長田")}
@@ -66,7 +67,7 @@ def page_stops(raw):
 def hankyu_trips(day):
     """→ {番号: 整班車 [[站, 到, 發]]}，只收經過堺筋線的車"""
     out = {}
-    for t in load(JAPAN / "Hankyu/json/raw_timetable.json")[day]:
+    for t in load(JAPAN / "Hankyu/raw/raw_timetable.json")[day]:
         stops = page_stops(t["stops"])
         if "恵美須町" in {n for n, _, _ in stops} and len(stops) > len(out.get(t["no"], ())):
             out[t["no"]] = stops
@@ -125,8 +126,8 @@ BORDER_NAME = {}
 def main():
     topo = load(JSON_DIR / "topology.json")
     seg_ids = {s["id"]: {plain(st["name"]): st["id"] for st in s["stations"]} for s in topo["segments"]}
-    raw, ip, output = load(JSON_DIR / "raw_timetable.json"), PassInterpolator(topo), {}
-    for day, rs in load(JSON_DIR / "raw_event.json").items():
+    raw, ip, output = load(RAW_DIR / "raw_timetable.json"), PassInterpolator(topo), {}
+    for day, rs in load(RAW_DIR / "raw_event.json").items():
         raw[day] += [{**r, "event": True} for r in rs]
     BORDER_NAME.update({seg_ids[SEG[line]][name]: name for line, (_, _, name) in BORDER.items()})
     proper = {system: {plain(n): n for n in topo_names(system).values()} for _, system, _ in BORDER.values()}
