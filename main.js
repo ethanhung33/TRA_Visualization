@@ -6471,6 +6471,7 @@ const NetworkMap = (() => {
     const footerEl = modal.querySelector('.network-map-footer');
     const titleEl = document.getElementById('network-map-title');
     const hintEl = modal.querySelector('.network-map-hint');
+    const legendEl = document.getElementById('network-map-legend');
     const defaultHint = hintEl.textContent;
 
     let geo = null;      // stationId → [lon, lat]
@@ -7125,14 +7126,49 @@ const NetworkMap = (() => {
         });
     }
 
+    const mapColors = () => (isDarkMode
+        ? { bg: '#151515', line: '#5C5C5C', dot: '#D0D0D0', path: '#FFB300', text: '#FFFFFF', halo: '#151515' }
+        : { bg: '#F7F7F7', line: '#BDBDBD', dot: '#555555', path: '#F57F17', text: '#111111', halo: '#F7F7F7' });
+
+    // 線條樣式（segment 的 map_style，省略＝plain）：plain 一般實線、thick 粗實線、thin 細實線、
+    // ticks 細線加橫紋（像鐵軌）、rail 黑白相間的鐵路符號（不用線色）。由粗到細畫，細線才不會被蓋住
+    const LINE_STYLES = ['thick', 'plain', 'thin', 'ticks', 'rail'];
+    const LINE_WIDTHS = { thick: 2, plain: 1, thin: 0.55, ticks: 0.55 };   // lineW 的倍數
+    function strokeStyled(c, style, lineW, color, C, trace) {
+        const stroke = (strokeStyle, width, dash = [], cap = 'round') => {
+            c.strokeStyle = strokeStyle; c.lineWidth = width; c.lineCap = cap;
+            c.setLineDash(dash);
+            c.beginPath(); trace(); c.stroke();
+        };
+        if (style === 'rail') {
+            stroke(C.text, lineW * 2);
+            stroke(C.bg, lineW * 7 / 6, [7, 7], 'butt');
+        } else {
+            stroke(color, lineW * LINE_WIDTHS[style]);
+            if (style === 'ticks') stroke(color, lineW * 2.4, [lineW * 0.6, lineW * 2.4], 'butt');
+        }
+        c.setLineDash([]); c.lineCap = 'round';
+    }
+
+    // 全國路網圖的圖例：各線條樣式代表的種類（network.json 的 line_kinds）
+    function buildLegend() {
+        const C = mapColors(), dpr = window.devicePixelRatio || 1;
+        legendEl.replaceChildren(...(net.line_kinds || []).map(({ name, style }) => {
+            const item = document.createElement('span'), cv = document.createElement('canvas'), c = cv.getContext('2d');
+            cv.width = 36 * dpr; cv.height = 12 * dpr;
+            c.scale(dpr, dpr);
+            strokeStyled(c, style, 2.6, C.dot, C, () => { c.moveTo(4, 6); c.lineTo(32, 6); });
+            item.append(cv, name);
+            return item;
+        }));
+    }
+
     function draw() {
         if (!graph || !view) return;
         const W = mapCanvas.clientWidth, H = mapCanvas.clientHeight;
         const dpr = window.devicePixelRatio || 1;
         const c = mapCtx;
-        const C = isDarkMode
-            ? { bg: '#151515', line: '#5C5C5C', dot: '#D0D0D0', path: '#FFB300', text: '#FFFFFF', halo: '#151515' }
-            : { bg: '#F7F7F7', line: '#BDBDBD', dot: '#555555', path: '#F57F17', text: '#111111', halo: '#F7F7F7' };
+        const C = mapColors();
 
         c.setTransform(dpr, 0, 0, dpr, 0, 0);
         c.fillStyle = C.bg;
@@ -7144,33 +7180,14 @@ const NetworkMap = (() => {
         const zoom = net ? Math.max(Math.log2(view.k / fitK), 0) : 0;
         const lineW = net ? Math.min(1.4 + zoom * 0.35, 3) : 3;
 
-        // 1. 路網
-        c.strokeStyle = C.line;
-        c.lineWidth = lineW;
-        c.beginPath();
-        graph.segments.forEach((nodes, k) => {
+        // 1. 路網：segment 的 map_color [深色模式, 淺色模式] 是線色，map_style 是線條樣式。
+        // 依 LINE_STYLES 的順序一種一種畫，後畫的在上面
+        LINE_STYLES.forEach(style => graph.segments.forEach((nodes, k) => {
             const sg = graph.topology.segments[k];
-            if (!sg.map_style && !sg.map_color) strokeChain(nodes);
-        });
-        c.stroke();
-
-        // 1-. segment 的 map_color [深色模式, 淺色模式]：依營運商上色（組合系統成員的 map_color）
-        graph.segments.forEach((nodes, k) => {
-            const sg = graph.topology.segments[k];
-            if (sg.map_style || !sg.map_color) return;
-            c.strokeStyle = isDarkMode ? sg.map_color[0] : (sg.map_color[1] || sg.map_color[0]);
-            c.beginPath(); strokeChain(nodes); c.stroke();
-        });
-
-        // 1a. segment 的 map_style "rail"（如新幹線）：地圖鐵路符號，粗底線疊間隔虛線（黑白相間）
-        graph.segments.forEach((nodes, k) => {
-            if (graph.topology.segments[k].map_style !== 'rail') return;
-            c.strokeStyle = C.text; c.lineWidth = lineW * 2;
-            c.beginPath(); strokeChain(nodes); c.stroke();
-            c.strokeStyle = C.bg; c.lineWidth = lineW * 7 / 6; c.setLineDash([7, 7]); c.lineCap = 'butt';
-            c.beginPath(); strokeChain(nodes); c.stroke();
-            c.setLineDash([]); c.lineCap = 'round';
-        });
+            if ((sg.map_style || 'plain') !== style) return;
+            const color = sg.map_color ? sg.map_color[isDarkMode ? 0 : 1] || sg.map_color[0] : C.line;
+            strokeStyled(c, style, lineW, color, C, () => strokeChain(nodes));
+        }));
 
         // 1b. 轉乘連結（settings.map_transfers）：虛線
         c.setLineDash([4, 4]);
@@ -7678,7 +7695,9 @@ const NetworkMap = (() => {
             topo.segments.forEach(seg => segments.push({
                 id: `${key}/${seg.id}`, name: seg.name,
                 member: { path: m.path, name: names.get(m.path) || key, color: m.color },
-                segId: seg.id, map_color: m.color, map_style: m.style,
+                segId: seg.id, map_style: m.segment_styles?.[seg.id] || m.style,
+                // line_colors：各路線用拓樸裡自己的線色（地鐵），否則整家公司同一色
+                map_color: (m.line_colors && seg.map_color) || m.color,
                 // 不同公司的站碼會重複（叡山與近鉄都有 E01），一律加上系統前綴
                 stations: seg.stations.map(st => {
                     const id = `${key}/${st.id}`;
@@ -7692,7 +7711,7 @@ const NetworkMap = (() => {
             if (!at.has(st.id)) at.set(st.id, []);
             if (!at.get(st.id).some(x => x.seg === seg)) at.get(st.id).push({ seg, rawId: st.rawId });
         }));
-        return { topology: { segments }, transfers: index.transfers, weights: index.weights, detour: index.detour,
+        return { topology: { segments }, transfers: index.transfers, weights: index.weights, detour: index.detour, line_kinds: index.line_kinds,
             timezone_offset: index.timezone_offset, transfer_filters: index.transfer_filters,
             holiday_calendar: index.holiday_calendar, coords, at, failed, state: null };
     }
@@ -7729,6 +7748,7 @@ const NetworkMap = (() => {
             return;
         }
         geo = net.coords;
+        buildLegend();
         if (net.state) ({ graph, view, fitK, path } = net.state);   // 再次開啟時停在上次看的地方
         if (onPick) path = [];
         hintEl.textContent = (onPick ? PICK_HINT : NET_HINT) + (net.failed.length ? `（未能載入：${net.failed.join('、')}）` : '');
@@ -7878,13 +7898,19 @@ const NetworkMap = (() => {
             row.className = 'network-lines';
             const label = sub(member.name + (nodeName(id) !== nodeName(focus) ? `（${nodeName(id)}）` : ''));
             const dot = document.createElement('i');
-            dot.style.background = member.color ? member.color[isDarkMode ? 0 : 1] : 'var(--panel-text-main)';
+            const paint = (el, color) => { el.style.background = color ? color[isDarkMode ? 0 : 1] : 'var(--panel-text-main)'; };
+            paint(dot, member.color);
             label.prepend(dot);
             row.append(label);
             lines.forEach(({ seg, rawId }) => {
                 const btn = document.createElement('button');
                 btn.className = 'pill-btn';
                 btn.textContent = seg.name;
+                if (seg.map_color !== member.color) {   // 有自己的線色
+                    const mark = document.createElement('i');
+                    paint(mark, seg.map_color);
+                    btn.prepend(mark);
+                }
                 btn.title = `開啟 ${member.name} 的運行圖`;
                 btn.addEventListener('click', () => openLine(member.path, seg.segId, rawId));
                 row.append(btn);

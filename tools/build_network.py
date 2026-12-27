@@ -5,7 +5,8 @@ build_network.py — 全國路網圖的索引：data/<國家>/network_spec.json�
 
 前端的「全日本路網圖」直接讀各系統自己的 topology.json 與 stations_geo.json，**這裡不複製它們**；
 network.json 只放跨系統才有的資訊：
-  members    路徑、線色、座標檔位置
+  members    路徑、線色、線條樣式、座標檔位置
+  line_kinds 線條樣式代表的種類（圖例）
   transfers  跨系統轉乘站（同名且距離 AUTO_KM 內自動配對 ＋ spec 的 extra_transfers）。相連的站算同一站；
              若會因此把同一條線上的兩站（東京、大手町）併成一站，那一對改記成 [a, b, "walk"]：可步行轉乘，但不是同一站
   weights    車站重要度，決定縮小時先印哪些站名：新幹線站 RAIL_BONUS ＋ 平日始發終到班次 × END_WEIGHT ＋ 停靠班次
@@ -98,8 +99,12 @@ def build(country):
                     geo[gid] = pos
                 if m.get("style") == "rail":
                     rail.add(gid)
+        unknown = set(m.get("segment_styles", {})) - {s["id"] for s in load(jdir / "topology.json")["segments"]}
+        used = {m.get("style", "plain"), *m.get("segment_styles", {}).values()} - {k["style"] for k in spec.get("line_kinds", [])}
+        if unknown or (used and "line_kinds" in spec):
+            sys.exit(f"❌ {key}：segment_styles 沒有這些路段 {unknown}、line_kinds 沒有這些樣式 {used}")
         out = {"path": f"data/{country}/{key}/", "geo": f"data/{country}/{m.get('geo', key)}/json/stations_geo.json"}
-        out.update({k: m[k] for k in ("color", "style") if k in m})
+        out.update({k: m[k] for k in ("color", "line_colors", "style", "segment_styles") if k in m})
         members.append(out)
 
     sysof = lambda i: i.split("/")[0]
@@ -168,7 +173,7 @@ def build(country):
     dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
     out.write_text("{\n" + ",\n".join(f'"{k}":{dump(v)}' for k, v in (
         ("holiday_calendar", spec.get("holiday_calendar")), ("timezone_offset", spec["timezone_offset"]),
-        ("transfer_filters", spec.get("transfer_filters", [])), ("members", members), ("transfers", [[a, b, "walk"] if (a, b) in walks else [a, b] for a, b in sorted(pairs)]), ("geo_extra", extra), ("detour", detour), ("weights", weights))) + "\n}\n",
+        ("transfer_filters", spec.get("transfer_filters", [])), ("line_kinds", spec.get("line_kinds", [])), ("members", members), ("transfers", [[a, b, "walk"] if (a, b) in walks else [a, b] for a, b in sorted(pairs)]), ("geo_extra", extra), ("detour", detour), ("weights", weights))) + "\n}\n",
         encoding="utf-8")
     print(f"✅ {out}：{len(members)} 系統、{len(name)} 站、轉乘 {len(pairs)} 對（自動 {auto}）、{out.stat().st_size/1000:.0f} KB")
 

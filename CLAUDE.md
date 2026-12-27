@@ -77,7 +77,8 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 **`map_transfers`**（setting.json，選用）：只在路網圖相連的轉乘站對（虛線），運行圖不受影響。
 相連的站算同一站（選線、查詢都視為同一點）；第三項寫 `"walk"` 則只算步行轉乘：可以換線，但各自是獨立的站，用在同一條線上的兩站（東京↔大手町）。`network.json` 的 `transfers` 格式相同，`walk` 由 `build_network.py` 自動判斷。
 **`map_color: [深色, 淺色]`**（topology segment 或組合成員，選用）：路網圖上該段的線色（組合系統依營運商上色）。
-**`map_style: "rail"`**（topology segment 或組合成員，選用）：路網圖上畫成黑白相間的鐵路符號。
+**`map_style`**（topology segment 或組合成員，選用）：路網圖上的線條樣式：`plain` 一般實線（預設）、`thick` 粗實線、`thin` 細實線、`ticks` 細線加橫紋、`rail` 黑白相間的鐵路符號（新幹線，會影響找路）。
+全國路網圖以樣式代表種類（新幹線、JR、私鐵、地鐵、路面電車）、以顏色代表公司：寫在 `network_spec.json` 的 `style`、`segment_styles`（個別路段）、`line_kinds`（圖例）。地鐵的成員設 `line_colors: true`，各線改用自家 `topology.json` 的 `map_color`。
 **國定假日**：`setting.json` 的 `holiday_calendar`（如 `data/Japan/holidays.json`）列出的日期讀休日檔。年末年始跑土休日班表的公司用 `holidays_yearend.json`。
 **`service_calendar`**（setting.json，選用）：行駛日零散、車次又多的系統，把全年的車放在一份 `timetable_all.json`（`SINGLE_FILE`），
 各車次以 `service` 指向這個檔案裡的行駛日位元表（範例 `data/Netherlands/Rail/`，全年 7 MB；逐日存檔會是數百 MB）。
@@ -180,7 +181,7 @@ worker 只載入那些、用 `prefix_ids` 組合成一份班表再查；符合�
 4. 前端 `index.html` 視需要新增對應按鈕，觸發 `init('data/<國家>/<路線>/')`
 5. 執行 `py tools/subset_font.py` 重新產生字型子集（`fonts/GlowSans-subset.woff2` 只含已收錄的字，新站名若有新字會改用系統字型顯示）
 6. （選用）在 `tools/build_station_geo.py` 的 `SOURCES` 加上該系統的座標來源並執行，產生 `stations_geo.json` 以啟用路網圖選線
-7. 日本系統：在 `data/Japan/network_spec.json` 的 `members` 加上線色（必要時補 `extra_transfers`），執行 `py tools/build_network.py Japan`
+7. 日本系統：在 `data/Japan/network_spec.json` 的 `members` 加上線色與線條樣式 `style`（私鐵不必寫）（必要時補 `extra_transfers`），執行 `py tools/build_network.py Japan`
 
 ### 注意事項
 
