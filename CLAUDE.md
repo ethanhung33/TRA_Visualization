@@ -73,7 +73,8 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 - `raw/` — 下載來的原始檔（GTFS、NeTEx、PDF…）與解析暫存檔，`.gitignore` 以 `data/**/raw/` 排除。只存在本機，所以下載網址要寫在該系統的 `CLAUDE.md`，以後可能抓不到的檔案另外備份。
   日本系統的 `json/raw_*.json` 是例外：`tools/ekitan.py` 固定讀寫這個位置，且已提交，維持原位（重爬很慢，git 是唯一的備份）
 
-`data/global.json` 定義所有國家與路線的入口清單（`is_active` 控制首頁是否顯示）。
+`data/global.json` 定義所有國家與路線的入口清單（`is_active` 控制首頁是否顯示）。首頁一國一張卡片（`makeCountryCard`）：
+直接列 `systems` 的國家是小卡片；改用 `groups` 依地區分組的國家（日本）排最後、佔滿整列，一次只列出一個地區，並記住上次看的地區。
 
 **組合系統**：`setting.json` 有 `compose`（成員系統清單）＋ `station_links`（境界站 id 對應）時，
 前端把多個營運商系統拼成一張運行圖，本身不放時刻表/拓樸（範例 `data/Japan/Hokuriku/`）。
