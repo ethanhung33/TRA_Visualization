@@ -53,14 +53,9 @@
                     ]
                 },
                 {
-                    "id": "kanto_tohoku",
-                    "chinese_name": "關東・東北",
+                    "id": "tohoku",
+                    "chinese_name": "東北",
                     "systems": [
-                        {
-                            "id": "JR_East",
-                            "chinese_name": "東日本旅客鉄道",
-                            "is_active": true
-                        },
                         {
                             "id": "IGR_Iwate",
                             "chinese_name": "IGR岩手銀河鐵道",
@@ -69,6 +64,17 @@
                         {
                             "id": "Aoimori",
                             "chinese_name": "青森鐵道",
+                            "is_active": true
+                        }
+                    ]
+                },
+                {
+                    "id": "kanto",
+                    "chinese_name": "關東",
+                    "systems": [
+                        {
+                            "id": "JR_East",
+                            "chinese_name": "東日本旅客鉄道",
                             "is_active": true
                         },
                         {

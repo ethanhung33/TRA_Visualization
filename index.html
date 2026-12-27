@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>台日鐵路運行圖</title>
+    <title>鐵路運行圖</title>
     <link rel="icon" href="data:,">
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <link id="flatpickr-theme" rel="stylesheet" type="text/css" href="https://npmcdn.com/flatpickr/dist/themes/dark.css">
     <link rel="preload" href="fonts/GlowSans-subset.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css?v=15">
+    <link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
 
@@ -23,9 +23,8 @@
             <button class="pill-btn" data-info="about" title="關於本站">ℹ️</button>
             <button class="pill-btn" data-info="help" title="使用說明">❓</button>
         </div>
-        <h1 style="color: white; margin-bottom: 20px; font-family: 'GlowSans', sans-serif;">台日鐵路運行圖</h1>
-        <div id="system-menu-container" class="btn-group">
-            </div>
+        <h1>鐵路運行圖</h1>
+        <div id="system-menu-container"></div>
     </div>
 
     <div id="app" style="display: none;">
@@ -98,13 +97,14 @@
 
             <div class="info-page" data-page="about">
                 <h2>關於本站</h2>
-                <p>台日鐵路運行圖以「列車運行圖（Stringline Diagram）」呈現台灣與日本各鐵路系統的每日時刻表：橫軸為時間、縱軸為車站里程，每條斜線就是一班列車。</p>
+                <p>鐵路運行圖以「列車運行圖（Stringline Diagram）」呈現台灣、日本、荷蘭與義大利各鐵路系統的每日時刻表：橫軸為時間、縱軸為車站里程，每條斜線就是一班列車。</p>
                 <h3>資料來源</h3>
                 <ul>
                     <li>台鐵：交通部臺灣鐵路公司 ODS 開放資料</li>
                     <li>高鐵：TDX 運輸資料流通服務</li>
                     <li>都營地下鐵・都電・日暮里舍人線：<a href="https://ckan.odpt.org/dataset/r_train_timetable-toei" target="_blank" rel="noopener">東京都交通局・公共交通オープンデータ協議会</a>（<a href="https://creativecommons.org/licenses/by/4.0/deed.zh-hant" target="_blank" rel="noopener">CC BY 4.0</a>，已轉換格式並推算通過站時刻）</li>
                     <li>日本其他各線：各鐵道業者公開時刻表、駅探、NAVITIME</li>
+                    <li>荷蘭：<a href="https://gtfs.ovapi.nl/nl/" target="_blank" rel="noopener">OVapi 全國 GTFS 開放資料</a></li>
                     <li>義大利：Trenitalia、Italo、Trenitalia Tper 公開時刻表；Trenord 為<a href="https://www.dati.lombardia.it/" target="_blank" rel="noopener">倫巴底大區開放資料</a>（<a href="https://creativecommons.org/licenses/by/4.0/deed.zh-hant" target="_blank" rel="noopener">CC BY 4.0</a>，已轉換格式並推算通過站時刻）；部分車站座標 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 貢獻者</li>
                 </ul>
                 <p class="info-note">時刻表資料僅供參考，實際營運請以各鐵路業者公告為準。里程與部分通過站時刻為推算值。</p>
@@ -116,7 +116,7 @@
                 <h2>使用說明</h2>
                 <h3>全日本路網圖</h3>
                 <ul>
-                    <li>從首頁「日本」下方進入，一次看全國各公司的路線；放大會顯示更多車站</li>
+                    <li>從首頁的「日本」卡片進入，一次看全國各公司的路線；放大會顯示更多車站</li>
                     <li><b>點車站</b>：列出該站與可轉乘鄰站的所有路線，點路線名稱就會開啟那條線的運行圖</li>
                     <li><b>選線</b>：從車站按住拖曳畫出路徑，或點車站後按「從這站出發」再點終點，可以跨公司；按「顯示運行圖」會把沿線各公司的列車畫在同一張圖，跨公司直通車會接成同一班</li>
                     <li><b>走法</b>：起訖之間有多條路時，下方會列出幾種走法（在來線、新幹線、其他公司），點一下就換；預設走經過車站最少的路，想走站多的線就滑過它的中間站；兩條線在畫面上貼在一起時分不出來，請放大再拖，或直接選走法</li>
@@ -285,6 +285,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="core.js?v=20261227n1"></script>
-    <script src="main.js?v=20261227n5"></script>
+    <script src="main.js?v=20261227h1"></script>
 </body>
 </html>

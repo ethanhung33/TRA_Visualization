@@ -526,22 +526,72 @@ body:not(.light-mode) .flatpickr-calendar.arrowBottom:after {
     
     width: 100vw !important; /* 確保寬度吃滿螢幕 */
     height: 100dvh !important; /* 確保高度吃滿螢幕 */
-    padding: 80px 10%; 
+    padding: 48px 4vw;   /* 內容寬度隨螢幕調整 */
     box-sizing: border-box;
     overflow-y: auto; 
     background-color: #0a0a0a; 
-    
-    /* 確保裡面的內容能正常排版 */
+    color: var(--panel-text-main);
+    font-family: 'GlowSans', 'Segoe UI', sans-serif;
+}
+body.light-mode #landing-page { background-color: #F2F2F2; }
+#landing-page h1 { margin: 0 0 28px; }
+
+/* 一個國家一張卡片；有分地區的國家（.wide）佔滿整列 */
+#system-menu-container {
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
+    gap: 16px;
 }
-
-/* 讓系統按鈕比國家標題再往右邊縮排一點點，視覺上會有「從屬」的階層感 */
-#system-menu-container button {
-    margin-left: 15px; 
-    margin-bottom: 30px;
+.home-card {
+    flex: 1 1 200px;   /* 小國家平分一列 */
+    box-sizing: border-box;
+    padding: 16px 20px 20px;
+    background-color: var(--panel-bg);
+    border: 1px solid var(--btn-border);
+    border-radius: 12px;
 }
+.home-card.wide { flex-basis: 100%; }
+.home-card h2 { margin: 0 0 12px; font-size: 20px; }
+.home-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.home-card .pill-btn, .landing-utility .pill-btn {
+    background-color: var(--btn-bg);
+    color: var(--btn-color);
+    border-color: var(--btn-border);
+}
+.home-card .pill-btn.network-entry-btn { border-color: #F9A825; }
+.home-card .pill-btn:disabled { opacity: 0.4; cursor: not-allowed; filter: none; transform: none; }
 
+/* 地區切換：選取的地區以底線標示，與下方的系統按鈕區隔 */
+.home-groups {
+    gap: 0 20px;
+    margin: 16px 0;
+    border-bottom: 1px solid var(--btn-border);
+}
+.home-group {
+    padding: 8px 2px;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -1px;
+    color: var(--panel-text-sub);
+    font: inherit;
+    font-size: 16px;
+    cursor: pointer;
+}
+.home-group:hover, .home-group[aria-pressed="true"] { color: var(--panel-text-main); }
+.home-group[aria-pressed="true"] { border-bottom-color: #F9A825; }
+.home-group .count { margin-left: 5px; font-size: 13px; opacity: 0.7; }
+
+@media (max-width: 768px) {
+    #landing-page { padding: 24px 16px; }
+    #landing-page h1 { margin-bottom: 20px; font-size: 26px; }
+    #system-menu-container { gap: 10px; }
+    .home-card { flex-basis: 100%; padding: 12px 14px; }
+    /* 小國家縮成一列：國名在左、按鈕在右 */
+    .home-card:not(.wide) { display: flex; align-items: center; gap: 16px; }
+    .home-card:not(.wide) h2 { flex: 0 0 auto; min-width: 3.2em; margin: 0; }
+    .home-groups { gap: 0 16px; margin: 10px 0 14px; }
+}
 
 
 /* =======================================================

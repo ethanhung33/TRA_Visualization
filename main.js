@@ -6198,6 +6198,70 @@ function enterSystem(path, given = null) {
 // ==========================================
 // 🌟 產生首頁系統選單
 // ==========================================
+// 一個國家一張卡片。country.groups（選用）：依地區分組，一次只列出一個地區的系統
+function makeCountryCard(country) {
+    const make = (tag, className, text = '') => {
+        const el = document.createElement(tag);
+        el.className = className;
+        el.textContent = text;
+        return el;
+    };
+    const makeBtn = (text, onclick, className = '') => {
+        const btn = make('button', `pill-btn ${className}`, text);
+        btn.onclick = onclick;
+        return btn;
+    };
+    // country.id 決定資料路徑；分組僅為顯示用，不影響路徑
+    const makeSystemBtn = (sys) => {
+        if (sys.is_active) return makeBtn(sys.chinese_name, () => enterSystem(`data/${country.id}/${sys.id}/`));
+        const btn = makeBtn(`${sys.chinese_name} (建置中)`, null);
+        btn.disabled = true;
+        return btn;
+    };
+
+    const card = make('section', 'home-card');
+    card.appendChild(make('h2', '', country.chinese_name));
+
+    // country.network（選用）：跨系統的全國路網圖（tools/build_network.py 產生）
+    if (country.network) {
+        const row = make('div', 'home-row');
+        row.append(
+            makeBtn(`🗺️ ${country.network.name}`, () => NetworkMap.openNetwork(country), 'network-entry-btn'),
+            makeBtn(`🔁 ${country.network.scope}轉乘查詢`, () => TransferUI.openNation(country), 'network-entry-btn'));
+        card.appendChild(row);
+        networkCountries.push(country);
+    }
+
+    const systems = make('div', 'home-row home-systems');
+    if (!country.groups) {
+        systems.append(...country.systems.map(makeSystemBtn));
+        card.appendChild(systems);
+        return card;
+    }
+
+    card.classList.add('wide');
+    const storageKey = `home_group_${country.id}`;   // 記住上次看的地區
+    const tabs = make('div', 'home-row home-groups');
+    const show = (group) => {
+        country.groups.forEach((g, i) => tabs.children[i].setAttribute('aria-pressed', g === group));
+        systems.replaceChildren(...group.systems.map(makeSystemBtn));
+    };
+    country.groups.forEach(group => {
+        const tab = make('button', 'home-group', group.chinese_name);
+        tab.appendChild(make('span', 'count', group.systems.length));
+        tab.onclick = () => {
+            show(group);
+            try { localStorage.setItem(storageKey, group.id); } catch { /* 瀏覽器不給存就算了 */ }
+        };
+        tabs.appendChild(tab);
+    });
+    let last = null;
+    try { last = localStorage.getItem(storageKey); } catch { /* 同上 */ }
+    show(country.groups.find(g => g.id === last) || country.groups[0]);
+    card.append(tabs, systems);
+    return card;
+}
+
 async function loadSystemMenu() {
     try {
         // 🌟 核心新增：強制程式在這裡等，直到 GlowSans 等所有字體載入完畢！
@@ -6210,61 +6274,10 @@ async function loadSystemMenu() {
         // 字體等完了，資料也抓完了，這時才隱藏 Loading，顯示完美的字體首頁！
         document.getElementById('loading-overlay').classList.add('hidden');
 
-        // 單一系統按鈕（country.id 決定資料路徑；分組僅為顯示用，不影響路徑）
-        const makeSystemBtn = (countryId, sys) => {
-            const btn = document.createElement('button');
-            btn.className = 'pill-btn';
-            btn.id = `btn-${sys.id}`;   // 身分證 ID，供 document 監聽器抓取
-            if (sys.is_active) {
-                btn.innerText = sys.chinese_name;
-                btn.onclick = () => enterSystem(`data/${countryId}/${sys.id}/`);
-            } else {
-                btn.innerText = sys.chinese_name + " (建置中)";
-                btn.style.opacity = "0.4";
-                btn.style.cursor = "not-allowed";
-            }
-            container.appendChild(btn);
-        };
-
-        const groupTitle = (text) => {
-            const el = document.createElement('div');
-            el.style.cssText = "width: 100%; color: #BBBBBB; font-size: 14px; margin-top: 12px; margin-bottom: 6px; padding-left: 6px;";
-            el.innerText = `— ${text} —`;
-            container.appendChild(el);
-        };
-
-        globalData.countries.forEach(country => {
-            // 建立國家標題
-            const countryTitle = document.createElement('div');
-            countryTitle.style.cssText = "width: 100%; color: #FFA500; font-size: 18px; margin-top: 20px; margin-bottom: 10px;";
-            countryTitle.innerText = `📍 ${country.chinese_name}`;
-            container.appendChild(countryTitle);
-
-            // country.network（選用）：跨系統的全國路網圖（tools/build_network.py 產生）
-            if (country.network) {
-                const btn = document.createElement('button');
-                btn.className = 'pill-btn network-entry-btn';
-                btn.innerText = `🗺️ ${country.network.name}`;
-                btn.onclick = () => NetworkMap.openNetwork(country);
-                container.appendChild(btn);
-                const transferBtn = document.createElement('button');
-                transferBtn.className = 'pill-btn network-entry-btn';
-                transferBtn.innerText = `🔁 ${country.network.scope}轉乘查詢`;
-                transferBtn.onclick = () => TransferUI.openNation(country);
-                container.appendChild(transferBtn);
-                networkCountries.push(country);
-            }
-
-            // 分組（如日本：新幹線 / 關西）→ 每組一個小標題；無分組則直接列系統
-            if (Array.isArray(country.groups)) {
-                country.groups.forEach(group => {
-                    groupTitle(group.chinese_name);
-                    (group.systems || []).forEach(sys => makeSystemBtn(country.id, sys));
-                });
-            } else {
-                (country.systems || []).forEach(sys => makeSystemBtn(country.id, sys));
-            }
-        });
+        // 沒分地區的國家排前面（小卡片），有分地區的排最後、佔滿整列，系統再多也不會把別國往下推
+        const { countries } = globalData;
+        [...countries.filter(c => !c.groups), ...countries.filter(c => c.groups)]
+            .forEach(country => container.appendChild(makeCountryCard(country)));
     } catch (e) {
         console.error("無法載入系統清單", e);
     }
