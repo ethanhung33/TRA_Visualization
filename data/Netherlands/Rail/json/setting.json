@@ -81,8 +81,8 @@
       "lines": [
         {
           "id": "oude_lijn",
-          "start": "Amsterdam Sloterdijk",
-          "end": "Amsterdam Centraal"
+          "start": "Amsterdam Centraal",
+          "end": "Amsterdam Sloterdijk"
         },
         "schiphol",
         {
@@ -103,8 +103,8 @@
       "lines": [
         {
           "id": "oude_lijn",
-          "start": "Amsterdam Sloterdijk",
-          "end": "Amsterdam Centraal"
+          "start": "Amsterdam Centraal",
+          "end": "Amsterdam Sloterdijk"
         },
         {
           "id": "schiphol",

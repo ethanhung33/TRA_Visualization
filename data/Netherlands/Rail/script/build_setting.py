@@ -11,6 +11,7 @@ def cut(seg, start, end):
 
 ASD, ASS, UT, AMF = "Amsterdam Centraal", "Amsterdam Sloterdijk", "Utrecht Centraal", "Amersfoort Centraal"
 SLOTERDIJK = cut("oude_lijn", ASS, ASD)
+FROM_CENTRAAL = cut("oude_lijn", ASD, ASS)
 VAARTSCHE = "Utrecht Vaartsche Rijn"
 
 VIEWS = [
@@ -23,9 +24,9 @@ VIEWS = [
     ("Oude Lijn・Zeeland (Amsterdam–Haarlem–Den Haag–Rotterdam–Vlissingen)",
      ["oude_lijn", cut("rotterdam_roosendaal", "Rotterdam Centraal", "Roosendaal"), "zeeuws"]),
     ("Amsterdam–Schiphol–Leiden–Den Haag",
-     [SLOTERDIJK, "schiphol", cut("oude_lijn", "Leiden Centraal", "Den Haag Laan v NOI"), "den_haag_c"]),
+     [FROM_CENTRAAL, "schiphol", cut("oude_lijn", "Leiden Centraal", "Den Haag Laan v NOI"), "den_haag_c"]),
     ("HSL-Zuid (Amsterdam–Schiphol–Rotterdam–Antwerpen)",
-     [SLOTERDIJK, cut("schiphol", ASS, "Schiphol Airport"), "hsl"]),
+     [FROM_CENTRAAL, cut("schiphol", ASS, "Schiphol Airport"), "hsl"]),
     ("HSL–Brabant (Schiphol–Rotterdam–Breda–Eindhoven–Venlo)",
      [cut("hsl", "Schiphol Airport", "Rotterdam Centraal"), "hsl_breda", "breda_boxtel",
       cut("staatslijn_h", "Boxtel", "Eindhoven Centraal"), "eindhoven_venlo"]),
