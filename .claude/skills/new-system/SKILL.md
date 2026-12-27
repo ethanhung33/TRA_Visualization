@@ -148,6 +148,7 @@ py tools/screenshot.py --init data/<國家>/<系統>/ --out shots/<系統>.png -
 ## 收尾
 - 寫 `data/<國家>/<系統>/CLAUDE.md`：記錄資料源、爬蟲流程、特殊邏輯（比照 TRA 那份）。`raw/` 不進版控，所以每個原始檔都要寫明**下載網址**與授權；以後可能抓不到的，提醒使用者另外備份。
 - 視需要寫 `script/available_date.py` 產生 `available_dates.json`。
+- 執行 `py tools/pack_timetable.py <國家>/<系統>` 把班表壓成 `.bin`：前端讀的是它，要提交；`timetable_*.json` 只留在本機。
 - 跑最終全量驗證：`py tools/validate_system.py data/<國家>/<系統> --timetable-sample 0`。
 
 ## 何時該停下來問人

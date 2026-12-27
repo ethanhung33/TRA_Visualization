@@ -9,6 +9,9 @@ logs/
 __pycache__/
 *.pyc
 
+# 編譯後的時刻表：只提交壓過的 .bin（tools/pack_timetable.py，--unpack 可還原 JSON）
+data/**/json/timetable/*.json
+
 # Others
 docs/
 *.pptx

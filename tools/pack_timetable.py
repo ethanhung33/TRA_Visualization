@@ -1,12 +1,13 @@
-"""把時刻表 JSON 壓成前端直接讀的二進位檔（timetable_xxx.json → 同目錄的 timetable_xxx.bin）。
+"""把時刻表 JSON 壓成前端讀的二進位檔（timetable_xxx.json → 同目錄的 timetable_xxx.bin）。
 
 用法：
     py tools/pack_timetable.py                     # 全部系統，只重做 JSON 比 .bin 新的
     py tools/pack_timetable.py Japan/JR_East ...   # 只做指定系統
     py tools/pack_timetable.py --force             # 全部重做
+    py tools/pack_timetable.py --unpack            # 反過來：從 .bin 還原本機缺少的 JSON（已有的不會覆寫）
 
-只處理整季／全年共用一份的班表（WEEKEND_FILE、SINGLE_FILE）；台鐵、高鐵每天一檔，單檔本來就小，照舊讀 JSON。
-JSON 仍是唯一的原始資料：其他工具都讀 JSON，.bin 隨時可以刪掉重做，沒有 .bin 時前端會改讀 JSON。
+各系統的轉換腳本與工具仍然讀寫 JSON，但 JSON 只留在本機（.gitignore 排除），提交與上線的是 .bin。
+剛 clone 下來，或切到還有提交 JSON 的舊分支再切回來（git 會把 JSON 刪掉）時，用 --unpack 還原。
 
 格式（整份再 gzip；數字一律是 varint，有正負的先做 zigzag）：
     "TTB1"
@@ -25,12 +26,13 @@ JSON 仍是唯一的原始資料：其他工具都讀 JSON，.bin 隨時可以�
 import argparse
 import gzip
 import json
+import os
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "data"
 MAGIC = b"TTB1"
-STRATEGIES = ("WEEKEND_FILE", "SINGLE_FILE")
 
 
 def dumps(obj):
@@ -112,30 +114,113 @@ def pack(trains):
     return gzip.compress(bytes(out), 9, mtime=0)    # mtime=0：內容沒變時輸出也完全相同
 
 
+def unpack(data):
+    """pack() 的反向，與 core.js 的 unpackTimetable() 相同"""
+    raw = gzip.decompress(data)
+    if raw[:4] != MAGIC:
+        raise ValueError("不是班表檔")
+
+    def reader(pos):
+        while True:
+            n = shift = 0
+            while True:
+                b = raw[pos]
+                pos += 1
+                n |= (b & 127) << shift
+                shift += 7
+                if b < 128:
+                    break
+            yield n, pos
+
+    def size(pos):
+        return next(reader(pos))
+
+    length, pos = size(4)
+    table = json.loads(raw[pos:pos + length])
+    count, pos = size(pos + length)
+    streams = []
+    for _ in range(5):
+        length, pos = size(pos)
+        streams.append(pos)
+        pos += length
+    if pos != len(raw):
+        raise ValueError("班表檔不完整")
+    head, s, run, dwell = (reader(start) for start in streams[:4])
+    v = streams[4]
+
+    def signed(n):
+        return n >> 1 if n % 2 == 0 else -(n + 1 >> 1)
+
+    def ticks(n):
+        return signed(n >> 1) * (1 if n & 1 else 100)
+
+    def fields():
+        return {key: table["values"][next(head)[0]] for key in table["shapes"][next(head)[0]]}
+
+    trains = []
+    for _ in range(count):
+        train = fields()
+        train["segments"] = []
+        clock = 0
+        for _ in range(next(head)[0]):
+            seg = fields()
+            n, sid = next(head)[0], 0
+            seg.update(s=[], t=[], v=list(raw[v:v + n]))
+            v += n
+            for _ in range(n):
+                sid += signed(next(s)[0])
+                seg["s"].append(table["stations"][sid])
+                for stream in (run, dwell):
+                    clock += ticks(next(stream)[0])
+                    seg["t"].append(clock // 100 if clock % 100 == 0 else clock / 100)
+            train["segments"].append(seg)
+        trains.append(train)
+    return trains
+
+
+def convert(job):
+    """(來源, 目的) → 兩邊的位元組數"""
+    src, dst = job
+    raw = src.read_bytes()
+    if dst.suffix == ".bin":
+        data = pack(json.loads(raw))
+    else:
+        data = ("[\n" + ",\n".join(dumps(train) for train in unpack(raw)) + "\n]\n").encode()
+    dst.write_bytes(data)
+    if dst.suffix == ".json":       # 時間設成與 .bin 相同，才不會被當成較新的 JSON
+        os.utime(dst, (src.stat().st_atime, src.stat().st_mtime))
+    return len(raw), len(data)
+
+
 def main():
-    parser = argparse.ArgumentParser(description="把時刻表 JSON 壓成前端讀的 .bin")
+    parser = argparse.ArgumentParser(description="時刻表 JSON ⇄ 前端讀的 .bin")
     parser.add_argument("systems", nargs="*", help="系統目錄，如 Japan/JR_East；省略＝全部")
-    parser.add_argument("--force", action="store_true", help="不管新舊全部重做")
+    parser.add_argument("--force", action="store_true", help="不管新舊全部重壓")
+    parser.add_argument("--unpack", action="store_true", help="從 .bin 還原缺少的 JSON")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
 
-    dirs = [ROOT / name for name in args.systems] or sorted(p.parent.parent for p in ROOT.glob("*/*/json/setting.json"))
-    before = after = 0
-    for folder in dirs:
-        setting = json.loads((folder / "json/setting.json").read_text(encoding="utf-8"))
-        if setting.get("data_fetch_strategy") not in STRATEGIES:
-            continue
-        for src in sorted((folder / "json/timetable").glob("timetable_*.json")):
-            dst = src.with_suffix(".bin")
-            if not args.force and dst.exists() and dst.stat().st_mtime >= src.stat().st_mtime:
-                continue
-            raw = src.read_bytes()
-            data = pack(json.loads(raw))
-            dst.write_bytes(data)
-            before += len(raw)
-            after += len(data)
-            print(f"{src.relative_to(ROOT).as_posix()}：{len(raw) / 1000:,.0f} KB → {len(data) / 1000:,.0f} KB")
-    print(f"合計 {before / 1e6:.1f} MB → {after / 1e6:.2f} MB" if after else "都是最新的，不必重做")
+    folders = [ROOT / name / "json/timetable" for name in args.systems] or sorted(ROOT.glob("*/*/json/timetable"))
+    jobs = {}
+    for folder in folders:
+        if not folder.is_dir():
+            sys.exit(f"找不到 {folder}")
+        for src in sorted(folder.glob("timetable_*.bin" if args.unpack else "timetable_*.json")):
+            dst = src.with_suffix(".json" if args.unpack else ".bin")
+            if not dst.exists() or not args.unpack and (args.force or dst.stat().st_mtime < src.stat().st_mtime):
+                jobs.setdefault(folder, []).append((src, dst))
+    if not jobs:
+        print("沒有缺少的 JSON" if args.unpack else "都是最新的，不必重做")
+        return
+    total = [0, 0]
+    with ProcessPoolExecutor(max_workers=min(4, os.cpu_count() or 1)) as pool:
+        results = pool.map(convert, [job for group in jobs.values() for job in group], chunksize=4)
+        for folder, group in jobs.items():
+            sizes = [next(results) for _ in group]
+            before, after = (sum(column) for column in zip(*sizes))
+            total = [total[0] + before, total[1] + after]
+            print(f"{folder.parent.parent.relative_to(ROOT).as_posix()}：{len(group)} 檔，{before / 1000:,.0f} KB → {after / 1000:,.0f} KB")
+    print(f"合計 {total[0] / 1e6:.2f} MB → {total[1] / 1e6:.2f} MB")
 
 
 if __name__ == "__main__":

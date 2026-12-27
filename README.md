@@ -33,8 +33,8 @@ TRA_Visualization/
 │           │   ├── setting.json
 │           │   ├── topology.json
 │           │   └── timetable/  # 編譯後時刻表
-│           │       ├── timetable_20260415.json
-│           │       ├── timetable_20260416.json
+│           │       ├── timetable_20260415.bin   # 前端讀的壓縮檔
+│           │       ├── timetable_20260416.bin   # 用 tools/pack_timetable.py --unpack 還原成 JSON
 │           │       └── ...
 │           └── script/   # 資料整理與轉換腳本
 ...

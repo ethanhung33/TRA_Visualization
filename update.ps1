@@ -180,7 +180,7 @@ foreach ($route in $selected) {
     Log ""
 }
 
-# 前端讀的是壓過的 .bin，JSON 有更新就要重壓（只做比 .bin 新的檔案）
+# 前端讀的是壓過的 .bin（JSON 不提交），有更新就要重壓（只做比 .bin 新的檔案）
 Log ">>> 壓縮時刻表 (.bin)" "Cyan"
 $code = Invoke-Logged -ScriptPath "tools/pack_timetable.py"
 if ($code -ne 0) {
