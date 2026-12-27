@@ -5,6 +5,7 @@
 //   只載入 paths 指定的公司，以組合系統（core.js 的 setupComposite，prefix_ids 模式）拼成一份班表；
 //   站 id 是「系統目錄名/原 id」，與全國路網圖相同。
 //   當天到不了時逐日往後（查抵達時往前）接上別天的班表，時刻一律以查詢當天 0:00 起算的分鐘表示。
+//   路網圖的等時圈（reach）也在這裡算，共用載入過的班表；只看單一系統時 config.scope 是該系統，不與全國的班表混用。
 //   有經由站時每段各用一份班表（公司與日期都只取那段需要的），距離再遠也不必一次載入全國好幾天的車。
 // ==========================================
 importScripts('core.js' + location.search);
@@ -33,12 +34,12 @@ async function createDataset(paths, config) {
         compose: paths.map(path => ({ path })), station_links: {}, map_transfers: config.transfers,
     };
     if (config.holiday_calendar && !holidaySet.size) {
-        const res = await fetch(config.holiday_calendar, { cache: 'no-cache' });
+        const res = await fetchFile(config.holiday_calendar, { cache: 'no-cache' });
         if (res.ok) holidaySet = new Set(await res.json());
     }
     topology = await setupComposite(settings);
     composeMembers.forEach(m => memberOf.set(m.key, m));
-    const set = { paths: new Set(paths), settings, topology, members: composeMembers, days: new Map(), indexes: [] };
+    const set = { scope: config.scope, paths: new Set(paths), settings, topology, members: composeMembers, days: new Map(), indexes: [], failed: new Set() };
     datasets.push(set);
     return set;
 }
@@ -50,7 +51,7 @@ async function pickDataset(paths, lo, hi, config) {
         for (let d = lo; d <= hi; d++) if (!set.days.has(d)) n++;
         return n * set.paths.size;
     };
-    const best = datasets.filter(set => paths.every(p => set.paths.has(p))).sort((a, b) => missing(a) - missing(b))[0];
+    const best = datasets.filter(set => set.scope === config.scope && paths.every(p => set.paths.has(p))).sort((a, b) => missing(a) - missing(b))[0];
     return best && missing(best) <= (hi - lo + 1) * paths.length ? best : createDataset(paths, config);
 }
 
@@ -108,6 +109,7 @@ async function loadDays(paths, date, lo, hi, config) {
         const alone = d === lo && !set.days.has(lo - 1);       // 前一天沒有載入：另外讀它的跨夜車
         if (set.days.has(d) && (!alone || set.days.get(d).before)) continue;
         const day = await fetchComposedDay(addDays(date, d), alone ? 'crossing' : 'none');
+        day.failed.forEach(path => set.failed.add(path));
         set.days.set(d, { trains: prepare(day.today, d, config.filters),
                           before: alone ? overnight(prepare(day.yest || [], d - 1, config.filters)) : null });
     }
@@ -179,7 +181,7 @@ async function search(q) {
     for (let extra = 0; ; extra++) {
         if (dep) hi = extra; else lo = -extra;
         // 上次查詢已經載入更多天就直接用
-        const set = loadedDate === q.date && datasets.find(x => paths.every(p => x.paths.has(p)));
+        const set = loadedDate === q.date && datasets.find(x => x.scope === q.config.scope && paths.every(p => x.paths.has(p)));
         if (set) for (;;) {
             const next = dep ? hi + 1 : lo - 1;
             if (!set.days.has(next) || Math.abs(next) > MAX_EXTRA_DAYS) break;
@@ -247,6 +249,21 @@ async function searchVia(q) {
     }
 }
 
+// 等時圈：{ reach: true, id, date, time, limit, from, systems, config } → 各站最早抵達時刻（TransferSearch.reachFrom）
+async function reach(q) {
+    step(q, '載入時刻表中…');
+    const index = await loadDays(q.systems, q.date, 0, Math.floor((q.time + q.limit) / 1440), q.config);
+    if (q.id !== latest) return null;
+    // 有公司的班表沒載到：告訴使用者圖不完整，而且不留著，下次重新載入
+    const failed = [...new Set(datasets.filter(set => set.used).flatMap(set => [...set.failed]))];
+    if (failed.length) datasets = [];
+    return { failed, stations: TransferSearch.reachFrom(index, q.from, q.time, q.limit).map(({ train, pos, ...r }) => {
+        if (!train) return r;
+        const segs = train.segments.slice(pos[0], pos[1] === null ? undefined : pos[1] + 1).filter(s => !s.is_other && s.s.length);
+        return { ...r, label: describe(train, segs).label };
+    }) };
+}
+
 let queue = Promise.resolve();
 onmessage = ({ data: q }) => {
     latest = q.id;
@@ -255,7 +272,7 @@ onmessage = ({ data: q }) => {
         if (q.id !== latest) return;
         try {
             datasets.forEach(set => { set.used = false; });
-            const result = await (q.paths.length > 1 ? searchVia(q) : search(q));
+            const result = await (q.reach ? reach(q) : q.paths.length > 1 ? searchVia(q) : search(q));
             if (result) datasets = datasets.filter(set => set.used);       // 只留這次用到的，釋放記憶體
             if (result) postMessage({ id: q.id, ...result });
         } catch (e) {

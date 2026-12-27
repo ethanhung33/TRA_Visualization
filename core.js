@@ -4,19 +4,29 @@
 //   這裡用到的 topology / settings / timetable / holidaySet 由載入它的一方宣告，不可碰 document。
 // ==========================================
 
+// 一次要讀幾十家公司的檔案時，小型伺服器（py -m http.server）會拒絕部分連線 → 隔一下再試
+async function fetchFile(url, options) {
+    for (let wait = 200; ; wait *= 2) {
+        try { return await fetch(url, options); } catch (e) {
+            if (wait > 1600) throw e;
+            await new Promise(ok => setTimeout(ok, wait * (1 + Math.random())));
+        }
+    }
+}
+
 // 讀一份班表（.bin 由 tools/pack_timetable.py 從同名的 JSON 壓成；JSON 只留在本機，不在網站上）
 async function loadTimetable(url) {
     // 本機開發：重轉了 JSON 但還沒重壓時，讀較新的 JSON
     const jsonUrl = url.replace(/\.bin$/, '.json');
     const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
     const [res, json] = await Promise.all([
-        fetch(url, { cache: 'no-cache' }),
-        isLocal ? fetch(jsonUrl, { method: 'HEAD', cache: 'no-store' }) : null,
+        fetchFile(url, { cache: 'no-cache' }),
+        isLocal ? fetchFile(jsonUrl, { method: 'HEAD', cache: 'no-store' }) : null,
     ]);
     const time = (r) => Date.parse(r.headers.get('Last-Modified'));
     if (json && json.ok && !(res.ok && time(res) >= time(json))) {
         console.warn(`${jsonUrl} 比 .bin 新，先讀 JSON；上線前要執行 py tools/pack_timetable.py`);
-        return (await fetch(jsonUrl, { cache: 'no-cache' })).json();
+        return (await fetchFile(jsonUrl, { cache: 'no-cache' })).json();
     }
     if (!res.ok) throw new Error(`找不到檔案: ${url}`);
     const stream = res.body.pipeThrough(new DecompressionStream('gzip'));
@@ -157,7 +167,7 @@ async function fetchSystemDay(sysPath, sset, dateOrType, holidays = holidaySet, 
     // service_calendar（選用）：行駛日很零散、數量又多的系統，各車次以 service 指向共用的行駛日表
     //   {start: 'YYYY-MM-DD', patterns: ['f3…']}：每個十六進位字代表 4 天，最早的一天是最低位元
     const servicePromise = sset.service_calendar
-        ? fetch(dirc_path + sset.service_calendar, { cache: 'no-cache' }).then(r => {
+        ? fetchFile(dirc_path + sset.service_calendar, { cache: 'no-cache' }).then(r => {
             if (!r.ok) throw new Error(`找不到檔案: ${dirc_path}${sset.service_calendar}`);
             return r.json();
         }) : null;
@@ -225,14 +235,14 @@ async function setupComposite(cset) {
     const segments = [];
     const holidayFiles = new Map();
     const getHolidays = (url) => {
-        if (!holidayFiles.has(url)) holidayFiles.set(url, fetch(url, { cache: 'no-cache' })
+        if (!holidayFiles.has(url)) holidayFiles.set(url, fetchFile(url, { cache: 'no-cache' })
             .then(async r => new Set(r.ok ? await r.json() : [])).catch(() => new Set()));
         return holidayFiles.get(url);
     };
     const loaded = await Promise.all(cset.compose.map(async c => {
         const path = c.path.endsWith('/') ? c.path : c.path + '/';
         const [mset, mtopo] = await Promise.all(['setting', 'topology'].map(async f =>
-            (await fetch(`${path}json/${f}.json`, { cache: 'no-cache' })).json()));
+            (await fetchFile(`${path}json/${f}.json`, { cache: 'no-cache' })).json()));
         // 成員要用自己的假日清單：近鉄、南海年末年始跑土休日班表，新幹線則不分假日檔
         const holidays = mset.calendar_type !== 'WEEKDAY_BITMAP' ? holidaySet
             : mset.holiday_calendar ? await getHolidays(mset.holiday_calendar) : new Set();
@@ -622,7 +632,7 @@ async function fetchComposedDay(dateOrType, yestMode = 'all') {
         try {
             if (m.settings.data_fetch_strategy === 'SINGLE_FILE') {
                 // 全年一份班表的觀光線：公休日不能照樣畫出來
-                const res = await fetch(`${m.path}json/available_dates.json`, { cache: 'no-cache' });
+                const res = await fetchFile(`${m.path}json/available_dates.json`, { cache: 'no-cache' });
                 if (res.ok && !(await res.json()).includes(dateOrType)) return { m, d: { today: [], yest: null } };
             }
             const d = await fetchSystemDay(m.path, m.settings, arg, m.holidays, yestMode !== 'none');
@@ -630,7 +640,7 @@ async function fetchComposedDay(dateOrType, yestMode = 'all') {
             return { m, d };
         } catch (e) {
             console.warn(`組合成員 ${m.key} 載入失敗`, e);
-            return { m, d: { today: [], yest: null } };
+            return { m, d: { today: [], yest: null }, failed: true };
         }
     }));
     const cidx = buildComposeIndex();
@@ -638,7 +648,7 @@ async function fetchComposedDay(dateOrType, yestMode = 'all') {
     const today = mergeComposedTrains(parts.map(p => adapt(p.d.today, p.m)), stationName);
     const ys = parts.filter(p => p.d.yest);
     const yest = ys.length ? mergeComposedTrains(ys.map(p => adapt(p.d.yest, p.m)), stationName) : null;
-    return { today, yest };
+    return { today, yest, failed: parts.filter(p => p.failed).map(p => p.m.path) };
 }
 
 
@@ -1259,6 +1269,68 @@ const TransferSearch = (() => {
 
     // ---------- 目前開著的系統（依 timetable 物件快取） ----------
     let index = null, source = null;
+    // 等時圈：從 fromId 在 t0 出發，limit 分鐘內到得了的每一站與最早抵達時刻（正向 Connection Scan）。
+    // 傳回 [{ id, arr, … }]：搭車到的站另有 train、pos（[上車路段, 下車路段]）、board（上車站）、dep，
+    // 以及 src（上車前是從哪一站下車的，null＝起站）；走過去的站只有 walk（從哪一站走來）
+    function reachFrom(idx, fromId, t0, limit, { minTransfer = 3, excluded = new Set() } = {}) {
+        const { S, order, trips, groupOf, list: places, stations } = idx;
+        const count = places.length, end = t0 + limit;
+        const best = new Int32Array(count).fill(INF), ready = new Int32Array(count).fill(INF);   // 抵達、可以上車的時刻
+        const src = new Int32Array(count).fill(-1), walk = new Int32Array(count).fill(-1);
+        const hopIn = new Int32Array(count).fill(-1), hopOut = new Int32Array(count).fill(-1);
+        const start = stations.get(fromId);
+        if (!start) return [];
+        start.near.forEach(id => {
+            const n = stations.get(id).n;
+            best[n] = ready[n] = t0 + WALK_EXTRA; walk[n] = start.n;
+        });
+        start.group.forEach(id => { const n = stations.get(id).n; best[n] = ready[n] = t0; walk[n] = -1; });
+
+        const on = new Int32Array(trips.length).fill(-1);      // 班次 → 在哪個區間上車
+        const enter = new Map();                               // 直通進來的區間 → 原本在哪個區間上車
+        for (let o = order.length - 1; o >= 0; o--) {          // order 是發車由晚到早
+            const hop = order[o], n = S.trip[hop], dep = Math.floor(S.dep[hop]);
+            if (dep < t0) continue;
+            if (dep > end) break;
+            const train = trips[n].train;
+            if (excluded.has(train.type) || (train._tags || []).some(x => excluded.has(x))) continue;
+            if (on[n] < 0) {
+                const from = S.st[hop];
+                if (enter.has(hop)) on[n] = enter.get(hop);
+                else if (from >= 0 && ready[from] <= dep) on[n] = hop;
+                else continue;
+            }
+            const through = trips[n].through && trips[n].through.get(hop);
+            if (through) for (const next of through) if (!enter.has(next)) enter.set(next, on[n]);
+            const to = S.st[hop + 1], arr = Math.floor(S.arr[hop + 1]);
+            if (to < 0 || arr > end || arr >= best[to]) continue;
+            best[to] = arr; hopIn[to] = hop; hopOut[to] = on[n]; walk[to] = -1;
+            for (const g of groupOf[to]) {
+                const extra = g === to ? 0 : WALK_EXTRA;
+                if (arr + extra < best[g] && arr + extra <= end) { best[g] = arr + extra; walk[g] = to; }
+                if (arr + extra + minTransfer < ready[g]) { ready[g] = arr + extra + minTransfer; src[g] = to; }
+            }
+        }
+
+        const out = [];
+        for (let i = 0; i < count; i++) {
+            if (best[i] === INF) continue;
+            const r = { id: places[i].id, arr: best[i] };
+            if (walk[i] >= 0) r.walk = places[walk[i]].id;
+            else if (hopIn[i] >= 0) {
+                const a = hopOut[i], b = hopIn[i], board = S.st[a];
+                r.train = trips[S.trip[a]].train;
+                // 直通換了車次時，下車路段在另一班車上 → 只取上車那班的
+                r.pos = [S.pos[a * 4 + 2], S.trip[a] === S.trip[b] ? S.pos[(b + 1) * 4] : null];
+                r.board = places[board].id;
+                r.dep = Math.floor(S.dep[a]);
+                r.src = src[board] < 0 ? null : places[src[board]].id;
+            }
+            out.push(r);
+        }
+        return out;
+    }
+
     function getIndex() {
         if (!index || source.timetable !== timetable || source.topology !== topology) {
             source = { timetable, topology };
@@ -1270,5 +1342,5 @@ const TransferSearch = (() => {
     const search = (stops, stays, options) => searchChain(stops.slice(1).map((to, i) =>
         ({ idx: getIndex(), from: stops[i], to, stay: stays[i] })), options);
 
-    return { search, searchIndex, searchChain, createIndex, getIndex, MAX_TRANSFERS, MAX_CHAIN, WALK_EXTRA, noOf };
+    return { search, searchIndex, searchChain, reachFrom, createIndex, getIndex, MAX_TRANSFERS, MAX_CHAIN, WALK_EXTRA, noOf };
 })();
