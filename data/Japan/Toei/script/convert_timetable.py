@@ -24,6 +24,7 @@ except Exception:
     pass
 
 JSON_DIR = Path(__file__).parent.parent / "json"
+RAW_DIR = JSON_DIR.parent / "raw"
 SEGS = {"Asakusa": ["asakusa"], "Mita": ["mita"], "Shinjuku": ["shinjuku"], "Oedo": ["oedo_east", "oedo_main"],
         "Arakawa": ["arakawa"], "NipporiToneri": ["nippori_toneri"]}
 FILES = {"Weekday": ("weekday", None), "SaturdayHoliday": ("holiday", None),
@@ -149,8 +150,8 @@ class Through:
         return 1
 
 
-def load(name):
-    return json.loads((JSON_DIR / name).read_text(encoding="utf-8"))
+def load(path):
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def minute(text):
@@ -160,14 +161,14 @@ def minute(text):
 
 
 def main():
-    topo, meta = load("topology.json"), load("raw_railway.json")
+    topo, meta = load(JSON_DIR / "topology.json"), load(RAW_DIR / "raw_railway.json")
     seg_ids = {s["id"]: {st["name"]: st["id"] for st in s["stations"]} for s in topo["segments"]}
     names = {s["owl:sameAs"]: s["dc:title"].replace("ヶ", "ケ") for s in meta["stations"]}
     kinds = {t["owl:sameAs"]: t["dc:title"].replace("普通", "各駅停車") for t in meta["types"]}
     ip = PassInterpolator(topo)
     out, stats = {"weekday": [], "holiday": []}, Counter()
     links, through = {}, Counter()        # through：(日, 邊界站, 方向, 對到幾班)
-    for t in load("raw_timetable.json"):
+    for t in load(RAW_DIR / "raw_timetable.json"):
         line = t["odpt:railway"].split(".")[-1]
         stops = []
         for o in t["odpt:trainTimetableObject"]:

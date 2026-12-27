@@ -29,6 +29,7 @@ except Exception:
     pass
 
 JSON_DIR = Path(__file__).parent.parent / "json"
+RAW_DIR = JSON_DIR.parent / "raw"
 DAY_START = 180        # 3:00 前始發的車算前一天的深夜
 LOCAL = {"各駅停車", "準急", "通勤準急", "急行", "通勤急行", "快速急行"}     # 其餘都是特急（ロマンスカー）
 # 他社區間：(系統目錄, 面板上的公司名, 線)；站名讀對方的拓樸，排在前的優先（綾瀬 兩家都有）
@@ -264,7 +265,7 @@ def build(item, topo, ip, times, problems):
 
 def main():
     topo = Topo()
-    raw = load(JSON_DIR / "raw_timetable.json")
+    raw = load(RAW_DIR / "raw_timetable.json")
     ip = PassInterpolator(topo.raw)
     problems = Counter()
     (JSON_DIR / "timetable").mkdir(exist_ok=True)

@@ -11,7 +11,7 @@ script_dir = os.path.dirname(os.path.abspath(__file__))
 project_dir = os.path.dirname(script_dir)
 json_dir = os.path.join(project_dir, "json")
 
-raw_data_path = os.path.join(json_dir, "data_new.json")
+raw_data_path = os.path.join(project_dir, "raw", "data_new.json")
 topo_path = os.path.join(json_dir, "topology.json")
 output_dir = os.path.join(json_dir, "timetable")
 

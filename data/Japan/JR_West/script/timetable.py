@@ -3,7 +3,7 @@
 """
 timetable.py — JR 西日本在來線時刻表爬蟲（駅探 ekitan.com，共用 tools/ekitan.py）
 
-輸出 json/raw_timetable.json與 raw_extra.json（門司–小倉、井原鉄道），平日/休日各一個代表日。
+輸出 raw/raw_timetable.json與 raw_extra.json（門司–小倉、井原鉄道），平日/休日各一個代表日。
 轉換見 convert_timetable.py。
 
 用法：

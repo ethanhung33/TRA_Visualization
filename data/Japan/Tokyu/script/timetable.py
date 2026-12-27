@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-timetable.py — 東急電鉄 時刻表爬蟲（駅探 ekitan.com → json/raw_timetable.json）
+timetable.py — 東急電鉄 時刻表爬蟲（駅探 ekitan.com → raw/raw_timetable.json）
 
 1. 每條線每站一頁（一頁就含兩個方向）× 平日/休日。同一班車在各站的 tx 相同 → 串出整班車的發車時刻。
-2. 直通東京メトロ的車已有整班車的到發時刻（Tokyo_Metro/json/raw_through.json），以發車時刻配對，不再抓。
+2. 直通東京メトロ的車已有整班車的到發時刻（Tokyo_Metro/raw/raw_through.json），以發車時刻配對，不再抓。
 3. 其餘在 DETAIL 各線的車逐班抓列車頁（要有待避站的到達時刻與他社區間）。
 4. 池上、多摩川、世田谷、こどもの国線沒有待避，只抽查幾班取得終點前一站的行駛分鐘。
 
@@ -25,7 +25,8 @@ ekitan.INTERVAL = 0.5
 ekitan.COOLDOWNS = ()        # 被擋就停，不自動重試
 
 JSON_DIR = Path(__file__).parent.parent / "json"
-THROUGH = ROOT / "data/Japan/Tokyo_Metro/json/raw_through.json"
+RAW_DIR = JSON_DIR.parent / "raw"
+THROUGH = ROOT / "data/Japan/Tokyo_Metro/raw/raw_through.json"
 LINES = {"13600": "東横線", "13200": "目黒線", "61000": "新横浜線", "13500": "田園都市線", "13300": "大井町線",
          "13000": "池上線", "13700": "多摩川線", "13400": "世田谷線", "13100": "こどもの国線"}
 DETAIL = {"東横線", "目黒線", "新横浜線", "田園都市線", "大井町線"}
@@ -58,7 +59,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--stations-only", action="store_true")
     args = ap.parse_args()
-    pages = ekitan.PageCache(JSON_DIR / "raw_timetable.json.partial.jsonl")
+    pages = ekitan.PageCache(RAW_DIR / "raw_timetable.json.partial.jsonl")
     trains = ekitan.collect_lines(pages, LINES, ekitan.topo_names(JSON_DIR))
     known = {day: match_through(day, ts) for day, ts in trains.items()}
 
@@ -100,7 +101,7 @@ def main():
             elif key in detail[day]:
                 r["stops"], r["type"], r["opday"] = (detail[day][key][k] for k in ("stops", "type", "opday"))
             out[day].append(r)
-    (JSON_DIR / "raw_timetable.json").write_text(
+    (RAW_DIR / "raw_timetable.json").write_text(
         "{" + ",\n".join(f'"{d}":[\n' + ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in rs) + "]"
                          for d, rs in out.items()) + "}", encoding="utf-8")
     pages.done()

@@ -3,7 +3,7 @@
 """
 convert_timetable.py — 把 raw_timetable.json 轉成前端讀取的格式
 
-輸入：json/raw_timetable.json（timetable.py 的產出）
+輸入：raw/raw_timetable.json（timetable.py 的產出）
 輸出：json/timetable/timetable_weekday.json、timetable_holiday.json
 
 核心是「派段」：把一班車的停靠序列切成 topology 的 segment。做法是走訪相鄰停靠對，
@@ -37,6 +37,7 @@ from build_setting import P, SYSTEM_ONLY_PRESETS, SYSTEM_LABEL, span_km   # noqa
 
 ROOT = Path(__file__).resolve().parents[4]
 JSON_DIR = Path(__file__).parent.parent / "json"
+RAW_DIR = JSON_DIR.parent / "raw"
 METRO_BORDERS = {"中野", "西船橋"}
 UEHARA = "代々木上原"
 OUT_DIR = JSON_DIR / "timetable"
@@ -582,7 +583,7 @@ def link_loop(data, osaki):
 
 def main():
     topo = json.load(open(JSON_DIR / "topology.json", encoding="utf-8"))
-    raw = json.load(open(JSON_DIR / "raw_timetable.json", encoding="utf-8"))
+    raw = json.load(open(RAW_DIR / "raw_timetable.json", encoding="utf-8"))
     # 再正規化一次（idempotent）：舊的 raw 檔可能是未套用異體字轉換前爬的，
     # 這樣不必為了「文挾→文挟」之類的修正重爬 19,000 頁。
     for t in raw:

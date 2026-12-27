@@ -158,6 +158,7 @@ class PageCache:
 
     def __init__(self, path):
         self.path, self.data, self.lock = path, {}, threading.Lock()
+        path.parent.mkdir(exist_ok=True)
         if path.exists() and time.time() - path.stat().st_mtime > 3 * 86400:
             path.unlink()
         if path.exists():
@@ -186,6 +187,13 @@ class PageCache:
     def done(self):
         self.log.close()
         self.path.unlink()
+
+
+def raw_dir(json_dir):
+    """json/ → 同系統的 raw/（爬下來的原始資料放這裡，備份見 tools/raw_data.py）"""
+    folder = Path(json_dir).parent / "raw"
+    folder.mkdir(exist_ok=True)
+    return folder
 
 
 def topo_names(json_dir):
@@ -346,15 +354,15 @@ def scan_dates(json_dir, LINES, names=None, workers=4, until=None,
     算出「每班車至少從其中一站發車」的最少車站，逐日掃這些站的所有方向頁。
     輸出 {"dates": [...], "run": {tx: "1101…"（對應 dates）}, "extra": [原本沒有的列車]}。
     """
-    json_dir = Path(json_dir)
+    json_dir, raw_path = Path(json_dir), raw_dir(json_dir)
     if until is None:
         until = PUBLISHED_UNTIL if PUBLISHED_UNTIL > TODAY else TODAY + timedelta(days=60)
     names = names if names is not None else topo_names(json_dir)
-    raw = json.load(open(json_dir / raw_name, encoding="utf-8"))
+    raw = json.load(open(raw_path / raw_name, encoding="utf-8"))
     known = {t["tx"]: t for trains in raw.values() for t in trains}
 
     # 邊抓邊存：中斷後重跑（三天內）直接沿用抓過的頁，完成後刪除
-    partial = json_dir / f"{out_name}.partial.jsonl"
+    partial = raw_path / f"{out_name}.partial.jsonl"
     cache, clock = {}, threading.Lock()
     if partial.exists() and time.time() - partial.stat().st_mtime > 3 * 86400:
         partial.unlink()
@@ -445,7 +453,7 @@ def scan_dates(json_dir, LINES, names=None, workers=4, until=None,
                 print(f"❌ 列車頁無法解析 {url[tx]}，不寫檔")
                 sys.exit(1)
             extra.append({**t, "no": tx.split("-")[-1], "tx": tx})
-    with open(json_dir / out_name, "w", encoding="utf-8") as f:
+    with open(raw_path / out_name, "w", encoding="utf-8") as f:
         json.dump({"dates": [d.isoformat() for d in dates],
                    "run": {tx: "".join("1" if f"dt={d:%Y%m%d}" in ds else "0" for d in dates) for tx, ds in sorted(run.items())},
                    "extra": extra}, f, ensure_ascii=False)
@@ -605,11 +613,11 @@ def runs_on(item, d):
 
 
 def scrape(json_dir, LINES, argv=None, names=None, out_name="raw_timetable.json", dates_name=None):
-    """駅探 → json_dir/out_name。LINES = {lineId: 說明}；只掃 names（預設＝拓樸內站名）的站。
+    """駅探 → raw/out_name。LINES = {lineId: 說明}；只掃 names（預設＝拓樸內站名）的站。
 
     dates_name 有給時接著逐日掃描（scan_dates）存成該檔；--dates-only 只重做逐日掃描。
     """
-    JSON_DIR = Path(json_dir)
+    JSON_DIR, RAW_DIR = Path(json_dir), raw_dir(json_dir)
     ap = argparse.ArgumentParser()
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--lines", default="")
@@ -620,7 +628,7 @@ def scrape(json_dir, LINES, argv=None, names=None, out_name="raw_timetable.json"
     if args.dates_only:
         return scan_dates(JSON_DIR, LINES, names, args.workers, raw_name=out_name, out_name=dates_name)
 
-    pages = PageCache(JSON_DIR / f"{out_name}.partial.jsonl")
+    pages = PageCache(RAW_DIR / f"{out_name}.partial.jsonl")
     ls = []
     for lid in lines:
         d = direction_links(lid, names)
@@ -691,10 +699,10 @@ def scrape(json_dir, LINES, argv=None, names=None, out_name="raw_timetable.json"
         sys.exit(1)
     if len(FAILS) > 0.03 * max(1, len(tjobs)):
         print("⚠️ 失敗率 >3%，請檢查", FAILS[:5])
-    with open(JSON_DIR / out_name, "w", encoding="utf-8") as f:
+    with open(RAW_DIR / out_name, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False)
     pages.done()
-    print(f"📄 {JSON_DIR / out_name}")
+    print(f"📄 {RAW_DIR / out_name}")
     if dates_name:
         scan_dates(JSON_DIR, LINES, names, args.workers, raw_name=out_name, out_name=dates_name)
 
@@ -1023,7 +1031,7 @@ def load_days(json_dir):
     時刻完全相同的重複列車合併；途中變更種別的車切成多段，前後段以 direct_to/direct_at 互指。
     """
     topo = json.load(open(Path(json_dir) / "topology.json", encoding="utf-8"))
-    raw = json.load(open(Path(json_dir) / "raw_timetable.json", encoding="utf-8"))
+    raw = json.load(open(raw_dir(json_dir) / "raw_timetable.json", encoding="utf-8"))
     own = {clean_station_name(st["name"]): st["name"] for seg in topo["segments"] for st in seg["stations"]}
     days = {}
     for day, trains in raw.items():
@@ -1063,8 +1071,8 @@ def convert_system(json_dir, link=False, sub_types=()):
     JSON_DIR = Path(json_dir)
     OUT_DIR = JSON_DIR / "timetable"
     topo = json.load(open(JSON_DIR / "topology.json", encoding="utf-8"))
-    raw = json.load(open(JSON_DIR / "raw_timetable.json", encoding="utf-8"))
-    dates_file = JSON_DIR / "raw_dates.json"
+    raw = json.load(open(raw_dir(JSON_DIR) / "raw_timetable.json", encoding="utf-8"))
+    dates_file = raw_dir(JSON_DIR) / "raw_dates.json"
     dated = json.load(open(dates_file, encoding="utf-8")) if dates_file.exists() else None
     if dated:
         raw = dated_days(raw, dated)

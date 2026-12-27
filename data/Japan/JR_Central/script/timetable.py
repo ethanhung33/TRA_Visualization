@@ -12,7 +12,7 @@ timetable.py — 東海旅客鉄道 (JR Central) 在來線時刻表爬蟲（駅�
   方向頁   /timetable/railway/line-station/{x-y}/dN?dw={0|2} → 該站該方向所有班次的 /train? 連結
   列車頁   /timetable/railway/train?...&tx=...-{列車番号}&dw=...  → 表頭（路線・始発／種別　行先）＋各站 着/発
 
-輸出：json/raw_timetable.json  {"weekday":[train...], "holiday":[train...]}
+輸出：raw/raw_timetable.json  {"weekday":[train...], "holiday":[train...]}
   train = {no, type, dest, line, stops:[[站名, 着|None, 発|None], ...]}
 
 用法：

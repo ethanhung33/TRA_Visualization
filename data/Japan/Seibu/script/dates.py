@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-dates.py — 西武鉄道 逐日掃描（駅探 ?dt=YYYYMMDD）→ json/raw_dates.json
+dates.py — 西武鉄道 逐日掃描（駅探 ?dt=YYYYMMDD）→ raw/raw_dates.json
 
 raw_timetable.json 的平日／休日頁只列某一個代表日，會混進只在特定日開的車（西武園ゆうえんち 的臨時車），
 也漏掉其他日子的臨時車。這裡挑出能涵蓋所有列車的最少幾個站，逐日看哪些車有開；代表日沒有的車另抓列車頁。
@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(Path(__file__).parent))
 import ekitan   # noqa: E402
-from timetable import JSON_DIR, LINES   # noqa: E402  （同時設定請求間隔與被擋就停）
+from timetable import JSON_DIR, RAW_DIR, LINES   # noqa: E402  （同時設定請求間隔與被擋就停）
 
 TEMP_STOPS = [("秩父線", "芦ケ久保")]          # 特急在部分日子臨時停車的站（官網公告），不在挑出的站裡就另外加掃
 
@@ -42,9 +42,9 @@ def page_of(path, query):
 
 def main():
     names = ekitan.topo_names(JSON_DIR)
-    raw = json.loads((JSON_DIR / "raw_timetable.json").read_text(encoding="utf-8"))
+    raw = json.loads((RAW_DIR / "raw_timetable.json").read_text(encoding="utf-8"))
     holidays = set(json.loads((ROOT / "data/Japan/holidays_yearend.json").read_text(encoding="utf-8")))
-    pages = ekitan.PageCache(JSON_DIR / "raw_dates.json.partial.jsonl")
+    pages = ekitan.PageCache(RAW_DIR / "raw_dates.json.partial.jsonl")
     station = {}                                   # (線, 站) → 方向頁
     for lid, line in LINES.items():
         for name, p in pages.fetch(f"line|{lid}", lambda: ekitan.named_direction_links(lid, names)) or []:
@@ -109,7 +109,7 @@ def main():
             sys.exit(f"❌ 列車頁無法解析 {t['url']}")
         extra.append({"line": line_of[t["tx"][:4]], "tx": t["tx"], "dest": t["dest"], "deps": t["deps"],
                       "stops": page["stops"], "type": page["type"], "opday": page["opday"]})
-    (JSON_DIR / "raw_dates.json").write_text(json.dumps(
+    (RAW_DIR / "raw_dates.json").write_text(json.dumps(
         {"dates": [d.isoformat() for d in days],
          "run": {tx: "".join("1" if i in on else "0" for i in range(len(days))) for tx, on in sorted(run.items())},
          "extra": extra}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

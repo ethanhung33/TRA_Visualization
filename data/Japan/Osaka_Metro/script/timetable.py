@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-timetable.py — 大阪メトロ 時刻表爬蟲（駅探 ekitan.com → json/raw_timetable.json、raw_event.json）
+timetable.py — 大阪メトロ 時刻表爬蟲（駅探 ekitan.com → raw/raw_timetable.json、raw_event.json）
 
 1. 每條線每站一頁 × 平日/休日，以 tx 串出每班車的發車時刻（ekitan.collect_lines）。
    抓 DATES 指定的日期，不用駅探的平日／休日頁：那只是某一個代表日，碰到新電車的活動日就會抓到臨時班表。
@@ -29,6 +29,7 @@ ekitan.INTERVAL = 0.5
 ekitan.COOLDOWNS = ()        # 被擋就停，不自動重試
 
 JSON_DIR = Path(__file__).parent.parent / "json"
+RAW_DIR = JSON_DIR.parent / "raw"
 LINES = {"22200": "御堂筋線", "22600": "谷町線", "22400": "四つ橋線", "22700": "中央線", "22500": "千日前線",
          "22300": "堺筋線", "22800": "長堀鶴見緑地線", "56100": "今里筋線", "23100": "南港ポートタウン線"}
 KITAKYU = {"箕面萱野", "箕面船場阪大前", "千里中央", "桃山台", "緑地公園"}
@@ -51,7 +52,7 @@ def record(key, t):
 
 
 def dump(name, out):
-    (JSON_DIR / name).write_text(
+    (RAW_DIR / name).write_text(
         "{" + ",\n".join(f'"{d}":[\n' + ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in rs) + "]"
                          for d, rs in out.items()) + "}", encoding="utf-8")
 
@@ -62,7 +63,7 @@ def main():
     ap.add_argument("--events", action="store_true")
     args = ap.parse_args()
     lines = {lid: LINES[lid] for lid in args.lines.split(",")}
-    pages = ekitan.PageCache(JSON_DIR / "raw_timetable.json.partial.jsonl")
+    pages = ekitan.PageCache(RAW_DIR / "raw_timetable.json.partial.jsonl")
     trains = scan(pages, lines, DATES)
     events = scan(pages, NEW_TRAM, EVENT_DATES) if args.events else None
 
@@ -90,7 +91,7 @@ def main():
         if i % 100 == 0:
             print(f"  {i}/{len(jobs)}", flush=True)
 
-    keep = json.loads((JSON_DIR / "raw_timetable.json").read_text(encoding="utf-8")) if len(lines) < len(LINES) else {}
+    keep = json.loads((RAW_DIR / "raw_timetable.json").read_text(encoding="utf-8")) if len(lines) < len(LINES) else {}
     out = {}
     for day, ts in trains.items():
         out[day] = [r for r in keep.get(day, []) if r["line"] not in lines.values()]

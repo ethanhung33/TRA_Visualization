@@ -12,15 +12,12 @@ __pycache__/
 # 編譯後的時刻表：只提交壓過的 .bin（tools/pack_timetable.py，--unpack 可還原 JSON）
 data/**/json/timetable/*.json
 
-# 爬下來的原始資料：備份在 raw-data 分支（tools/raw_data.py）
-data/**/json/raw_*
-data/**/json/data_new.json
-
 # Others
 docs/
 *.pptx
 # 逐日掃描的暫存進度（tools/ekitan.py）
 *.partial.jsonl
 
-# 各系統下載來的原始檔與解析暫存檔（不公開或太大；下載網址寫在該系統的 CLAUDE.md）
+# 各系統的原始檔：爬下來的 raw_*.json 備份在 raw-data 分支（tools/raw_data.py）；
+# 下載來的檔案與解析暫存檔不公開或太大，只留在本機（下載網址寫在該系統的 CLAUDE.md）
 data/**/raw/

@@ -1,7 +1,7 @@
 """
 convert_timetable.py — 近鐵 raw → 本專案「車次為中心」格式
 
-輸入：json/raw_weekday.json、json/raw_holiday.json（timetable.py 爬下來的原始資料）
+輸入：raw/raw_weekday.json、raw/raw_holiday.json（timetable.py 爬下來的原始資料）
 輸出：json/timetable/timetable_weekday.json、timetable_holiday.json
 
 - 站名對應 topology（STATION_MAPPING）；官網以括號標示的他社同名站（十条（京都地下鉄）、
@@ -325,7 +325,7 @@ def add_inbound(trains, day, station_map, json_dir):
     """
     names = {v["id"]: k for k, v in station_map.items()}
     hanshin = Neighbour("Hanshin", day)
-    with open(os.path.join(json_dir, "raw_subway.json"), encoding="utf-8") as f:
+    with open(os.path.join(json_dir, '..', 'raw', 'raw_subway.json'), encoding="utf-8") as f:
         raw = json.load(f)[day]
     subway = {}
     for t in raw:
@@ -372,7 +372,7 @@ def add_inbound(trains, day, station_map, json_dir):
 
 
 def convert_file(raw_name, out_name, station_map, json_dir):
-    raw_path = os.path.join(json_dir, raw_name)
+    raw_path = os.path.join(json_dir, '..', 'raw', raw_name)
     if not os.path.exists(raw_path):
         print(f"⏭️  跳過（找不到 {raw_name}）")
         return

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-timetable.py — 東京モノレール 時刻表爬蟲（駅探 ekitan.com → json/raw_timetable.json、raw_dates.json）
+timetable.py — 東京モノレール 時刻表爬蟲（駅探 ekitan.com → raw/raw_timetable.json、raw_dates.json）
 
 1. 每站一頁 × 平日/休日，以 tx 串出每班車的發車時刻與種別（ekitan.collect_lines）。
 2. 列車頁每種（種別、最後一個發車站、行先）只抽查幾班，用來推算終點與昭和島的到達時刻。
@@ -24,6 +24,7 @@ ekitan.INTERVAL = 0.5
 ekitan.COOLDOWNS = ()        # 被擋就停，不自動重試
 
 JSON_DIR = Path(__file__).parent.parent / "json"
+RAW_DIR = JSON_DIR.parent / "raw"
 LINES = {"12700": "東京モノレール"}
 RENAME = {"モノレール浜松町": "浜松町"}       # 拓樸站名 → 駅探站名
 HUBS = ["天王洲アイル", "羽田空港第3ターミナル"]    # 普通・区間快速 都停前者，空港快速 停後者
@@ -35,7 +36,7 @@ def names():
 
 
 def dump(name, obj):
-    (JSON_DIR / name).write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (RAW_DIR / name).write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
 def tail(tx):
@@ -58,7 +59,7 @@ def train_page(pages, key, url):
 
 
 def main():
-    pages = ekitan.PageCache(JSON_DIR / "raw_timetable.json.partial.jsonl")
+    pages = ekitan.PageCache(RAW_DIR / "raw_timetable.json.partial.jsonl")
     trains = ekitan.collect_lines(pages, LINES, names())
     if ekitan.FAILS or not all(trains.values()):
         sys.exit(f"❌ 站頁抓取失敗，不寫檔：{ekitan.FAILS[:3]}")

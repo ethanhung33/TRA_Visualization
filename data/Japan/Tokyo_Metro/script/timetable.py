@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-timetable.py — 東京メトロ官網（transfer.tokyometro.jp）各站時刻表 → json/raw_timetable.json
+timetable.py — 東京メトロ官網（transfer.tokyometro.jp）各站時刻表 → raw/raw_timetable.json
 
 同一班車在各站的 id 與列車番号（train_no）相同，所以每站只查一次（一次回傳兩個方向、
 平日＋休日），再由 convert_timetable.py 依 id 串成整班車，不必逐班查詢。
@@ -22,8 +22,10 @@ except Exception:
     pass
 
 JSON_DIR = Path(__file__).parent.parent / "json"
-PARTIAL = JSON_DIR / "raw_timetable.partial.jsonl"
-OUT = JSON_DIR / "raw_timetable.json"
+RAW_DIR = JSON_DIR.parent / "raw"
+RAW_DIR.mkdir(exist_ok=True)
+PARTIAL = RAW_DIR / "raw_timetable.partial.jsonl"
+OUT = RAW_DIR / "raw_timetable.json"
 API = "https://transfer.tokyometro.jp/api/timetable"
 INTERVAL = 2.0
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-through.py — 直通他社（東急、東武、小田急、西武、東葉、埼玉）的列車：逐班查停靠頁，取得他社區間的實際到發時刻 → json/raw_through.json
+through.py — 直通他社（東急、東武、小田急、西武、東葉、埼玉）的列車：逐班查停靠頁，取得他社區間的實際到發時刻 → raw/raw_through.json
 
 各站時刻表只有 Metro 站；停靠頁（/api/stop）會列出整班車，包含東急與更遠的相鉄、横浜高速、東武等。
 每班車一次請求，單線程、每次間隔 0.5 秒。邊抓邊存，中斷後重跑只補沒查過的；403／429 立即停止。
@@ -12,13 +12,13 @@ raw_through.json：{"weekday|列車 id": [[站名, 到, 發], ...]}（分鐘，�
 import json
 import sys
 
-from convert_timetable import Data, JSON_DIR, LIMITED, clean, other_ends, tokyu_ends
+from convert_timetable import Data, RAW_DIR, LIMITED, clean, other_ends, tokyu_ends
 from arrivals import API, DATES, iso
 
 import polite   # tools/，convert_timetable 已加入 sys.path
 
 polite.INTERVAL = 0.5      # 改點後才跑一次，所以比平常快；不要再調小（駅探 0.25 秒連抓三千頁後被封鎖）
-OUT = JSON_DIR / "raw_through.json"
+OUT = RAW_DIR / "raw_through.json"
 
 
 def minutes(value, schedule):

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-timetable.py — 西日本鉄道 時刻表爬蟲（駅探 ekitan.com → json/raw_timetable.json）
+timetable.py — 西日本鉄道 時刻表爬蟲（駅探 ekitan.com → raw/raw_timetable.json）
 
 1. 每條線每站一頁 × 平日/休日，以 tx 串出每班車的發車時刻（ekitan.collect_lines）。
 2. 逐班抓列車頁（待避站的到達時刻）。跨線的車在各線各有一個 tx，番号相同且已抓到的整班車涵蓋所有發車時刻 → 沿用，不重抓。
@@ -25,6 +25,7 @@ ekitan.INTERVAL = 0.5
 ekitan.COOLDOWNS = ()        # 被擋就停，不自動重試
 
 JSON_DIR = Path(__file__).parent.parent / "json"
+RAW_DIR = JSON_DIR.parent / "raw"
 LINES = {"30800": "天神大牟田線", "30900": "太宰府線", "31000": "甘木線", "31100": "貝塚線"}
 SIMPLE = {"貝塚線", "太宰府線"}
 SAMPLES = 3
@@ -43,7 +44,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--stations-only", action="store_true")
     args = ap.parse_args()
-    pages = ekitan.PageCache(JSON_DIR / "raw_timetable.json.partial.jsonl")
+    pages = ekitan.PageCache(RAW_DIR / "raw_timetable.json.partial.jsonl")
     trains = ekitan.collect_lines(pages, LINES, ekitan.topo_names(JSON_DIR))
 
     # (日, 番号) → 整班車在各線的所有發車時刻。貝塚線自己編號，會與天神大牟田線撞號，分開算
@@ -96,7 +97,7 @@ def main():
             if key in detail[day]:
                 r["stops"], r["type"], r["opday"] = (detail[day][key][k] for k in ("stops", "type", "opday"))
             out[day].append(r)
-    (JSON_DIR / "raw_timetable.json").write_text(
+    (RAW_DIR / "raw_timetable.json").write_text(
         "{" + ",\n".join(f'"{d}":[\n' + ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in rs) + "]"
                          for d, rs in out.items()) + "}", encoding="utf-8")
     pages.done()

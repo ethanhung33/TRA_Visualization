@@ -27,6 +27,7 @@ except Exception:
     pass
 
 JSON_DIR = Path(__file__).parent.parent / "json"
+RAW_DIR = JSON_DIR.parent / "raw"
 DAY_START = 180        # 3:00 前始發的車算前一天的深夜
 METRO_DIR = ROOT / "data/Japan/Tokyo_Metro/json"
 LINE_SEG = {"東横線": "toyoko", "目黒線": "meguro", "新横浜線": "shin_yokohama", "田園都市線": "denentoshi",
@@ -150,9 +151,9 @@ def with_terminal(trains, topo, problems):
 
 def main():
     topo = Topo()
-    raw = load(JSON_DIR / "raw_timetable.json")
+    raw = load(RAW_DIR / "raw_timetable.json")
     metro_names = {clean_station_name(st["name"]) for s in load(METRO_DIR / "topology.json")["segments"] for st in s["stations"]}
-    metro_no = {(b["schedule"], o[0]): o[1] for r in load(METRO_DIR / "raw_timetable.json") for b in r["boards"] for o in b["ops"]}
+    metro_no = {(b["schedule"], o[0]): o[1] for r in load(METRO_DIR.parent / "raw/raw_timetable.json") for b in r["boards"] for o in b["ops"]}
     ip = PassInterpolator(topo.raw)
     problems = Counter()
     (JSON_DIR / "timetable").mkdir(exist_ok=True)

@@ -16,7 +16,7 @@ timetable.py — 東日本旅客鉄道 (JR East) 官方時刻表爬蟲
   階段四 列車詳情：矩陣式表格，一班車占 2 個 td，含 列車種別/列車名/列車番号/運転日
                     與各站 着/発 時刻
 
-輸出：json/raw_timetable.json（原始資料，供 convert_timetable.py 轉換）
+輸出：raw/raw_timetable.json（原始資料，供 convert_timetable.py 轉換）
 
 用法：
     py data/Japan/JR_East/script/timetable.py              # 全 71 條線
@@ -45,6 +45,7 @@ except Exception:
     pass
 
 JSON_DIR = Path(__file__).parent.parent / "json"
+RAW_DIR = JSON_DIR.parent / "raw"
 JSON_DIR.mkdir(parents=True, exist_ok=True)
 
 BASE = "https://www.jreast-timetable.jp/"
@@ -253,7 +254,7 @@ def main():
     W = args.workers
 
     t0 = time.time()
-    pages = PageCache(JSON_DIR / "raw_timetable.json.partial.jsonl")
+    pages = PageCache(RAW_DIR / "raw_timetable.json.partial.jsonl")
     print(f"🚉 階段一/二：{len(rosen_ids)} 條路線 → 車站頁")
     station_pages = fetch_station_pages(rosen_ids)
     st_urls = list(station_pages)
@@ -293,7 +294,7 @@ def main():
                 print(f"   {k}/{len(train_urls)} 頁 → {len(trains)} 班次"
                       f"（{el/60:.1f} 分，失敗 {_stats['fail']}）")
 
-    out = JSON_DIR / "raw_timetable.json"
+    out = RAW_DIR / "raw_timetable.json"
     with open(out, "w", encoding="utf-8") as f:
         json.dump(trains, f, ensure_ascii=False)
     pages.done()

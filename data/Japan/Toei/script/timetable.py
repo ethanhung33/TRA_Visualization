@@ -5,7 +5,7 @@ timetable.py — 公共交通オープンデータセンター（ODPT）公開 A
 
 不需要金鑰。授權 CC BY 4.0（東京都交通局・公共交通オープンデータ協議会），使用時要註明出處。
 API 一次最多回 1000 筆，所以依「路線 × 運行日曆 × 方向」分開查；回滿 1000 筆就視為被截斷而中止。
-輸出：json/raw_timetable.json（列車）、json/raw_railway.json（路線・車站・種別）
+輸出：raw/raw_timetable.json（列車）、raw/raw_railway.json（路線・車站・種別）
 """
 import json
 import sys
@@ -21,6 +21,8 @@ except Exception:
     pass
 
 JSON_DIR = Path(__file__).parent.parent / "json"
+RAW_DIR = JSON_DIR.parent / "raw"
+RAW_DIR.mkdir(exist_ok=True)
 API = "https://api-public.odpt.org/api/v4/"
 OP = {"odpt:operator": "odpt.Operator:Toei"}
 LIMIT = 1000
@@ -52,9 +54,9 @@ def main():
         if total < LIMIT and total != len(rows):
             print("   ⚠️ 筆數不合，可能有其他運行日曆")
         trains += rows
-    (JSON_DIR / "raw_railway.json").write_text(json.dumps(
+    (RAW_DIR / "raw_railway.json").write_text(json.dumps(
         {"railways": railways, "stations": stations, "types": types}, ensure_ascii=False, indent=1), encoding="utf-8")
-    (JSON_DIR / "raw_timetable.json").write_text(json.dumps(trains, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (RAW_DIR / "raw_timetable.json").write_text(json.dumps(trains, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"完成：{len(trains)} 筆")
 
 

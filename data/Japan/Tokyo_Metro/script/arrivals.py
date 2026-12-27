@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-arrivals.py — 抽查列車，取得「最後發車站 → 終點/邊界站」的行駛分鐘 → json/raw_arrivals.json
+arrivals.py — 抽查列車，取得「最後發車站 → 終點/邊界站」的行駛分鐘 → raw/raw_arrivals.json
 
 各站時刻表沒有到達時刻。對每種（前一站, 終點, 種別）依時刻均勻抽 SAMPLES 班，查該班車的停靠頁，
 取行駛分鐘的中位數。已查過的組合不重查。單線程、每次間隔 2 秒。
@@ -14,10 +14,10 @@ from collections import defaultdict
 
 import requests
 
-from convert_timetable import Data, JSON_DIR, clean
+from convert_timetable import Data, RAW_DIR, clean
 
 API = "https://transfer.tokyometro.jp/api/stop"
-OUT = JSON_DIR / "raw_arrivals.json"
+OUT = RAW_DIR / "raw_arrivals.json"
 SAMPLES = 3
 DATES = {"weekday": "2027-01-04", "holiday": "2027-01-10"}
 

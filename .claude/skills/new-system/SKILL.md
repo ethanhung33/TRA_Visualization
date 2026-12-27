@@ -86,7 +86,7 @@ description: 自動化新增一條鐵路系統到視覺化專案——探勘資�
 寫 `script/timetable.py`（或 `fetch_*.py`）抓原始時刻表，**先存原始檔**再轉換（方便重跑轉換不必重爬）。並行抓取記得限速、加 User-Agent。
 - **原始檔放 `data/<國家>/<系統>/raw/`**：下載的 GTFS／NeTEx／PDF／壓縮檔、爬下來的原始 JSON、解析暫存檔都放這裡，`.gitignore` 已用 `data/**/raw/` 排除，不會被提交。使用者直接丟在 `data/<國家>/` 的檔案也搬進來。
 - **手工整理的檔案（站名對照、補充座標）放 `script/`**，要提交，不可放 `raw/`。
-- **例外：用 `tools/ekitan.py` 的日本系統**仍是 `json/raw_*.json`，`main` 不追蹤，爬完執行 `py tools/raw_data.py save` 備份到 `raw-data` 分支。工具的拓樸、原始檔、輸出共用同一個 `JSON_DIR`，不能只把傳入的目錄換成 `raw/`（會找不到 `topology.json`）；要改放 `raw/` 得先改工具。既有系統的檔案維持原位。
+- **爬下來的 JSON 命名為 `raw/raw_*.json`**（`tools/ekitan.py` 會自動放在這裡），爬完執行 `py tools/raw_data.py save` 備份到 `raw-data` 分支；其他檔名不會備份。
 
 ### 步驟 3 — 爬車站與里程（建拓樸）
 寫 `script/build_topology.py`：通常從維基百科路線條目的車站表抓「站名 + 營業里程(km)」。

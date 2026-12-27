@@ -1,5 +1,5 @@
 """
-近鐵時刻表爬蟲 → json/raw_weekday.json、json/raw_holiday.json（原始資料，不做站名對應）
+近鐵時刻表爬蟲 → raw/raw_weekday.json、raw/raw_holiday.json（原始資料，不做站名對應）
 
 站名清洗、直通外網切段（is_other）、路線切分都在 convert_timetable.py，
 之後要改轉換規則只需重跑 convert，不必重爬。
@@ -27,6 +27,7 @@ from ekitan import PageCache   # noqa: E402  中斷後三天內重跑會接續
 
 WORKERS = 2
 JSON_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'json')
+RAW_DIR = Path(JSON_DIR).parent / 'raw'
 HEADERS = {'User-Agent': 'Mozilla/5.0'}
 
 
@@ -199,7 +200,7 @@ def run_parallel(cache, fn, jobs, desc):
 
 def scrape(d_val, output_filename):
     day_name = "Weekday" if d_val == 0 else "Weekend/Holiday"
-    cache = PageCache(Path(JSON_DIR) / f"{output_filename}.json.partial.jsonl")
+    cache = PageCache(RAW_DIR / f"{output_filename}.json.partial.jsonl")
     print(f"\n🚀 [{day_name}] 1/3 掃描車站獲取車次清單...")
 
     pages = run_parallel(cache, fetch_station_page, [(u,) for u in get_all_station_urls(d_val)], "掃描中")
@@ -249,7 +250,7 @@ def scrape(d_val, output_filename):
         print(f"   第 {rnd} 輪：重抓 {len(refetch)} 班，延長 {fixed} 班")
 
     result = sorted(trains.values(), key=lambda x: x["no"])
-    output_path = os.path.join(JSON_DIR, f'{output_filename}.json')
+    output_path = RAW_DIR / f'{output_filename}.json'
     with open(output_path, 'w', encoding='utf-8') as f:
         f.write("[\n")
         for i, train in enumerate(result):

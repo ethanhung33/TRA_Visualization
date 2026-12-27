@@ -47,7 +47,7 @@ py tools/validate_system.py data/Japan/JR_Central --timetable-sample 0
 - 無 coupled_with（駅探無直通/併結欄位）。
 - **行駛日（逐日掃描）**：`?dw=0/2` 只列**某一個代表日**，其他日子的臨時車完全不會出現。
   `timetable.py` 抓完平日/休日頁後會接著跑 `ekitan.scan_dates()`：用 `?dt=YYYYMMDD` 逐日掃描能涵蓋
-  所有列車的最少方向頁（今天〜`ekitan.PUBLISHED_UNTIL`），存成 `json/raw_dates.json`
+  所有列車的最少方向頁（今天〜`ekitan.PUBLISHED_UNTIL`），存成 `raw/raw_dates.json`
   （`run` = 每個 tx 的行駛日位元串、`extra` = 補抓到的臨時車）。只想更新行駛日用 `--dates-only`。
   - 轉換時 `ekitan.dated_days()` 依平日/休日（含國定假日）分兩檔：全開→不標；過半→`exclude_dates`；
     其餘→`operation:"irregular"`＋`dates`。年末年始改開休日班表的平日也因此正確。

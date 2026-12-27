@@ -1,6 +1,7 @@
-"""原始爬蟲資料（各系統的 json/raw_*、json/data_new.json）的備份與還原。
+"""原始爬蟲資料（各系統 raw/ 底下的 JSON）的備份與還原。
 
-這些檔案重爬很慢，但網站用不到，所以 main 不追蹤，另外備份在 raw-data 分支。
+raw/ 不進 main（網站用不到），但爬下來的 JSON 重爬很慢，所以另外備份在 raw-data 分支。
+只備份 PATTERNS 列出的檔名（raw_*.json 等）；GTFS、NeTEx、PDF 與解析暫存檔不公開或太大，不備份。
 
 用法：
     py tools/raw_data.py save [-m 說明]            # 把本機的原始資料 commit 到 raw-data 分支（重爬後執行）
@@ -19,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BRANCH = "raw-data"
-PATTERNS = ("*/*/json/raw_*.json", "*/*/json/raw_*/*.json", "*/*/json/data_new.json")
+PATTERNS = ("*/*/raw/raw_*.json", "*/*/raw/data_new.json", "*/*/raw/timetable_*.json")
 
 
 def git(*args, index=None, stdin=None, check=True):

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-timetable.py — 京急「全線時刻表」PDF → json/raw_timetable.json（每一欄一筆）
+timetable.py — 京急「全線時刻表」PDF → raw/raw_timetable.json（每一欄一筆）
 
 需要 PyMuPDF 與 fonttools（py -m pip install pymupdf fonttools）。
 PDF 是文字格式：時刻是真正的數字；レ（通過）、‖（不經過）、車種標籤是自訂字型，而且每頁編碼不同，
@@ -28,6 +28,8 @@ except Exception:
     pass
 
 JSON_DIR = Path(__file__).parent.parent / "json"
+RAW_DIR = JSON_DIR.parent / "raw"
+RAW_DIR.mkdir(exist_ok=True)
 URL = "https://www.keikyu.co.jp/ride/kakueki/pdf/schedule_all.pdf"
 
 GLYPHS = {
@@ -281,7 +283,7 @@ def main():
     if pdf.unknown:
         raise SystemExit(f"沒看過的字形：{pdf.unknown}")
     print(len(columns), "欄", Counter((c["day"], c["dir"]) for c in columns), Counter(c["type"] for c in columns))
-    (JSON_DIR / "raw_timetable.json").write_text(
+    (RAW_DIR / "raw_timetable.json").write_text(
         "[\n" + ",\n".join(json.dumps(c, ensure_ascii=False, separators=(",", ":")) for c in columns) + "\n]", encoding="utf-8")
 
 

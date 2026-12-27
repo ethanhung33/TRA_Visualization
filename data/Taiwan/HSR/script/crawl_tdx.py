@@ -8,6 +8,8 @@ url = f"https://tdx.transportdata.tw/api/basic/v2/Rail/THSR/DailyTimetable/Train
 
 SCRIPT_DIR = Path(__file__).parent
 JSON_DIR = SCRIPT_DIR.parent / "json"
+RAW_DIR = JSON_DIR.parent / "raw"
+RAW_DIR.mkdir(exist_ok=True)
 
 # 【關鍵】偽裝成一般瀏覽器，破解 TDX 的未註冊阻擋機制
 headers = {
@@ -19,7 +21,7 @@ response = requests.get(url, headers=headers)
 
 if response.status_code == 200:
     data = response.json()
-    file_name = JSON_DIR / f"raw_data/timetable_{date_str}.json"
+    file_name = RAW_DIR / f"timetable_{date_str}.json"
 
     # 將資料存成本地 JSON 檔，方便你的運行圖程式重複讀取
     with open(file_name, "w", encoding="utf-8") as f:

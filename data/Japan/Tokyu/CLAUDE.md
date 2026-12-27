@@ -23,7 +23,7 @@ py ../../../tools/through_types.py   # 直通車各區間的種別，任一相�
 
 爬蟲一律單線程；一遇到 403／429 就停，隔一段時間再重跑，不要換方式繞過。
 
-順序：東京メトロ改點時先重抓 `Tokyo_Metro`（含 `through.py`），再重抓這裡，因為直通車的到發時刻取自 `Tokyo_Metro/json/raw_through.json`，列車番号取自它的 `raw_timetable.json`。
+順序：東京メトロ改點時先重抓 `Tokyo_Metro`（含 `through.py`），再重抓這裡，因為直通車的到發時刻取自 `Tokyo_Metro/raw/raw_through.json`，列車番号取自它的 `raw_timetable.json`。
 
 ## 抓取方式
 

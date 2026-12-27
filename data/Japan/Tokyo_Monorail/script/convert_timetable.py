@@ -27,6 +27,7 @@ except Exception:
     pass
 
 JSON_DIR = Path(__file__).parent.parent / "json"
+RAW_DIR = JSON_DIR.parent / "raw"
 HOLIDAYS = ROOT / "data/Japan/holidays_yearend.json"
 RENAME = {"浜松町": "モノレール浜松町"}       # 駅探站名 → 拓樸站名
 DAY_START = 180                               # 3:00 前始發的車算前一天的深夜
@@ -70,7 +71,7 @@ def main():
     topo = load(JSON_DIR / "topology.json")
     seg = topo["segments"][0]
     ids = {clean_station_name(st["name"]): st["id"] for st in seg["stations"]}
-    raw, dated = load(JSON_DIR / "raw_timetable.json"), load(JSON_DIR / "raw_dates.json")
+    raw, dated = load(RAW_DIR / "raw_timetable.json"), load(RAW_DIR / "raw_dates.json")
     holidays = set(load(HOLIDAYS))
     dates = dated["dates"]
     pool = {"weekday": [], "holiday": []}

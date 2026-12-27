@@ -3,7 +3,7 @@
 """
 timetable.py — 九州旅客鉄道 (JR 九州) 在來線時刻表爬蟲（駅探 ekitan.com，共用 tools/ekitan.py）
 
-輸出 json/raw_timetable.json（平日/休日代表日）與 json/raw_dates.json（逐日掃描的實際行駛日）。
+輸出 raw/raw_timetable.json（平日/休日代表日）與 raw/raw_dates.json（逐日掃描的實際行駛日）。
 站名清單直接取自駅探路線頁，不依賴 topology.json。博多南線屬 JR 西日本，不在此。
 
 用法：

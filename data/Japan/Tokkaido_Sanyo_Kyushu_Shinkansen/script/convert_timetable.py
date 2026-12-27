@@ -25,6 +25,7 @@ import ekitan   # noqa: E402
 from interpolate_passes import PassInterpolator   # noqa: E402
 
 JSON_DIR = Path(__file__).parent.parent / "json"
+RAW_DIR = JSON_DIR.parent / "raw"
 
 
 def load(path):
@@ -41,7 +42,7 @@ def runs_on(item, d):
 
 def main():
     topo = load(JSON_DIR / "topology.json")
-    raw = load(JSON_DIR / "raw_timetable.json")
+    raw = load(RAW_DIR / "raw_timetable.json")
     holidays = set(load(ROOT / "data/Japan/holidays.json"))
     seg_name2id = {s["id"]: {st["name"]: st["id"] for st in s["stations"]} for s in topo["segments"]}
     name2id = {n: i for m in seg_name2id.values() for n, i in m.items()}

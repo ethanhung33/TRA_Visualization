@@ -34,6 +34,7 @@ except Exception:
     pass
 
 JSON_DIR = Path(__file__).parent.parent / "json"
+RAW_DIR = JSON_DIR.parent / "raw"
 DAY_START = 180        # 3:00 前始發的車算前一天的深夜
 BORDER = "小竹向原"
 SHARED = {"池袋", BORDER}                     # 與 Metro 直通區間同名的站，不能用來判斷哪一側是西武
@@ -334,14 +335,14 @@ def trim_event(items, problems):
 
 def s_trains(day):
     """平日下行 S-TRAIN（西武區間只能下車，各站的時刻表不列）→ 取自 Tokyo_Metro 的 raw_limited.json"""
-    raw = load(ROOT / "data/Japan/Tokyo_Metro/json/raw_limited.json")[day]
+    raw = load(ROOT / "data/Japan/Tokyo_Metro/raw/raw_limited.json")[day]
     return [{"no": r["no"], "type": "S-TRAIN", "stops": ekitan.to_stops(r["stops"], DAY_START), "links": [], "op": ("daily", [])}
             for r in raw if r["type"] == "S-TRAIN" and clean_station_name(r["stops"][-1][0]) == "小手指"]
 
 
 def dated_records(raw, problems):
     """raw_timetable.json＋raw_dates.json → {day: [列車＋run（該檔所屬日期中有開的）]}，與各檔的日期"""
-    dated, off = load(JSON_DIR / "raw_dates.json"), set(load(HOLIDAYS))
+    dated, off = load(RAW_DIR / "raw_dates.json"), set(load(HOLIDAYS))
     pool = {"weekday": [], "holiday": []}
     for d in dated["dates"]:
         pool["holiday" if date.fromisoformat(d).weekday() >= 5 or d in off else "weekday"].append(d)
@@ -361,7 +362,7 @@ def dated_records(raw, problems):
 def main():
     topo = Topo()
     problems = Counter()
-    raw, pool = dated_records(load(JSON_DIR / "raw_timetable.json"), problems)
+    raw, pool = dated_records(load(RAW_DIR / "raw_timetable.json"), problems)
     ip = PassInterpolator(topo.raw)
     (JSON_DIR / "timetable").mkdir(exist_ok=True)
     for day, records in raw.items():

@@ -28,6 +28,7 @@ except Exception:
     pass
 
 JSON_DIR = Path(__file__).parent.parent / "json"
+RAW_DIR = JSON_DIR.parent / "raw"
 DAY_START = 180        # 3:00 前始發的車算前一天的深夜
 AIRPORT = {"空港第2ビル", "成田空港"}
 TAKASAGO, AOTO, NIPPORI = "京成高砂", "青砥", "日暮里"
@@ -200,7 +201,7 @@ def build(no, typ, stops, route, topo, toei, ip, problems):
 
 def main():
     topo = Topo()
-    raw = load(JSON_DIR / "raw_timetable.json")
+    raw = load(RAW_DIR / "raw_timetable.json")
     toei = {clean_station_name(st["name"]) for s in load(ROOT / "data/Japan/Toei/json/topology.json")["segments"]
             if s["id"] == "asakusa" for st in s["stations"]}
     ip = PassInterpolator(topo.raw)
