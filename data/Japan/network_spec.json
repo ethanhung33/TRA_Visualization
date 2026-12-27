@@ -28,6 +28,7 @@
     {"system": "Tobu", "color": ["#A5B4FC", "#0F4C9A"]},
     {"system": "Seibu", "color": ["#45D0C8", "#00827C"]},
     {"system": "Tokyo_Monorail", "color": ["#5AB4F0", "#0A6EB4"]},
+    {"system": "IGR_Iwate", "color": ["#FFD166", "#B7791F"]},
     {"system": "Aoimori", "color": ["#64C8F0", "#0077B6"]},
     {"system": "Shinano_Railway", "color": ["#FF6F61", "#B3261E"]},
     {"system": "Echigo_Tokimeki", "color": ["#B9A5FF", "#6741C9"]},

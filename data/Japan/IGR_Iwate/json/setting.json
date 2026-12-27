@@ -1,0 +1,31 @@
+{
+  "system_id": "IGR_Iwate",
+  "system_name": "IGR岩手銀河鐵道",
+  "data_fetch_strategy": "WEEKEND_FILE",
+  "calendar_type": "WEEKDAY_BITMAP",
+  "time_stretch_ratio": 0.7,
+  "show_train_id": true,
+  "timezone_offset": 9,
+  "holiday_calendar": "data/Japan/holidays.json",
+  "view_presets": {
+    "main": {
+      "name": "IGR岩手銀河鐵道線 (盛岡-好摩-目時)",
+      "lines": [
+        "igr_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FFD166",
+        "#B7791F"
+      ]
+    }
+  },
+  "train_color": {
+    "普通": {
+      "普通": [
+        "#B0B0B0",
+        "#969696"
+      ]
+    }
+  }
+}
