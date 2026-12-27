@@ -69,7 +69,9 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 - `json/available_dates.json` — 可用日期清單
 - `json/schematic_spec.json` — 手寫的示意路網圖版面（選用；格點折線 + 支線方向，見 `tools/schematic_layout.py` 檔頭）。沒有此檔時以約束圖自動排版：只用相對關係（各交會站的環繞順序、相鄰站的左右上下）與站數，LP 求解（需 scipy）
 - `json/stations_geo.json` — 車站經緯度與示意座標 `schematic`／轉角 `schematic_bends`（選用）。有此檔才顯示「🗺️ 從路網圖選線」；刻意不放進 topology.json，因為 `build_topology.py` 重新產生時會整份覆寫
-- `script/` — 爬蟲與資料轉換腳本
+- `script/` — 爬蟲與資料轉換腳本；手工整理的對照表也放這裡（要提交）
+- `raw/` — 下載來的原始檔（GTFS、NeTEx、PDF…）與解析暫存檔，`.gitignore` 以 `data/**/raw/` 排除。只存在本機，所以下載網址要寫在該系統的 `CLAUDE.md`，以後可能抓不到的檔案另外備份。
+  日本系統的 `json/raw_*.json` 是例外：`tools/ekitan.py` 固定讀寫這個位置，且已提交，維持原位（重爬很慢，git 是唯一的備份）
 
 `data/global.json` 定義所有國家與路線的入口清單（`is_active` 控制首頁是否顯示）。
 

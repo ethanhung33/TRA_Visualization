@@ -83,7 +83,10 @@ description: 自動化新增一條鐵路系統到視覺化專案——探勘資�
 **兩個資料缺口**：(a) `stops` 頁不含列車番号/種別 → `no` 用 `stopCode`（setting 設 `show_train_id:false` 隱藏）、`type` 從 timetable listing 的 `data-name` 帶過來；(b) navitime **沒有里程(営業キロ)** → 步驟 3 的 km 仍須從維基百科取得；navitime 也不標通過站，故 `v` 不需 2=PASS。
 
 ### 步驟 2 — 爬 raw 時刻表
-寫 `script/timetable.py`（或 `fetch_*.py`）抓原始時刻表，**先存原始 JSON**再轉換（方便重跑轉換不必重爬）。並行抓取記得限速、加 User-Agent。
+寫 `script/timetable.py`（或 `fetch_*.py`）抓原始時刻表，**先存原始檔**再轉換（方便重跑轉換不必重爬）。並行抓取記得限速、加 User-Agent。
+- **原始檔放 `data/<國家>/<系統>/raw/`**：下載的 GTFS／NeTEx／PDF／壓縮檔、爬下來的原始 JSON、解析暫存檔都放這裡，`.gitignore` 已用 `data/**/raw/` 排除，不會被提交。使用者直接丟在 `data/<國家>/` 的檔案也搬進來。
+- **手工整理的檔案（站名對照、補充座標）放 `script/`**，要提交，不可放 `raw/`。
+- **例外：用 `tools/ekitan.py` 的日本系統**仍是 `json/raw_*.json`，會被提交。工具的拓樸、原始檔、輸出共用同一個 `JSON_DIR`，不能只把傳入的目錄換成 `raw/`（會找不到 `topology.json`）；要改放 `raw/` 得先改工具。既有系統的檔案維持原位。
 
 ### 步驟 3 — 爬車站與里程（建拓樸）
 寫 `script/build_topology.py`：通常從維基百科路線條目的車站表抓「站名 + 營業里程(km)」。
@@ -143,7 +146,7 @@ py tools/screenshot.py --init data/<國家>/<系統>/ --out shots/<系統>.png -
 > 開圖時鏡頭預設對準「現在時刻」；但若現在落在班表時間範圍外（如觀光線只跑白天、深夜截圖會一片空白），引擎會自動改以**班表時間中央**為視窗中心（通用，非特判）。故限定時段營運的線在任何時刻截圖都看得到車。
 
 ## 收尾
-- 寫 `data/<國家>/<系統>/CLAUDE.md`：記錄資料源、爬蟲流程、特殊邏輯（比照 TRA 那份）。
+- 寫 `data/<國家>/<系統>/CLAUDE.md`：記錄資料源、爬蟲流程、特殊邏輯（比照 TRA 那份）。`raw/` 不進版控，所以每個原始檔都要寫明**下載網址**與授權；以後可能抓不到的，提醒使用者另外備份。
 - 視需要寫 `script/available_date.py` 產生 `available_dates.json`。
 - 跑最終全量驗證：`py tools/validate_system.py data/<國家>/<系統> --timetable-sample 0`。
 

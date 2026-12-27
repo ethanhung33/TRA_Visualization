@@ -7,10 +7,10 @@ Trenitalia、Trenitalia Tper（艾米利亞－羅馬涅的區間車）、Trenord
 
 | 檔案 | 內容 | 來源 |
 |------|------|------|
-| `mdb-3569-*.zip` | Trenitalia GTFS（含每班車的軌跡） | [Mobility Database mdb-3569](https://mobilitydatabase.org/feeds/gtfs/mdb-3569) |
+| `mdb-3569-*.zip` | Trenitalia GTFS（含每班車的軌跡） | [Mobility Database mdb-3569](https://mobilitydatabase.org/feeds/gtfs/mdb-3569)，`https://files.mobilitydatabase.org/mdb-3569/latest.zip` |
 | `mdb-855-*.zip` | Trenord GTFS，CC BY 4.0（須標示來源） | 倫巴底大區開放資料，經 `https://files.mobilitydatabase.org/mdb-855/latest.zip` |
-| `IT-IT-ITALO_L1_*.xml.gz` | Italo，NeTEx | 義大利 NAP（交通部的國家資料入口） |
-| `Regionale_Emilia_*.pdf` | Trenitalia Tper，370 頁的時刻表 | Trenitalia 網站的區域時刻表 PDF（沒有開放授權條款） |
+| `IT-IT-ITALO_L1_*.xml.gz` | Italo，NeTEx | 義大利 NAP（交通部的國家資料入口）`https://www.cciss.it/nap/mmtis/public/en/catalog`，檔名 `IT-IT-ITALO_L1.xml.gz` |
+| `Regionale_Emilia_*.pdf` | Trenitalia Tper，370 頁的時刻表 | `https://www.trenitalia.com/content/dam/trenitalia/allegati/info/orario-digitale/orari-regionali/Regionale_Emilia.pdf`（沒有開放授權條款；改點後會換成新檔，舊檔要自己留） |
 
 `script/tper_stations.json` 是手工整理的：PDF 站名的對照，以及其他資料沒有的 160 站（座標取自 OpenStreetMap，ODbL，須標示來源）。
 
