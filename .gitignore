@@ -12,6 +12,10 @@ __pycache__/
 # 編譯後的時刻表：只提交壓過的 .bin（tools/pack_timetable.py，--unpack 可還原 JSON）
 data/**/json/timetable/*.json
 
+# 爬下來的原始資料：備份在 raw-data 分支（tools/raw_data.py）
+data/**/json/raw_*
+data/**/json/data_new.json
+
 # Others
 docs/
 *.pptx

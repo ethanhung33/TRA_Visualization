@@ -189,6 +189,9 @@ if ($code -ne 0) {
 }
 Log ""
 
+Log "[提醒] 有重爬原始資料的話，執行 py tools/raw_data.py save 備份到 raw-data 分支，再 git push origin raw-data" "Yellow"
+Log ""
+
 Log "============================================"
 Log " 執行結果總覽"
 Log "============================================"

@@ -42,6 +42,12 @@ py tools/pack_timetable.py                  # 只重做 JSON 比 .bin 新的
 py tools/pack_timetable.py --unpack         # 從 .bin 還原本機缺少的 JSON（剛 clone 下來時先執行）
 ```
 
+**備份原始爬蟲資料**（`json/raw_*`、`json/data_new.json`；`main` 不追蹤，備份在 `raw-data` 分支）
+```
+py tools/raw_data.py save                   # 重爬後執行，再 git push origin raw-data
+py tools/raw_data.py restore                # 還原本機缺少的檔案（剛 clone 下來、要重轉班表時）
+```
+
 **更新可用日期清單**
 ```
 py data/Taiwan/TRA/script/available_date.py
@@ -79,7 +85,8 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 - `json/stations_geo.json` — 車站經緯度與示意座標 `schematic`／轉角 `schematic_bends`（選用）。有此檔才顯示「🗺️ 從路網圖選線」；刻意不放進 topology.json，因為 `build_topology.py` 重新產生時會整份覆寫
 - `script/` — 爬蟲與資料轉換腳本；手工整理的對照表也放這裡（要提交）
 - `raw/` — 下載來的原始檔（GTFS、NeTEx、PDF…）與解析暫存檔，`.gitignore` 以 `data/**/raw/` 排除。只存在本機，所以下載網址要寫在該系統的 `CLAUDE.md`，以後可能抓不到的檔案另外備份。
-  日本系統的 `json/raw_*.json` 是例外：`tools/ekitan.py` 固定讀寫這個位置，且已提交，維持原位（重爬很慢，git 是唯一的備份）
+- `json/raw_*`、`json/data_new.json` — 爬下來的原始資料（`tools/ekitan.py` 等固定讀寫這個位置）。重爬很慢，所以備份在 `raw-data` 分支，由 `tools/raw_data.py` 存取；
+  `main` 以 `.gitignore` 排除，網站才不會帶著這約 280 MB。不要直接 `git switch raw-data`，切回來時 git 會刪掉本機的檔案
 
 `data/global.json` 定義所有國家與路線的入口清單（`is_active` 控制首頁是否顯示）。首頁一國一張卡片（`makeCountryCard`）：
 直接列 `systems` 的國家是小卡片；改用 `groups` 依地區分組的國家（日本）排最後、佔滿整列，一次只列出一個地區，並記住上次看的地區。
@@ -102,7 +109,7 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 **`day_kind`**（車次，選用）：`"saturday"`／`"holiday"`，給週六與假日班表不同、但同放在休日檔的車（範例 `data/Japan/Toei/`）。國定假日落在週六時算 `holiday`。
 **`.bin` 班表**：格式見 `tools/pack_timetable.py` 檔頭，由 `core.js` 的 `unpackTimetable` 解碼；下載量約為 gzip 後 JSON 的三成，解碼也比 `JSON.parse` 快。時刻只存到 0.01 分。
 在 localhost 若 JSON 比 `.bin` 新（或還沒有 `.bin`），會改讀 JSON 並在主控台警告；線上只有 `.bin`。需要 `DecompressionStream`（Chrome 80、Safari 16.4、Firefox 113 以上）。
-2026-12 以前的 commit 有提交 JSON：切到那些舊分支再切回來，git 會刪掉本機的 JSON，用 `--unpack` 還原。
+2026-12 以前的 commit 有提交這些 JSON 與原始爬蟲資料：切到那些舊分支再切回來，git 會刪掉本機的檔案，用 `--unpack` 與 `raw_data.py restore` 還原。
 **快取**：`index.html` 以 `core.js?v=…`、`main.js?v=…`、`style.css?v=…` 引用；改了哪個就換哪個的版本號（改 `transfer_worker.js` 則換 `core.js` 的，worker 沿用它），
 否則瀏覽器（GitHub Pages `max-age=600`、手機更久）會用舊檔配新資料（曾造成組合系統新幹線全變白色）。
 **組合系統路網圖**：`py tools/compose_topology.py Japan/Hokuriku` 產生合併拓樸（只給離線工具用，前端不讀），
