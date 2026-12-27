@@ -6347,6 +6347,10 @@ function updateTrainTypeVisibility() {
 
     let selectedSegments = settings.view_presets[currentRouteView].lines || [];
     
+    // strict_segments 的視圖不畫他線列車，只在轉乘站交會的車種也不該有按鈕（與 drawTrains 一致）
+    const strictSegIds = settings.view_presets[currentRouteView].strict_segments
+        ? new Set(selectedSegments.map(l => typeof l === 'string' ? l : l.id)) : null;
+
     // 1. 取得當前視角「真正有畫出來的」所有車站 ID
     let segmentsData = getProcessedSegments(selectedSegments, topology);
     let activeStationIds = new Set();
@@ -6367,6 +6371,7 @@ function updateTrainTypeVisibility() {
         
         // 嚴格檢查這班車的每一個停靠紀錄
         for (let seg of train.segments) {
+            if (strictSegIds && !strictSegIds.has(seg.id)) continue;
             for (let i = 0; i < seg.s.length; i++) {
                 let st_id = String(seg.s[i]);
                 let v_status = seg.v[i]; // 取出這個站的停靠狀態
@@ -7986,13 +7991,13 @@ const TransferUI = (() => {
         return h * 60 + m;
     };
     function trainLabel(train) {
-        if (train.label) return train.label;       // 全國查詢：由 transfer_worker.js 備好
+        if (nation) return train.label;            // 全國查詢：由 transfer_worker.js 備好（班表自己的 label 是另一回事：下一家公司的種別）
         const parts = [];
         if (settings.show_train_type !== false && train.type) parts.push(train.type);
         if (settings.show_train_id !== false) parts.push(TransferSearch.noOf(train).split('|')[0]);
         return parts.join(' ') || '列車';
     }
-    const trainColor = (train) => getColor(train.label ? train.color : getTrainColorValue(train.type));
+    const trainColor = (train) => getColor(nation ? train.color : getTrainColorValue(train.type));
     // 底色上的文字用黑或白，看哪個清楚
     function inkOn(hex) {
         const h = hex.replace('#', '');
