@@ -36,6 +36,7 @@
     {"system": "JR_West", "color": ["#4D9DE0", "#0067B3"], "style": "thick"},
     {"system": "JR_Shikoku", "color": ["#35D0EE", "#0098BF"], "style": "thick"},
     {"system": "JR_Kyushu", "color": ["#FF6B6B", "#D32F2F"], "style": "thick"},
+    {"system": "Hisatsu_Orange", "color": ["#FFB347", "#D9660A"]},
     {"system": "Nishitetsu", "color": ["#5CB8E6", "#0B6FA4"]},
     {"system": "Meitetsu", "color": ["#E57399", "#B71C4A"]},
     {"system": "Kintetsu", "color": ["#F2A0A0", "#A63A3A"]},
