@@ -209,14 +209,24 @@ def _fetch_netherlands(topology):
     feed = Feed()
     return {sid: p for sid, p in feed.pos.items() if sid not in feed.guessed}
 
+def _fetch_italy(topology):
+    """義大利的座標在 Trenitalia 與 Trenord 的 GTFS 裡（data/Italy/Rail/raw/，由該目錄的 script/feed.py 合併）。"""
+    sys.path.insert(0, str(ROOT / "data" / "Italy" / "Rail" / "script"))
+    from feed import load
+    return load().pos
+
 
 SOURCES = {
     "Taiwan/TRA": ("TDX", lambda topo: _fetch_tdx("https://tdx.transportdata.tw/api/basic/v3/Rail/TRA/Station?%24format=JSON")),
     "Taiwan/HSR": ("TDX", lambda topo: _fetch_tdx("https://tdx.transportdata.tw/api/basic/v2/Rail/THSR/Station?%24format=JSON")),
     "Japan/Toei": ("ODPT", _fetch_odpt_toei),
     "Netherlands/Rail": ("OVapi GTFS", _fetch_netherlands),
+    "Italy/Rail": ("Trenitalia、Trenord GTFS", _fetch_italy),
 }
 
+
+# 路網太大、自動示意圖扭曲到不好讀的，只給地理圖
+GEO_ONLY = {"Italy/Rail"}
 
 # 比對到別家公司或廢線同名站的，手寫正確座標（Wikidata 上該公司的那一筆）。
 # 銀座線的淺草與東武共用同一筆
@@ -309,8 +319,9 @@ def build(key):
         "interpolated": sorted(filled),
         "stations": {sid: [round(lon, 5), round(lat, 5)] for sid, (lon, lat) in sorted(coords.items())},
     }
-    from schematic_layout import build_schematic
-    out["schematic"], out["schematic_bends"] = build_schematic(json_dir, topology, out["stations"])
+    if key not in GEO_ONLY:
+        from schematic_layout import build_schematic
+        out["schematic"], out["schematic_bends"] = build_schematic(json_dir, topology, out["stations"])
     out_path = json_dir / "stations_geo.json"
     out_path.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 

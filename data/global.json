@@ -305,6 +305,17 @@
                     "is_active": true
                 }
             ]
+        },
+        {
+            "id": "Italy",
+            "chinese_name": "義大利",
+            "systems": [
+                {
+                    "id": "Rail",
+                    "chinese_name": "義大利鐵路",
+                    "is_active": true
+                }
+            ]
         }
     ]
 }

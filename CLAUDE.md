@@ -29,6 +29,9 @@ py data/Taiwan/HSR/script/fetch_and_transform_hsr.py
 # 荷蘭（GTFS，全國鐵路；流程見 data/Netherlands/Rail/CLAUDE.md）
 py data/Netherlands/Rail/script/timetable.py
 
+# 義大利（GTFS、NeTEx 與 PDF 手動下載到 raw/；流程見 data/Italy/Rail/CLAUDE.md）
+py data/Italy/Rail/script/convert_timetable.py
+
 # 日本各路線
 py data/Japan/<路線>/script/timetable.py
 ```
