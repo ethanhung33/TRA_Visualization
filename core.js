@@ -377,6 +377,7 @@ function mergeComposedTrains(lists, stationName) {
             if (cl.length === 1) { out.push(cl[0].train); continue; }
             const base = cl[0].train;
             cl.slice(1).forEach(o => alias.set(String(o.train.no), String(base.no)));
+            base._nos = cl.map(o => String(o.train.no));     // 載入的公司不同時留下的主鍵也不同，跨份班表認車用
             // 各家的車種名稱不同（京急的特急進了都営是各駅停車）→ 各區間記自己的車種，依行駛順序把 [種別, 公司簡稱] 列在 _types。
             // 頭尾同名、只有中間那家不同的不算換車種（サンライズ瀬戸・出雲 併結區間的記法）
             const start = (o) => Math.min(...o.train.segments.filter(s => !s.is_other).map(s => s.t[1]));
@@ -740,20 +741,24 @@ function buildBidirectionalCoupling(timetableData) {
 //   - map_transfers 相連的站視為同一個車站群，換站另加步行時間；標 "walk" 的（東京↔大手町）不算同一站，
 //     但可以步行過去轉乘，起訖端也可以，那段步行會算進行程時間（walkFrom、walkTo）
 //   - 他社區間（is_other）略過，不能在那裡上下車（該社時刻表不完整）
+//   - 經由站（searchChain）：由最後一段往回算，前一段抵達經由站時接到下一段的結果。各段可以是不同公司、
+//     不同日期的索引；不停留的經由站可以坐同一班車經過（以原始主鍵認車）
 //   狀態都放在數值陣列裡（全國查詢有上百萬個區間，用物件會吃掉 1 GB 以上的記憶體）
 //   單一系統由 main.js 直接呼叫；全國由 transfer_worker.js 在背景執行
 // ==========================================
 const TransferSearch = (() => {
     const MAX_TRANSFERS = 20;     // 「不限」時的計算上限；JR 東日本全站配對實測最多需 13 次
+    const MAX_CHAIN = 30;         // 有經由站時全程的上限（eFresh 是 32 位元的旗標）
     const WALK_EXTRA = 5;          // 換到相連的另一個車站（map_transfers）額外的步行分鐘
     const TRANSFER_WORTH = 5;      // 多轉乘一次至少要省下的分鐘數，否則不列出
     const ARR = 100000;            // 成本 = 抵達時刻 × ARR + 乘車分鐘（同時抵達時選少繞路的）
     const INF = 0x7FFFFFFF;        // 抵達時刻在 14 天內都不會溢位
-    const END = 0, THROUGH = 1, TRANSFER = 2;
+    const END = 0, THROUGH = 1, TRANSFER = 2, VIA = 3, VIA_THROUGH = 4;
 
     const noOf = (train) => String(train.no || train.train_no || train.id || '');
     // 班次屬於哪個營運日（0＝查詢當天）；同號車每天都有一班，直通只能配同一天的
     const dayOf = (train) => train._isYesterday ? -1 : train._day || 0;
+    const keysOf = (train) => (train._nos || [noOf(train)]).map(no => `${no}|${dayOf(train)}`);
 
     // 列車 → 停靠站序列（通過站略去；段與段的交會站合併成一站）
     // in/out：到站與發車各在 train.segments 的 [第幾段, 第幾站]
@@ -916,11 +921,13 @@ const TransferSearch = (() => {
     // 迄站的全天 profile：每站一串出發時刻（由晚到早），各記下每種轉乘次數的成本與接下來怎麼走
     //   leg  = 在哪個區間上車（legHop）、怎麼下車（legExit）
     //   exit = 在哪個區間結束後下車（exHop）、之後是抵達／直通／轉乘（exVia）、接哪個 leg（exNext）
-    function buildProfile(idx, toId, minTransfer, excluded, maxTransfers) {
-        const key = [toId, minTransfer, maxTransfers, [...excluded].sort().join()].join('|');
-        if (idx.last && idx.last.key === key) return idx.last;
+    // onward（選用）：迄站是經由站，之後接 { idx, p, stay }＝下一段的索引、profile 與停留分鐘；成本是全程終點的抵達時刻
+    // boardAt（選用）：起站是經由站，記下每班車從這裡開出時的狀態，供前一段坐同一班車過來的人接續
+    function buildProfile(idx, toId, minTransfer, excluded, maxTransfers, onward = null, boardAt = null) {
+        const key = onward || boardAt ? null : [toId, minTransfer, maxTransfers, [...excluded].sort().join()].join('|');
+        if (key && idx.last && idx.last.key === key) return idx.last;
 
-        const { S, order, trips, groupOf } = idx;
+        const { S, order, trips, groupOf, list: places } = idx;
         const K = maxTransfers + 1;
         const target = new Uint8Array(groupOf.length);
         const goal = idx.stations.get(toId);
@@ -939,6 +946,17 @@ const TransferSearch = (() => {
         const snaps = new Map();                           // 別車會直通進來的區間，留下當時的狀態
 
         const cost = new Int32Array(K), exit = new Int32Array(K), via = new Int8Array(K), next = new Int32Array(K);
+
+        // 經由站的出發站（下一段的索引）：同一站群，或步行可到的站
+        const leaving = [], stay = onward ? onward.stay : 0, wait = Math.max(minTransfer, stay);
+        if (onward) {
+            const v = onward.idx.stations.get(toId);
+            v.group.forEach(id => leaving.push({ id, n: onward.idx.stations.get(id).n, near: false }));
+            v.near.forEach(id => leaving.push({ id, n: onward.idx.stations.get(id).n, near: true }));
+        }
+        const board = new Map();                           // 班次 → 從起站開出時的狀態（boardAt）
+        const boarding = new Uint8Array(groupOf.length);
+        if (boardAt) idx.stations.get(boardAt).group.forEach(id => { boarding[idx.stations.get(id).n] = 1; });
 
         const lookup = (st, t) => {
             const list = at[st];
@@ -971,11 +989,41 @@ const TransferSearch = (() => {
                 }
             } else cost.fill(INF);
 
-            if (to >= 0 && target[to]) {
+            const through = trip.through && trip.through.get(hop);
+            if (to >= 0 && target[to] && onward) {
+                const { p } = onward, shift = stay ? 0 : 1;      // 特地停留的站不算轉乘
+                for (const d of leaving) {
+                    if (d.near && target[to] === 2) continue;    // 兩頭都用走的等於沒去
+                    const walk = d.near || target[to] === 2 || d.id !== places[to].id ? WALK_EXTRA : 0;
+                    const e = p.lookup(d.n, arr + wait + walk);
+                    if (e < 0) continue;
+                    const base = e * K - shift;
+                    for (let k = shift; k < K; k++) {
+                        const c0 = p.eCost.a[base + k];
+                        if (c0 !== INF && c0 + ride < cost[k]) {
+                            cost[k] = c0 + ride; via[k] = VIA; next[k] = p.eLeg.a[base + k]; changed = true;
+                        }
+                    }
+                }
+                // 不停留：坐同一班車（或直通的下一班）繼續走
+                if (!stay && target[to] === 1) {
+                    const rest = hop + 2 < S.start[n + 1] ? [hop + 1] : [];
+                    for (const h of rest.concat(through || [])) for (const key of keysOf(trips[S.trip[h]].train)) {
+                        const snap = p.board.get(key)?.find(x => Math.abs(x.dep - S.dep[h]) <= 1.5);
+                        if (!snap) continue;
+                        const more = Math.max(snap.dep - dep, 0);
+                        for (let k = 0; k < K; k++) {
+                            if (snap.cost[k] === INF || snap.cost[k] + more >= cost[k]) continue;
+                            cost[k] = snap.cost[k] + more; via[k] = VIA_THROUGH; changed = true;
+                            next[k] = p.legHop.push(snap.hop); p.legExit.push(snap.exit[k]);
+                        }
+                        break;
+                    }
+                }
+            } else if (to >= 0 && target[to]) {
                 const c = (arr + (target[to] === 2 ? WALK_EXTRA : 0)) * ARR + ride;
                 for (let k = 0; k < K; k++) if (c < cost[k]) { cost[k] = c; via[k] = END; next[k] = -1; changed = true; }
             }
-            const through = trip.through && trip.through.get(hop);
             if (through) for (const nextHop of through) {
                 const snap = snaps.get(nextHop);
                 if (!snap) continue;
@@ -1019,6 +1067,10 @@ const TransferSearch = (() => {
             if (trip.entry && trip.entry.has(hop)) snaps.set(hop, { dep, cost: cost.slice(), exit: exit.slice() });
 
             if (from < 0) continue;
+            if (boarding[from]) {
+                const snap = { hop, dep: S.dep[hop], cost: cost.slice(), exit: exit.slice() };
+                keysOf(trip.train).forEach(key => { if (board.has(key)) board.get(key).push(snap); else board.set(key, [snap]); });
+            }
             const list = at[from];
             const front = list ? list[list.length - 1] * K : -1;
             let fresh = 0;
@@ -1042,15 +1094,18 @@ const TransferSearch = (() => {
             }
             if (list) list.push(e); else at[from] = [e];
         }
-        return (idx.last = { key, K, at, eDep, eLeg, eFresh, legHop, legExit, exHop, exVia, exNext });
+        const profile = { key, K, at, eDep, eCost, eLeg, eFresh, legHop, legExit, exHop, exVia, exNext, lookup, board, onward, toId };
+        if (key) idx.last = profile;
+        return profile;
     }
 
-    // leg 鏈 → 方案 { dep, arr, transfers, legs: [{ train, stops, from, to, dep, arr, through }] }
+    // leg 鏈 → 方案 { dep, arr, transfers, legs: [{ train, stops, from, to, dep, arr, through, via }] }
+    //   via（選用）：上車前先到了經由站 { sid, stay }
     function toJourney(idx, p, leg) {
-        const { S, trips, list } = idx;
         const legs = [];
-        let through = false, transfers = 0;
+        let through = false, transfers = 0, via = null;
         for (let cur = leg; cur >= 0;) {
+            const { S, trips, list } = idx;
             const hop = p.legHop.a[cur], ex = p.legExit.a[cur], off = p.exHop.a[ex];
             const stops = [];
             for (let i = hop; i <= off + 1; i++) stops.push({
@@ -1058,14 +1113,19 @@ const TransferSearch = (() => {
                 in: [S.pos[i * 4], S.pos[i * 4 + 1]], out: [S.pos[i * 4 + 2], S.pos[i * 4 + 3]],
             });
             legs.push({
-                train: trips[S.trip[hop]].train, stops, through,
+                train: trips[S.trip[hop]].train, stops, through, via,
                 from: stops[0].sid, to: stops[stops.length - 1].sid,
                 dep: Math.floor(S.dep[hop]), arr: Math.floor(S.arr[off + 1]),
             });
             const how = p.exVia.a[ex];
-            through = how === THROUGH;
-            if (how === TRANSFER) transfers++;
+            through = how === THROUGH || how === VIA_THROUGH;
             cur = p.exNext.a[ex];
+            via = null;
+            if (how === VIA || how === VIA_THROUGH) {      // 接下來的 leg 屬於下一段的 profile
+                via = { sid: p.toId, stay: p.onward.stay };
+                ({ idx, p } = p.onward);
+            }
+            if (how === TRANSFER || (how === VIA && !via.stay)) transfers++;
         }
         return { dep: legs[0].dep, arr: legs[legs.length - 1].arr, transfers, legs };
     }
@@ -1078,10 +1138,19 @@ const TransferSearch = (() => {
     };
 
     // 全天的方案，依出發時刻排序
-    function searchIndex(idx, fromId, toId, { minTransfer = 3, excluded = new Set(), maxTransfers = MAX_TRANSFERS, minDep = 0 } = {}) {
-        const from = idx.stations.get(fromId), to = idx.stations.get(toId);
-        if (!from || !to || from.group === to.group) return [];
-        const p = buildProfile(idx, toId, minTransfer, excluded, maxTransfers);
+    const searchIndex = (idx, from, to, options) => searchChain([{ idx, from, to }], options);
+
+    // 依序走完 chain 各段的方案。chain：[{ idx, from, to, stay }]，stay＝到了 to 之後至少停留幾分鐘（0＝只經過）
+    function searchChain(chain, { minTransfer = 3, excluded = new Set(), maxTransfers = MAX_TRANSFERS, minDep = 0 } = {}) {
+        let p = null;
+        for (let i = chain.length - 1; i >= 0; i--) {
+            const c = chain[i], a = c.idx.stations.get(c.from), b = c.idx.stations.get(c.to);
+            if (!a || !b || a.group === b.group) return [];
+            p = buildProfile(c.idx, c.to, minTransfer, excluded, maxTransfers,
+                p && { idx: chain[i + 1].idx, p, stay: c.stay || 0 }, i ? c.from : null);
+        }
+        const { idx, from: fromId } = chain[0], last = chain[chain.length - 1], toId = last.to;
+        const from = idx.stations.get(fromId), first = idx.stations.get(chain[0].to), to = last.idx.stations.get(toId);
         let found = [];
         const collect = (sid, walk) => {
             for (const e of p.at[idx.stations.get(sid).n] || []) {
@@ -1089,8 +1158,8 @@ const TransferSearch = (() => {
                 for (let k = 0; k < p.K; k++) {
                     if (!(p.eFresh.a[e] >> k & 1)) continue;
                     const j = toJourney(idx, p, p.eLeg.a[e * p.K + k]);
-                    const end = idx.stations.get(j.legs[j.legs.length - 1].to);
-                    if (end.group === from.group) continue;         // 迄站就在隔壁：繞回起站再走過去沒有意義
+                    const end = last.idx.stations.get(j.legs[j.legs.length - 1].to);
+                    if (chain.length === 1 && end.group === from.group) continue;     // 迄站就在隔壁：繞回起站再走過去沒有意義
                     if (walk) { j.dep -= walk; j.walkFrom = { sid: fromId, min: walk }; }
                     if (end.group !== to.group) { j.arr += WALK_EXTRA; j.walkTo = { sid: toId, min: WALK_EXTRA }; }
                     found.push(j);
@@ -1098,7 +1167,7 @@ const TransferSearch = (() => {
             }
         };
         from.group.forEach(sid => collect(sid, 0));
-        from.near.forEach(sid => { if (!to.group.includes(sid)) collect(sid, WALK_EXTRA); });
+        from.near.forEach(sid => { if (!first.group.includes(sid)) collect(sid, WALK_EXTRA); });
         found.sort((a, b) => a.dep - b.dep || a.arr - b.arr || a.transfers - b.transfers);
         // 相同時刻與轉乘次數只留一個
         const seen = new Set();
@@ -1118,7 +1187,9 @@ const TransferSearch = (() => {
         }
         return index;
     }
-    const search = (fromId, toId, options) => searchIndex(getIndex(), fromId, toId, options);
+    // stops：依序的車站；stays：各經由站停留的分鐘數
+    const search = (stops, stays, options) => searchChain(stops.slice(1).map((to, i) =>
+        ({ idx: getIndex(), from: stops[i], to, stay: stays[i] })), options);
 
-    return { search, searchIndex, createIndex, getIndex, MAX_TRANSFERS, WALK_EXTRA, noOf };
+    return { search, searchIndex, searchChain, createIndex, getIndex, MAX_TRANSFERS, MAX_CHAIN, WALK_EXTRA, noOf };
 })();
