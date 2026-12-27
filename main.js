@@ -6514,6 +6514,9 @@ const NetworkMap = (() => {
     let view = null;     // 世界座標 → 螢幕：sx = x * k + tx
     let fitK = 1;
     let path = [];       // 選取的車站 ID 序列；首尾同站代表環狀
+    let synced = '';     // 與運行圖一致時的 path（pathKey）；之後沒改過，再打開就換成運行圖當時的路線
+    let seeded = '';     // 這次打開時由運行圖帶入的 path（pathKey），原封不動按「顯示運行圖」只要關閉
+    let current = null;  // 運行圖目前的路線不能當成 path 時（有支線、選站模式）改以底色標示 { name, chains: [[車站 ID...]], ids }
     let hovered = null;
     let gesture = null;  // 'press'（按在車站上，還沒分出點或拖）| 'draw' | 'pan' | 'pinch'
     let options = [];    // 起訖相同的幾種走法 [{ ids, km, label, title }]，見 findOptions
@@ -7212,6 +7215,17 @@ const NetworkMap = (() => {
         const zoom = net ? Math.max(Math.log2(view.k / fitK), 0) : 0;
         const lineW = net ? Math.min(1.4 + zoom * 0.35, 3) : 3;
 
+        // 0. 運行圖目前的路線（沒有帶入成 path 時）：墊在線路底下的寬色帶，跟路徑（實線）區分
+        if (current) {
+            c.globalAlpha = 0.4;
+            c.strokeStyle = C.path;
+            c.lineWidth = lineW + 12;
+            c.beginPath();
+            current.chains.forEach(ids => strokeChain(ids.map(id => graph.nodes.get(id))));
+            c.stroke();
+            c.globalAlpha = 1;
+        }
+
         // 1. 路網：segment 的 map_color [深色模式, 淺色模式] 是線色，map_style 是線條樣式。
         // 依 LINE_STYLES 的順序一種一種畫，後畫的在上面
         LINE_STYLES.forEach(style => graph.segments.forEach((nodes, k) => {
@@ -7262,6 +7276,7 @@ const NetworkMap = (() => {
         const priority = (id, n) =>
             (ends.includes(id) || id === hovered ? 1e9 : 0) +
             (pathSet.has(id) ? 1e6 : 0) +
+            (current?.ids.has(id) ? 5e5 : 0) +
             (n.segCount > 1 && !net ? 1e5 : 0) +
             (weights[String(id)] || 0);
         visible.forEach(v => { v.p = priority(v.n.id, v.n); });
@@ -7375,6 +7390,7 @@ const NetworkMap = (() => {
         applyBtn.disabled = path.length < 2 || (!!pickCallback && isClosed());
         transferBtn.disabled = path.length < 2 || isClosed();
         if (!path.length) {
+            if (current) summaryEl.append(`目前路線：${current.name}`, document.createElement('br'));
             summaryEl.append(sub(browsing() ? '點車站看經過的路線，或從車站拖曳選線' : '尚未選擇路徑'));
             return;
         }
@@ -7626,6 +7642,43 @@ const NetworkMap = (() => {
     }, { passive: false });
 
     // ---------- 開關與套用 ----------
+    // 運行圖目前的 view（預設或自訂路線）經過的車站；在首頁時沒有
+    function currentRoute() {
+        const preset = settings?.view_presets?.[currentRouteView];
+        if (!preset || !topology || document.getElementById('landing-page').style.display !== 'none') return null;
+        // 全國路網圖的站 id 有系統前綴；臨時組合的系統本來就有
+        const prefix = net && !settings.network_country ? `${currentSystemPath.split('/').filter(Boolean).pop()}/` : '';
+        const chains = getProcessedSegments(preset.lines || [], topology)
+            .map(d => d.stations.map(st => prefix + st.id).filter(id => graph.nodes.has(id)))
+            .filter(ids => ids.length > 1);
+        return chains.length ? { name: preset.name || currentRouteView, chains, ids: new Set(chains.flat()) } : null;
+    }
+
+    const pathKey = () => path.join('\n');
+
+    // 各段頭尾相接成一條路徑；有支線、中間斷開或重複經過同一站（6 字形）的不能當成選線的路徑，傳回 null
+    function joinChains(chains) {
+        const ids = chains.flat().filter((id, n, all) => id !== all[n - 1]);
+        const linked = ids.every((id, n) => !n || graph.nodes.get(ids[n - 1]).edges.some(e => e.to === id));
+        const closed = ids.length > 3 && ids[0] === ids[ids.length - 1];
+        return linked && new Set(ids).size === ids.length - (closed ? 1 : 0) ? ids : null;
+    }
+
+    // 打開時把運行圖目前的路線帶入成 path，可以直接從兩端延伸；使用者畫到一半、還沒套用的路徑不動
+    function seedPath() {
+        current = currentRoute();
+        seeded = '';
+        if (!current || pickCallback || (path.length && pathKey() !== synced)) return;
+        const ids = joinChains(current.chains);
+        if (ids) {
+            path = ids;
+            synced = seeded = pathKey();
+        } else if (currentRouteView !== CUSTOM_VIEW_KEY) {
+            path = [];
+        }
+        if (path.length) current = null;
+    }
+
     function open() {
         if (!geo || !activeTopology()) return;
         if (!graph || graph.topology !== activeTopology()) {
@@ -7634,6 +7687,7 @@ const NetworkMap = (() => {
             view = null;
             path = [];
         }
+        seedPath();
         syncModeButtons();
         modal.style.display = 'flex';
         resizeCanvas();
@@ -7683,6 +7737,8 @@ const NetworkMap = (() => {
             if (!closed) close([String(path[0]), String(path[path.length - 1])]);
             return;
         }
+        if (seeded && pathKey() === seeded) return close();     // 就是運行圖現在的路線
+        synced = pathKey();
         if (net) return applyNetworkPath();
         const from = nodeName(path[0]), to = nodeName(path[path.length - 1]);
         settings.view_presets[CUSTOM_VIEW_KEY] = {
