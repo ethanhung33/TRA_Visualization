@@ -1399,12 +1399,12 @@ body.light-mode .search-item.search-item-active {
 .network-map-title-row { flex-wrap: wrap; }
 .network-map-modal.network #network-map-summary { max-height: 30dvh; overflow-y: auto; }
 /* 等時圈（.iso）：地圖下方的條件列 */
-.network-map-modal.iso .network-map-title-row .network-map-mode { display: none; }
 .network-iso-btn { margin-left: 12px; }
 .network-iso { display: none; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 20px 0; }
 .network-map-modal.iso .network-iso { display: flex; }
+.network-map-modal.iso .network-map-legend { display: none; }
 .network-map-modal.iso .network-map-canvas-wrap { border-bottom: none; }
-.network-iso input, .network-iso select {
+.network-iso input {
     box-sizing: border-box;
     width: auto;
     background: var(--btn-bg);
@@ -1416,11 +1416,52 @@ body.light-mode .search-item.search-item-active {
     font-size: 16px; /* 小於 16px 時 iOS 會在聚焦時自動放大頁面 */
     color-scheme: dark;
 }
-body.light-mode .network-iso input, body.light-mode .network-iso select { color-scheme: light; }
-.network-iso select option { background: var(--panel-bg); color: var(--panel-text-main); }
-.network-iso-bands { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-right: auto; font-size: 13px; }
-.network-iso-bands span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-.network-iso-bands i { width: 14px; height: 14px; border: 1px solid; border-radius: 3px; }
+body.light-mode .network-iso input { color-scheme: light; }
+.network-iso > .pill-btn { margin-left: auto; }
+/* 拉桿：底色（同時是圖例）與刻度左右各縮 11px，對齊拉鈕中心能到的範圍 */
+.network-iso-time { display: flex; align-items: flex-start; gap: 12px; width: 100%; }
+.network-iso-time output { flex: 0 0 6.6em; font-size: 16px; line-height: 28px; font-weight: bold; white-space: nowrap; }
+.network-iso-slider { position: relative; flex: 1; height: 46px; }
+.network-iso-track { position: absolute; left: 11px; right: 11px; top: 9px; height: 10px; border-radius: 5px; }
+.network-iso-slider input {
+    -webkit-appearance: none;
+    appearance: none;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 28px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+    touch-action: none;
+}
+.network-iso-slider input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    box-sizing: border-box;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    border: 3px solid #F57F17;
+}
+.network-iso-slider input::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    border: 3px solid #F57F17;
+}
+.network-iso-ticks { position: absolute; left: 11px; right: 11px; top: 28px; font-size: 12px; opacity: 0.75; pointer-events: none; }
+.network-iso-ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.network-iso-ticks span:last-child { transform: translateX(-70%); }
+@media (max-width: 600px) {
+    .network-iso-time output { flex-basis: 5.6em; font-size: 14px; }
+    .network-iso-ticks span:first-child { transform: translateX(-85%); }
+}
 .network-lines { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
 .network-lines .sub { margin-right: 4px; }
 .network-lines i {
