@@ -2395,11 +2395,6 @@
           "km": 534.4
         },
         {
-          "id": "JRW_Sanyo_99",
-          "name": "東小倉",
-          "km": 538.3
-        },
-        {
           "id": "JRW_Sanyo_100",
           "name": "小倉",
           "km": 539.9
@@ -2963,11 +2958,6 @@
           "id": "JRW_Kansai_A88",
           "name": "播州赤穂",
           "km": 10.5
-        },
-        {
-          "id": "JRW_Kansai_A89",
-          "name": "西浜",
-          "km": 12.9
         },
         {
           "id": "JRW_Kansai_A90",

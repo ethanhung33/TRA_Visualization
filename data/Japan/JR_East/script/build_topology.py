@@ -254,6 +254,9 @@ MERGE_SOURCES = {
 
 SKIP_STATIONS = {}   # 目前無需排除；BAD_TOKENS 已濾掉信号場/貨物駅等非旅客站
 
+# 沒有客運的貨物站：不放進拓樸，但仍佔一個流水號，後面車站（長岡）的 id 才不會變
+FREIGHT_ONLY = {"南長岡"}
+
 BAD_TOKENS = ("信号場", "操車場", "貨物", "廃止", "臨時", "分岐", "起点", "終点", "区間")
 NUM_RE = re.compile(r"\d+(?:\.\d+)?")   # 不加錨點：需能從『東京から39.2』抓出 39.2
 
@@ -515,6 +518,7 @@ def main():
             stations = [{"id": assign_id(prefix, n),
                          "name": n,
                          "km": round(km - base, 2)} for n, km in run]
+            stations = [st for st in stations if st["name"] not in FREIGHT_ONLY]
             for st in stations:
                 st["km"] = KM_OVERRIDE.get(sid, {}).get(st["name"], st["km"])
             segments.append({"id": sid, "name": name, "stations": stations})

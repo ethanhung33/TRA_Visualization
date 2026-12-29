@@ -173,6 +173,9 @@ SKIP_STATIONS = {
     "小野田線": ["宇部新川"]
 }
 
+# 沒有客運的貨物站：不放進拓樸，但仍佔一個流水號，後面車站（小倉）的 id 才不會變
+FREIGHT_ONLY = {"山陽本線": ["東小倉"], "赤穂線": ["西浜"]}
+
 # ==========================================
 # 清洗工具函式
 # ==========================================
@@ -326,6 +329,8 @@ def parse_route(name, url):
                     
                     GLOBAL_STATION_ID_MAP[search_key] = st_id
                 
+                if st_name in FREIGHT_ONLY.get(name, []):
+                    continue
                 stations.append({"id": st_id, "name": st_name, "km": km_val})
                 
                 if name == "本四備讃線" and st_name == "児島":

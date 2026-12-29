@@ -6,7 +6,7 @@
 - **data_fetch_strategy**: `WEEKEND_FILE`（`timetable_weekday.json` / `timetable_holiday.json` 兩檔）
 - **view_type**: 全為 `LINEAR`，山手線為 `CIRCULAR`
 - **timezone_offset**: 9
-- **規模**：79 條路線來源（含 4 條手動連絡段）→ 100 個 segment、1,646 個車站、72 個 view preset；平日檔 12,173 班 / 休日檔 11,180 班
+- **規模**：79 條路線來源（含 4 條手動連絡段）→ 100 個 segment、1,645 個車站、72 個 view preset；平日檔 12,173 班 / 休日檔 11,180 班
 
 新幹線（東北・北海道・上越・北陸・山形・秋田）**不在本系統**，已由
 `data/Japan/Tohoku_Hokkaido_Joetsu_Hokuriku_Shinkansen/` 收錄；轉換階段以
