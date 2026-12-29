@@ -26,6 +26,9 @@ py data/Taiwan/TRA/script/timetable_web.py
 # 高鐵
 py data/Taiwan/HSR/script/fetch_and_transform_hsr.py
 
+# 桃園機場捷運（TDX，需要 TDX_CLIENT_ID、TDX_CLIENT_SECRET）
+py data/Taiwan/TYMC/script/timetable.py
+
 # 荷蘭（GTFS，全國鐵路；流程見 data/Netherlands/Rail/CLAUDE.md）
 py data/Netherlands/Rail/script/timetable.py
 
@@ -62,7 +65,7 @@ py tools/schematic_layout.py Taiwan/TRA     # 只重排示意圖
 
 **更新全日本路網圖的索引**（新增系統、改站或重爬時刻表後）
 ```
-py tools/build_network.py Japan          # 臺鐵、高鐵則是 Taiwan
+py tools/build_network.py Japan          # 臺鐵、高鐵、捷運則是 Taiwan
 ```
 
 ## 架構概覽
@@ -102,7 +105,7 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 **`map_color: [深色, 淺色]`**（topology segment 或組合成員，選用）：路網圖上該段的線色（組合系統依營運商上色）。
 **`map_style`**（topology segment 或組合成員，選用）：路網圖上的線條樣式：`plain` 一般實線（預設）、`thick` 粗實線、`thin` 細實線、`ticks` 細線加橫紋、`rail` 黑白相間的鐵路符號（新幹線，會影響找路）。
 全國路網圖以樣式代表種類（新幹線、JR、私鐵、地鐵、路面電車）、以顏色代表公司：寫在 `network_spec.json` 的 `style`、`segment_styles`（個別路段）、`line_kinds`（圖例）。地鐵的成員設 `line_colors: true`，各線改用自家 `topology.json` 的 `map_color`。
-**國定假日**：`setting.json` 的 `holiday_calendar`（如 `data/Japan/holidays.json`）列出的日期讀休日檔。年末年始跑土休日班表的公司用 `holidays_yearend.json`。
+**國定假日**：`setting.json` 的 `holiday_calendar`（如 `data/Japan/holidays.json`）列出的日期讀休日檔。年末年始跑土休日班表的公司用 `holidays_yearend.json`。臺灣的在 `data/Taiwan/holidays.json`（只列平日放假的日子，含補假；目前到 2027 年，每年要手動補）。
 **`service_calendar`**（setting.json，選用）：行駛日零散、車次又多的系統，把全年的車放在一份 `timetable_all.json`（`SINGLE_FILE`），
 各車次以 `service` 指向這個檔案裡的行駛日位元表（範例 `data/Netherlands/Rail/`，全年 7 MB；逐日存檔會是數百 MB）。
 **`area`**（topology 車站，選用）：有畫在運行圖上、但屬於別的地區的站（如「境外」的 Antwerpen）；列車面板用藍框、直達圖用「以下 ○○」標出，與同名的 `is_other` 段併在同一框。
@@ -120,7 +123,7 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 `topology.json`、`stations_geo.json`，不複製；`network.json` 只有線色、跨系統轉乘站、車站重要度，由 `tools/build_network.py`
 依手寫的 `data/Japan/network_spec.json` 產生。站 id 一律加前綴「系統目錄名/原 id」，因為不同公司的站碼會重複（叡山與近鉄都有 E01）。
 異名或距離較遠的轉乘站手寫在 `extra_transfers`；同名且 0.5 km 內的自動配對。`detour` 是找路成本倍率（班次少的路線較高）。
-**全臺路網圖**（`data/Taiwan/network_spec.json`）：與日本同一套，另外用到幾個選用欄位：`limited_dates`（只能選各系統 `available_dates.json` 都有的日期）、
+**全臺路網圖**（`data/Taiwan/network_spec.json`）：與日本同一套，另外用到幾個選用欄位：`limited_dates`（只能選每日一檔的成員都有的日期，讀 `available_dates.json`；成員由 `build_network.py` 標 `dated`，捷運這種平日／假日兩檔的不限制）、
 `through: false`（沒有跨公司直通車，不合併；臺鐵與高鐵會剛好同號）、`transfer_walk`（換公司多加的步行分鐘，預設 5）、成員的 `name_prefix`（與別站同名又不是同一站的站改稱「高鐵臺中」，寫進 `names`）。
 高鐵的 `setting.json` 有 `label_prefix`：只有車次、沒有車種的系統，在全國查詢裡標出是哪家的車。
 **全國路網圖選線**（`NetworkMap.applyNetworkPath`）：路徑只經過一家公司就直接開該系統；跨公司則臨時產生一份組合設定交給 `init(path, given)`，
@@ -147,7 +150,7 @@ worker 只載入那些、用 `prefix_ids` 組合成一份班表再查；符合�
 **`tools/through_types.py`**：直通車各區間的種別（都營、Metro、東急、京急、京成、京王、小田急、東武、西武；任一家重轉後都要最後再跑一次，可重複執行）。
 都營、Metro 標的是下一家公司的種別，自家區間每站都停的改成 `type: "各駅停車"`、原標示留在 `label`；沿途種別不只一種時把 `[種別, 公司簡稱]` 依序寫進 `_types`（面板標題「各駅停車 908K – 急行（東急）」），畫線與篩選仍看 `type`。
 簡稱取自 setting.json 的 `short_name`；自家班表沒有的種別，標題顏色寫在 `through_color`（不會出現在車種篩選）。
-**共用工具**：`tools/ekitan.py`（駅探爬蟲＋轉換，日本線；直通他社的站名用 `neighbor_stations()` 讀對方拓樸）、`tools/wiki_topology.py`（單線系統的維基拓樸）、`tools/opday.py`（「運転日」文字 → 實際行駛日）。
+**共用工具**：`tools/tdx.py`（TDX 捷運：下載、把沒有車次的各站時刻串成列車）、`tools/ekitan.py`（駅探爬蟲＋轉換，日本線；直通他社的站名用 `neighbor_stations()` 讀對方拓樸）、`tools/wiki_topology.py`（單線系統的維基拓樸）、`tools/opday.py`（「運転日」文字 → 實際行駛日）。
 
 ### 前端層（`core.js`＋`main.js`＋`transfer_worker.js`）
 

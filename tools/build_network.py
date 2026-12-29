@@ -15,7 +15,7 @@ network.json 只放跨系統才有的資訊：
   geo_extra  借用組合系統座標檔時對不到的站（該站在組合系統已併入別站，見 station_links）
   names      與別站同名、又不是同一站的站改用的名稱（高鐵臺中，離臺鐵臺中很遠）：成員有寫 name_prefix 時才有
 spec 的選用欄位（原樣寫進 network.json）：
-  limited_dates  true＝各系統都有班表的日期才能選（讀各系統的 available_dates.json）；給每日一檔的系統
+  limited_dates  true＝每日一檔的系統（成員標 dated）都有班表的日期才能選，讀各系統的 available_dates.json
   through        false＝沒有跨公司直通車，不必比對合併
   transfer_walk  換公司時額外的步行分鐘（省略＝5），再加上使用者選的最短轉乘時間（預設 3）
 站 id 一律是「系統目錄名/原 id」，因為不同公司的站碼會重複（叡山與近鉄都有 E01）。
@@ -109,6 +109,8 @@ def build(country):
         if unknown or (used and "line_kinds" in spec):
             sys.exit(f"❌ {key}：segment_styles 沒有這些路段 {unknown}、line_kinds 沒有這些樣式 {used}")
         out = {"path": f"data/{country}/{key}/", "geo": f"data/{country}/{m.get('geo', key)}/json/stations_geo.json"}
+        if (jdir / "available_dates.json").exists():
+            out["dated"] = True
         out.update({k: m[k] for k in ("color", "line_colors", "style", "segment_styles") if k in m})
         members.append(out)
 

@@ -1,0 +1,26 @@
+{
+  "system_id": "TYMC",
+  "system_name": "桃園機場捷運",
+  "short_name": "機捷",
+
+  "data_fetch_strategy": "WEEKEND_FILE",
+
+  "calendar_type": "WEEKDAY_BITMAP",
+
+  "holiday_calendar": "data/Taiwan/holidays.json",
+
+  "show_train_id": false,
+
+  "label_prefix": "機捷",
+
+  "timezone_offset": 8,
+
+  "view_presets": {
+    "airport": {"name": "機場捷運 (台北車站-老街溪)", "lines": ["airport"], "view_type": "LINEAR", "button_color": ["#C58BE8", "#8246AF"]}
+  },
+
+  "train_color": {
+    "直達車": ["#C58BE8", "#8246AF"],
+    "普通車": ["#5AB4F0", "#0A6EB4"]
+  }
+}

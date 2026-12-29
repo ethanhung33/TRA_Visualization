@@ -18,6 +18,11 @@
                     "id": "HSR",
                     "chinese_name": "高鐵",
                     "is_active": true
+                },
+                {
+                    "id": "TYMC",
+                    "chinese_name": "機場捷運",
+                    "is_active": true
                 }
             ]
         },

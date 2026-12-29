@@ -1,24 +1,30 @@
 {
   "_comment": "全台路網圖的手寫設定。改完後執行 py tools/build_network.py Taiwan 產生 network.json。各欄位見 tools/build_network.py 檔頭",
   "timezone_offset": 8,
+  "holiday_calendar": "data/Taiwan/holidays.json",
   "limited_dates": true,
   "through": false,
   "transfer_walk": 7,
   "transfer_filters": [
     {"name": "高鐵", "rules": [{"systems": ["HSR"]}]},
+    {"name": "機場捷運", "rules": [{"systems": ["TYMC"]}]},
     {"name": "臺鐵對號列車", "rules": [{"systems": ["TRA"], "types": "普悠瑪|太魯閣|自強|莒光|復興"}]}
   ],
   "line_kinds": [
     {"name": "高鐵", "style": "rail"},
     {"name": "臺鐵", "style": "thick"},
-    {"name": "臺鐵支線", "style": "thin"}
+    {"name": "臺鐵支線", "style": "thin"},
+    {"name": "捷運", "style": "plain"}
   ],
   "members": [
     {"system": "TRA", "color": ["#4D9DE0", "#1F5FBF"], "style": "thick",
      "segment_styles": {"pingxi": "thin", "shengao": "thin", "neiwan": "thin", "liujia": "thin", "jiji": "thin", "shalun": "thin"}},
-    {"system": "HSR", "style": "rail", "name_prefix": "高鐵"}
+    {"system": "HSR", "style": "rail", "name_prefix": "高鐵"},
+    {"system": "TYMC", "color": ["#C58BE8", "#8246AF"], "name_prefix": "機捷"}
   ],
   "extra_transfers": [
+    ["TRA:臺北", "TYMC:台北車站"],
+    ["HSR:桃園", "TYMC:高鐵桃園"],
     ["HSR:新竹", "TRA:六家"],
     ["HSR:苗栗", "TRA:豐富"],
     ["HSR:臺中", "TRA:新烏日"],
