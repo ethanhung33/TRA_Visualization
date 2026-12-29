@@ -13,9 +13,14 @@ network.json 只放跨系統才有的資訊：
              （只看停靠班次會讓大城市近郊的小站排在稚内、高知前面）。同名的轉乘站合計，異名的各算各的
   detour     各路段的找路成本倍率（1～2），班次越少越高：只看里程的話，名古屋→京都會選關西本線＋草津線
   geo_extra  借用組合系統座標檔時對不到的站（該站在組合系統已併入別站，見 station_links）
+  names      與別站同名、又不是同一站的站改用的名稱（高鐵臺中，離臺鐵臺中很遠）：成員有寫 name_prefix 時才有
+spec 的選用欄位（原樣寫進 network.json）：
+  limited_dates  true＝各系統都有班表的日期才能選（讀各系統的 available_dates.json）；給每日一檔的系統
+  through        false＝沒有跨公司直通車，不必比對合併
+  transfer_walk  換公司時額外的步行分鐘（省略＝5），再加上使用者選的最短轉乘時間（預設 3）
 站 id 一律是「系統目錄名/原 id」，因為不同公司的站碼會重複（叡山與近鉄都有 E01）。
 
-用法：py tools/build_network.py Japan
+用法：py tools/build_network.py Japan（或 Taiwan）
 新增系統、改站、重爬時刻表後重跑。需要先有各系統的 stations_geo.json。
 """
 import sys
@@ -160,6 +165,12 @@ def build(country):
     hub = {(find(i), name[i]) for i in rail}
     weights = {i: total[find(i), name[i]] + (RAIL_BONUS if (find(i), name[i]) in hub else 0) for i in name}
 
+    names = {}
+    for m in spec["members"]:
+        for i in name:
+            if "name_prefix" in m and sysof(i) == m["system"] and any(find(j) != find(i) for j in by_name[name[i]]):
+                names[i] = m["name_prefix"] + name[i]
+
     # 首頁有、路網圖卻沒有的系統
     for c in load(ROOT / "data/global.json")["countries"]:
         if c["id"] != country:
@@ -173,7 +184,8 @@ def build(country):
     dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
     out.write_text("{\n" + ",\n".join(f'"{k}":{dump(v)}' for k, v in (
         ("holiday_calendar", spec.get("holiday_calendar")), ("timezone_offset", spec["timezone_offset"]),
-        ("transfer_filters", spec.get("transfer_filters", [])), ("line_kinds", spec.get("line_kinds", [])), ("members", members), ("transfers", [[a, b, "walk"] if (a, b) in walks else [a, b] for a, b in sorted(pairs)]), ("geo_extra", extra), ("detour", detour), ("weights", weights))) + "\n}\n",
+        ("transfer_filters", spec.get("transfer_filters", [])), ("line_kinds", spec.get("line_kinds", [])), ("members", members), ("transfers", [[a, b, "walk"] if (a, b) in walks else [a, b] for a, b in sorted(pairs)]), ("geo_extra", extra), ("detour", detour), ("weights", weights),
+        *((k, spec[k]) for k in ("limited_dates", "through", "transfer_walk") if k in spec), *([("names", names)] if names else []))) + "\n}\n",
         encoding="utf-8")
     print(f"✅ {out}：{len(members)} 系統、{len(name)} 站、轉乘 {len(pairs)} 對（自動 {auto}）、{out.stat().st_size/1000:.0f} KB")
 

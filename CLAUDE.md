@@ -62,7 +62,7 @@ py tools/schematic_layout.py Taiwan/TRA     # 只重排示意圖
 
 **更新全日本路網圖的索引**（新增系統、改站或重爬時刻表後）
 ```
-py tools/build_network.py Japan
+py tools/build_network.py Japan          # 臺鐵、高鐵則是 Taiwan
 ```
 
 ## 架構概覽
@@ -120,6 +120,9 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 `topology.json`、`stations_geo.json`，不複製；`network.json` 只有線色、跨系統轉乘站、車站重要度，由 `tools/build_network.py`
 依手寫的 `data/Japan/network_spec.json` 產生。站 id 一律加前綴「系統目錄名/原 id」，因為不同公司的站碼會重複（叡山與近鉄都有 E01）。
 異名或距離較遠的轉乘站手寫在 `extra_transfers`；同名且 0.5 km 內的自動配對。`detour` 是找路成本倍率（班次少的路線較高）。
+**全臺路網圖**（`data/Taiwan/network_spec.json`）：與日本同一套，另外用到幾個選用欄位：`limited_dates`（只能選各系統 `available_dates.json` 都有的日期）、
+`through: false`（沒有跨公司直通車，不合併；臺鐵與高鐵會剛好同號）、`transfer_walk`（換公司多加的步行分鐘，預設 5）、成員的 `name_prefix`（與別站同名又不是同一站的站改稱「高鐵臺中」，寫進 `names`）。
+高鐵的 `setting.json` 有 `label_prefix`：只有車次、沒有車種的系統，在全國查詢裡標出是哪家的車。
 **全國路網圖選線**（`NetworkMap.applyNetworkPath`）：路徑只經過一家公司就直接開該系統；跨公司則臨時產生一份組合設定交給 `init(path, given)`，
 不存檔。與北陸那種固定組合的差別是 `prefix_ids: true`（站 id 加系統前綴，`station_links` 只連路徑上換公司的同名站）。
 **跨公司直通車合併**（`mergeComposedTrains`）：先比車次＋同站同時刻，且相符站之間要走同一條路（`sameWay`，否則平行路線的同名站會誤接）；車次不同的（近鉄↔阪神↔山陽）由 `joinByForeignStops` 以他社區間的停靠時刻配對，

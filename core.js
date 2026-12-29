@@ -281,7 +281,8 @@ async function setupComposite(cset) {
             segments.push({
                 ...seg,
                 id: `${key}/${seg.id}`,
-                stations: stations.map(st => ({ ...st, id: sid(st.id) })),
+                // station_names：與別家的站同名、但不是同一站的，改用分得出來的站名（高鐵臺中）
+                stations: stations.map(st => ({ ...st, id: sid(st.id), name: cset.station_names?.[sid(st.id)] || st.name })),
                 ...(c.map_style ? { map_style: c.map_style } : {}),
                 ...(c.map_color ? { map_color: c.map_color } : {}),
             });
@@ -463,7 +464,9 @@ function mergeComposedTrains(lists, stationName) {
             (sameWay(calls(a.train, same), same, b.st) || sameWay(calls(b.train, same), same, a.st));
     };
     const clusters = [];
-    for (const items of groups.values()) {
+    // through: false＝沒有跨公司直通車，同號只是巧合
+    if (settings.through === false) for (const it of items) clusters.push([it]);
+    else for (const items of groups.values()) {
         const found = [];
         for (const it of items) {
             const hit = found.find(cl => cl.some(o => o.train._member !== it.train._member && meets(it, o)));
@@ -471,7 +474,7 @@ function mergeComposedTrains(lists, stationName) {
         }
         for (const cl of found) clusters.push(cl);
     }
-    joinByForeignStops(items, clusters, nameOf, numberOf);
+    if (settings.through !== false) joinByForeignStops(items, clusters, nameOf, numberOf);
 
     const out = [];
     const alias = new Map();   // 被併掉的主鍵 → 留下的主鍵
@@ -863,7 +866,7 @@ function buildBidirectionalCoupling(timetableData) {
 const TransferSearch = (() => {
     const MAX_TRANSFERS = 20;     // 「不限」時的計算上限；JR 東日本全站配對實測最多需 13 次
     const MAX_CHAIN = 30;         // 有經由站時全程的上限（eFresh 是 32 位元的旗標）
-    const WALK_EXTRA = 5;          // 換到相連的另一個車站（map_transfers）額外的步行分鐘
+    const WALK_EXTRA = 5;          // 換到相連的另一個車站（map_transfers）額外的步行分鐘；settings.transfer_walk 可另外指定
     const TRANSFER_WORTH = 5;      // 多轉乘一次至少要省下的分鐘數，否則不列出
     const ARR = 100000;            // 成本 = 抵達時刻 × ARR + 乘車分鐘（同時抵達時選少繞路的）
     const INF = 0x7FFFFFFF;        // 抵達時刻在 14 天內都不會溢位
@@ -916,8 +919,8 @@ const TransferSearch = (() => {
         return out;
     }
 
-    // { topology, map_transfers, timetable } → 可重複查詢的索引
-    function createIndex({ topology, map_transfers, timetable }) {
+    // { topology, map_transfers, timetable, transfer_walk } → 可重複查詢的索引
+    function createIndex({ topology, map_transfers, timetable, transfer_walk = WALK_EXTRA }) {
         // 車站群：map_transfers 相連的站可互相轉乘；標 "walk" 的不併進同一群，另記在 near
         const stations = new Map();
         topology.segments.forEach(seg => seg.stations.forEach(st => {
@@ -1016,7 +1019,7 @@ const TransferSearch = (() => {
         for (let t = 0; t < trips.length; t++) for (let h = start[t]; h < start[t + 1] - 1; h++) order[m++] = h;
         order.sort((x, y) => S.dep[y] - S.dep[x] ||
             (S.trip[x] === S.trip[y] ? y - x : S.arr[y + 1] - S.arr[x + 1]));
-        return { stations, list, groupOf, trips, S, order, last: null };
+        return { stations, list, groupOf, trips, S, order, walk: transfer_walk, last: null };
     }
 
     // 只增不減的數值陣列
@@ -1108,7 +1111,7 @@ const TransferSearch = (() => {
                 const { p } = onward, shift = stay ? 0 : 1;      // 特地停留的站不算轉乘
                 for (const d of leaving) {
                     if (d.near && target[to] === 2) continue;    // 兩頭都用走的等於沒去
-                    const walk = d.near || target[to] === 2 || d.id !== places[to].id ? WALK_EXTRA : 0;
+                    const walk = d.near || target[to] === 2 || d.id !== places[to].id ? idx.walk : 0;
                     const e = p.lookup(d.n, arr + wait + walk);
                     if (e < 0) continue;
                     const base = e * K - shift;
@@ -1135,7 +1138,7 @@ const TransferSearch = (() => {
                     }
                 }
             } else if (to >= 0 && target[to]) {
-                const c = (arr + (target[to] === 2 ? WALK_EXTRA : 0)) * ARR + ride;
+                const c = (arr + (target[to] === 2 ? idx.walk : 0)) * ARR + ride;
                 for (let k = 0; k < K; k++) if (c < cost[k]) { cost[k] = c; via[k] = END; next[k] = -1; changed = true; }
             }
             if (through) for (const nextHop of through) {
@@ -1154,7 +1157,7 @@ const TransferSearch = (() => {
             if (to >= 0) {
                 const group = groupOf[to];
                 for (let g = 0; g < group.length; g++) {
-                    const e = lookup(group[g], arr + minTransfer + (group[g] === to ? 0 : WALK_EXTRA));
+                    const e = lookup(group[g], arr + minTransfer + (group[g] === to ? 0 : idx.walk));
                     if (e < 0) continue;
                     const base = e * K - 1;
                     for (let k = 1; k < K; k++) {
@@ -1275,13 +1278,13 @@ const TransferSearch = (() => {
                     const end = last.idx.stations.get(j.legs[j.legs.length - 1].to);
                     if (chain.length === 1 && end.group === from.group) continue;     // 迄站就在隔壁：繞回起站再走過去沒有意義
                     if (walk) { j.dep -= walk; j.walkFrom = { sid: fromId, min: walk }; }
-                    if (end.group !== to.group) { j.arr += WALK_EXTRA; j.walkTo = { sid: toId, min: WALK_EXTRA }; }
+                    if (end.group !== to.group) { j.arr += idx.walk; j.walkTo = { sid: toId, min: idx.walk }; }
                     found.push(j);
                 }
             }
         };
         from.group.forEach(sid => collect(sid, 0));
-        from.near.forEach(sid => { if (!first.group.includes(sid)) collect(sid, WALK_EXTRA); });
+        from.near.forEach(sid => { if (!first.group.includes(sid)) collect(sid, idx.walk); });
         found.sort((a, b) => a.dep - b.dep || a.arr - b.arr || a.transfers - b.transfers);
         // 相同時刻與轉乘次數只留一個
         const seen = new Set();
@@ -1309,7 +1312,7 @@ const TransferSearch = (() => {
         const ridden = new Map();                              // 路段 id → Map(起訖站編號 → 區間)
         start.near.forEach(id => {
             const n = stations.get(id).n;
-            best[n] = ready[n] = t0 + WALK_EXTRA; walk[n] = start.n;
+            best[n] = ready[n] = t0 + idx.walk; walk[n] = start.n;
         });
         start.group.forEach(id => { const n = stations.get(id).n; best[n] = ready[n] = t0; walk[n] = -1; });
 
@@ -1340,7 +1343,7 @@ const TransferSearch = (() => {
             if (to < 0 || arr > end || arr >= best[to]) continue;
             best[to] = arr; hopIn[to] = hop; hopOut[to] = on[n]; walk[to] = -1;
             for (const g of groupOf[to]) {
-                const extra = g === to ? 0 : WALK_EXTRA;
+                const extra = g === to ? 0 : idx.walk;
                 if (arr + extra < best[g] && arr + extra <= end) { best[g] = arr + extra; walk[g] = to; }
                 if (arr + extra + minTransfer < ready[g]) { ready[g] = arr + extra + minTransfer; src[g] = to; }
             }
@@ -1371,7 +1374,7 @@ const TransferSearch = (() => {
     function getIndex() {
         if (!index || source.timetable !== timetable || source.topology !== topology) {
             source = { timetable, topology };
-            index = createIndex({ topology, timetable, map_transfers: settings.map_transfers });
+            index = createIndex({ topology, timetable, map_transfers: settings.map_transfers, transfer_walk: settings.transfer_walk });
         }
         return index;
     }

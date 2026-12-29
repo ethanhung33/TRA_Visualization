@@ -3,6 +3,11 @@
         {
             "id": "Taiwan",
             "chinese_name": "臺灣",
+            "network": {
+                "name": "全臺路網圖",
+                "path": "data/Taiwan/network.json",
+                "scope": "全臺"
+            },
             "systems": [
                 {
                     "id": "TRA",

@@ -32,6 +32,7 @@ async function createDataset(paths, config) {
     settings = {
         prefix_ids: true, calendar_type: 'WEEKDAY_BITMAP', data_fetch_strategy: 'WEEKEND_FILE',
         compose: paths.map(path => ({ path })), station_links: {}, map_transfers: config.transfers,
+        through: config.through, transfer_walk: config.transfer_walk,
     };
     if (config.holiday_calendar && !holidaySet.size) {
         const res = await fetchFile(config.holiday_calendar, { cache: 'no-cache' });
@@ -115,7 +116,7 @@ async function loadDays(paths, date, lo, hi, config) {
     }
     timetable = set.days.has(lo - 1) ? overnight(set.days.get(lo - 1).trains) : set.days.get(lo).before;
     for (let d = lo; d <= hi; d++) timetable = timetable.concat(set.days.get(d).trains);
-    const index = TransferSearch.createIndex({ topology, timetable, map_transfers: settings.map_transfers });
+    const index = TransferSearch.createIndex({ topology, timetable, map_transfers: settings.map_transfers, transfer_walk: settings.transfer_walk });
     set.indexes = set.indexes.filter(x => !within(x.range, [lo, hi])).concat({ range: [lo, hi], index });
     return index;
 }
@@ -136,6 +137,7 @@ function describe(train, segs) {
     const color = (Object.values(tc).some(Array.isArray) ? tc : Object.assign({}, ...Object.values(tc)))[train.type] || null;
     const parts = [];
     if (m.settings.show_train_type !== false && train.type) parts.push(train._label || train.type);
+    if (m.settings.label_prefix) parts.push(m.settings.label_prefix);      // 只有車次、沒有車種的系統（高鐵）：看得出是哪家的車
     if (m.settings.show_train_id !== false) parts.push(String(train.no).split('|')[0]);
     const last = train.segments.filter(s => s.s.length).slice(-1)[0];
     return (train._info = {
