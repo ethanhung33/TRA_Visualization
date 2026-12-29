@@ -7,7 +7,6 @@
 import json
 import sys
 import time
-from collections import defaultdict
 from pathlib import Path
 from statistics import median
 
@@ -37,22 +36,6 @@ ROUTES = {
 }
 
 
-def measured_runs(timetable, codes_of):
-    """輕軌沒有站間行駛時間：同一路線相鄰兩站的班次一一對上，取「後站到站 − 前站發車」的中位數（分鐘）"""
-    times = defaultdict(dict)
-    for x in timetable:
-        times[x["RouteID"], x["ServiceDay"]["ServiceTag"], x["DestinationStaionID"]][x["StationID"]] = \
-            sorted((tdx.minutes(t["DepartureTime"]), tdx.minutes(t["ArrivalTime"])) for t in x["Timetables"])
-    gaps = defaultdict(list)
-    for (route, _, dest), at in times.items():
-        for seg in ROUTES[route][1]:
-            codes = codes_of[seg]
-            for a, b in list(zip(codes, codes[1:])) + list(zip(codes[1:], codes)):
-                if a in at and b in at and len(at[a]) == len(at[b]) and at[b][0][0] > at[a][0][0]:
-                    gaps[frozenset((a, b))] += [q[1] - p[0] for p, q in zip(at[a], at[b])]
-    return {tuple(k): max(median(v), 0.5) for k, v in gaps.items()}
-
-
 def drop_after_last(timetable, last_trains):
     """剔除比官方末班車還晚的時刻（環狀線假日有幾站混進別的版本，板橋末班 00:11 卻列到 00:46）"""
     last = {}
@@ -74,7 +57,7 @@ def main():
         time.sleep(5)
         tdx.download("NTRT", RAW, ("StationOfLine", "Station", "StationTimeTable"), "raw_NTRT_")
     segments, ids, codes_of = tdx.build_topology(both("StationOfLine"), both("Station"), SEGMENTS)
-    lrt = measured_runs(load("StationTimeTable", "NTRT_"), codes_of)
+    lrt = tdx.measured_runs(load("StationTimeTable", "NTRT_"), ROUTES, codes_of, median)
     print("輕軌站間行駛（分）：", {"–".join(sorted(k)): v for k, v in sorted(lrt.items(), key=lambda x: sorted(x[0]))})
     runs, dwell = tdx.travel_times(load("S2STravelTime"), lrt)
     trains = tdx.make_trains(drop_after_last(both("StationTimeTable"), load("FirstLastTimetable")), ROUTES, codes_of, ids, runs, dwell)

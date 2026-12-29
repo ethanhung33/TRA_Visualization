@@ -1,0 +1,33 @@
+{
+  "system_id": "KRTC",
+  "system_name": "高雄捷運",
+  "short_name": "高捷",
+
+  "data_fetch_strategy": "WEEKEND_FILE",
+
+  "calendar_type": "WEEKDAY_BITMAP",
+
+  "holiday_calendar": "data/Taiwan/holidays.json",
+
+  "time_stretch_ratio": 0.2,
+
+  "show_train_id": false,
+
+  "label_prefix": "高捷",
+
+  "timezone_offset": 8,
+
+  "map_transfers": [["R6", "C3", 3], ["R13", "C24", 3]],
+
+  "view_presets": {
+    "red": {"name": "紅線 (小港-岡山車站)", "lines": ["red"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#FF6B7A", "#D7004B"]},
+    "orange": {"name": "橘線 (哈瑪星-大寮)", "lines": ["orange"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#FFB057", "#E07B00"]},
+    "lrt": {"name": "環狀輕軌 (籬仔內-哈瑪星-籬仔內)", "lines": ["lrt"], "view_type": "CIRCULAR", "strict_segments": true, "button_color": ["#86D98A", "#3E9B3E"]}
+  },
+
+  "train_color": {
+    "紅線": ["#FF6B7A", "#D7004B"],
+    "橘線": ["#FFB057", "#E07B00"],
+    "環狀輕軌": ["#86D98A", "#3E9B3E"]
+  }
+}

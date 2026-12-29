@@ -33,6 +33,11 @@
                     "id": "NTMC",
                     "chinese_name": "新北捷運",
                     "is_active": true
+                },
+                {
+                    "id": "KRTC",
+                    "chinese_name": "高雄捷運",
+                    "is_active": true
                 }
             ]
         },

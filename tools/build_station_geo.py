@@ -229,6 +229,7 @@ SOURCES = {
     "Taiwan/TYMC": ("TDX", _fetch_metro),
     "Taiwan/TRTC": ("TDX", _fetch_metro),
     "Taiwan/NTMC": ("TDX", _fetch_metro),
+    "Taiwan/KRTC": ("TDX", _fetch_metro),
     "Japan/Toei": ("ODPT", _fetch_odpt_toei),
     "Netherlands/Rail": ("OVapi GTFS", _fetch_netherlands),
     "Italy/Rail": ("Trenitalia、Trenord GTFS", _fetch_italy),

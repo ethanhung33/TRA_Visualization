@@ -91,7 +91,7 @@ def main():
     _, seg, kind = ESTIMATED
     for day, list_ in estimate(codes_of[seg], runs, dwell).items():
         for c in list_:
-            trains[day].append((c[0][2], kind, ESTIMATED[0], None, [tdx.segment(seg, [(ids[st], a, d) for st, a, d in c])]))
+            trains[day].append((c[0][2], kind, ESTIMATED[0], {}, [tdx.segment(seg, [(ids[st], a, d) for st, a, d in c])]))
         print(f"{day} {kind}：{len(list_)} 班")
     tdx.write(OUT, "TRTC", segments, trains)
 

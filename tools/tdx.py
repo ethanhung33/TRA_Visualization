@@ -131,7 +131,8 @@ def chain(stops, deps, dest, run, label="", dwell=lambda st: 0, early=EARLY, lat
 
 
 # ---------- 一家捷運 → topology.json、timetable_weekday/holiday.json ----------
-DAYS = {"平日": ("weekday", None), "假日": ("holiday", None), "週六": ("holiday", "saturday"), "週日": ("holiday", "holiday")}
+# 日別 → (班表檔, 加在車次上的欄位)。day_kind、service_days 見 core.js 的 dayFilter
+DAYS = {"平日": ("weekday", {}), "假日": ("holiday", {}), "週六": ("holiday", {"day_kind": "saturday"}), "週日": ("holiday", {"day_kind": "holiday"})}
 DWELL = 25 / 60          # 沒有停車時間的站
 
 
@@ -154,7 +155,9 @@ def build_topology(lines_raw, stations_raw, specs):
         for i, c in enumerate(codes):
             if i:
                 a = codes[i - 1]
-                gap = line[c][1] - line[a][1] if not c[-1].isalpha() else line[c][1]
+                gap = line[c][1] - line[a][1]
+                if gap < 0:                        # 支線的里程從分岔站重新起算
+                    gap = line[c][1]
                 if gap < straight(a, c) / 2:       # 累計里程是錯的，或沒有
                     print(f"   里程改用直線距離：{line[a][0]}–{line[c][0]} {gap:.2f} → {straight(a, c) * 1.05:.2f} km")
                     gap = straight(a, c) * 1.05
@@ -178,6 +181,23 @@ def travel_times(s2s, extra=None):
             if t["StopTime"]:
                 dwells[a] = t["StopTime"] / 60
     return runs, lambda st: dwells.get(st, DWELL)
+
+
+def measured_runs(timetable, routes, codes_of, average):
+    """沒有站間行駛時間（或只精確到分）的：同一路線相鄰兩站的班次一一對上，
+    取「後站到站 − 前站發車」的平均（average：median、mean），分鐘"""
+    times = defaultdict(dict)
+    for x in timetable:
+        times[x["RouteID"], x["ServiceDay"]["ServiceTag"], x["DestinationStaionID"]][x["StationID"]] = \
+            sorted((minutes(t["DepartureTime"]), minutes(t["ArrivalTime"])) for t in x["Timetables"])
+    gaps = defaultdict(list)
+    for (route, _, dest), at in times.items():
+        for seg in routes[route][1]:
+            codes = codes_of[seg]
+            for a, b in list(zip(codes, codes[1:])) + list(zip(codes[1:], codes)):
+                if a in at and b in at and len(at[a]) == len(at[b]) and at[b][0][0] > at[a][0][0]:
+                    gaps[frozenset((a, b))] += [q[1] - p[0] for p, q in zip(at[a], at[b])]
+    return {tuple(k): max(average(v), 0.5) for k, v in gaps.items()}
 
 
 def consistent(stops, deps, run, dwell):
@@ -217,8 +237,8 @@ def fill(train, codes, first, run, dwell):
     return out
 
 
-def make_trains(timetable, routes, codes_of, ids, runs, dwell):
-    """StationTimeTable → {weekday／holiday: [(發車, 車種, 路線代號, day_kind, segments), …]}。
+def make_trains(timetable, routes, codes_of, ids, runs, dwell, days=DAYS):
+    """StationTimeTable → {weekday／holiday: [(發車, 車種, 路線代號, 日別欄位, segments), …]}。
     routes：營運路線（沒有就用路線代號）→ (車種, 依序經過的路段)"""
     groups, total, skipped = defaultdict(lambda: defaultdict(dict)), Counter(), Counter()
     for x in timetable:
@@ -260,14 +280,14 @@ def make_trains(timetable, routes, codes_of, ids, runs, dwell):
             print(f"   🩹 {tag} {kind} 往{dest}：{'、'.join(bad)} 的時刻與前後站矛盾，改用內插")
             got = [fill(c, codes, codes[i:codes.index(keep[0]) + 1] if keep[0] != stops[0] else [], run, dwell) for c in got]
         print(f"{tag} {route} 往 {dest}：{len(got)} 班，起站 {dict(Counter(c[0][0] for c in got))}")
-        day, day_kind = DAYS[tag]
+        day, extra = days[tag]
         for c in got:
             parts = []                           # 跨路段的車在分岔站切開
             for s in segs if forward else segs[::-1]:
                 p = [(ids[st], a, d) for st, a, d in c if st in codes_of[s]]
                 if len(p) > 1:
                     parts.append(segment(s, p))
-            trains[day].append((c[0][2], kind, route.split("-")[0], day_kind, parts))
+            trains[day].append((c[0][2], kind, route.split("-")[0], extra, parts))
     for tag in total:
         print(f"{'✅' if total[tag] == used[tag] else '❌'} {tag}：原始 {total[tag]} 筆發車，串進列車 {used[tag]} 筆（另略過終點站 {skipped[tag]} 筆）")
     return trains
@@ -284,9 +304,9 @@ def write(json_dir, operator, segments, trains):
     seq = Counter()
     for day, list_ in trains.items():
         out = []
-        for _, kind, line, day_kind, parts in sorted(list_, key=lambda x: x[0]):
+        for _, kind, line, extra, parts in sorted(list_, key=lambda x: x[0]):
             seq[day, line] += 1                  # 沒有公開車次：自編號，只當主鍵（show_train_id: false）
-            out.append({"no": f"{line}{seq[day, line]:04d}", "type": kind, **({"day_kind": day_kind} if day_kind else {}), "segments": parts})
+            out.append({"no": f"{line}{seq[day, line]:04d}", "type": kind, **extra, "segments": parts})
         path = json_dir / "timetable" / f"timetable_{day}.json"
         path.parent.mkdir(exist_ok=True)
         path.write_text("[\n" + ",\n".join(json.dumps(t, ensure_ascii=False, separators=(",", ":")) for t in out) + "\n]\n", encoding="utf-8")

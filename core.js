@@ -186,6 +186,9 @@ async function fetchSystemDay(sysPath, sset, dateOrType, holidays = holidaySet, 
             const saturday = new Date(dateStr).getDay() === 6 && !holidays.has(dateStr);
             if ((train.day_kind === "saturday") !== saturday) return false;
         }
+        // 平日、假日還要再細分的（高雄捷運的週五、週日）：1～7＝星期一～日，8＝國定假日
+        if (train.service_days &&
+            !train.service_days.includes(holidays.has(dateStr) ? 8 : new Date(dateStr).getDay() || 7)) return false;
         if (train.operation === "irregular") {
             return Array.isArray(train.dates) && train.dates.includes(dateStr);
         }

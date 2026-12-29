@@ -26,10 +26,11 @@ py data/Taiwan/TRA/script/timetable_web.py
 # 高鐵
 py data/Taiwan/HSR/script/fetch_and_transform_hsr.py
 
-# 捷運（TDX，需要 TDX_CLIENT_ID、TDX_CLIENT_SECRET；TYMC 桃園機場捷運、TRTC 臺北捷運、NTMC 新北捷運）
+# 捷運（TDX，需要 TDX_CLIENT_ID、TDX_CLIENT_SECRET；TYMC 桃園機場捷運、TRTC 臺北捷運、NTMC 新北捷運、KRTC 高雄捷運）
 py data/Taiwan/TYMC/script/timetable.py
 py data/Taiwan/TRTC/script/timetable.py
 py data/Taiwan/NTMC/script/timetable.py
+py data/Taiwan/KRTC/script/timetable.py
 
 # 荷蘭（GTFS，全國鐵路；流程見 data/Netherlands/Rail/CLAUDE.md）
 py data/Netherlands/Rail/script/timetable.py
@@ -114,6 +115,7 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 **`timezone`**（setting.json，選用）：IANA 時區名稱，給有夏令時間的地區；載入時換算成 `timezone_offset`，「今天」也改用當地日期。
 **行駛日**：`dates`／`exclude_dates` 只在 `calendar_type: WEEKDAY_BITMAP` 生效，`WEEKEND_SELECT` 會忽略。
 **`day_kind`**（車次，選用）：`"saturday"`／`"holiday"`，給週六與假日班表不同、但同放在休日檔的車（範例 `data/Japan/Toei/`）。國定假日落在週六時算 `holiday`。
+**`service_days`**（車次，選用）：平日檔、假日檔還要再細分時，列出行駛的日子（1～7＝星期一～日，8＝國定假日；範例 `data/Taiwan/KRTC/`）。
 **`.bin` 班表**：格式見 `tools/pack_timetable.py` 檔頭，由 `core.js` 的 `unpackTimetable` 解碼；下載量約為 gzip 後 JSON 的三成，解碼也比 `JSON.parse` 快。時刻只存到 0.01 分。
 在 localhost 若 JSON 比 `.bin` 新（或還沒有 `.bin`），會改讀 JSON 並在主控台警告；線上只有 `.bin`。需要 `DecompressionStream`（Chrome 80、Safari 16.4、Firefox 113 以上）。
 2026-12 以前的 commit 有提交這些 JSON 與原始爬蟲資料：切到那些舊分支再切回來，git 會刪掉本機的檔案，用 `--unpack` 與 `raw_data.py restore` 還原。
@@ -126,7 +128,7 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 依手寫的 `data/Japan/network_spec.json` 產生。站 id 一律加前綴「系統目錄名/原 id」，因為不同公司的站碼會重複（叡山與近鉄都有 E01）。
 異名或距離較遠的轉乘站手寫在 `extra_transfers`（最後加 `"walk"` 則只算步行轉乘）；同名且 0.5 km 內的自動配對。`detour` 是找路成本倍率（班次少的路線較高）。
 **全臺路網圖**（`data/Taiwan/network_spec.json`）：與日本同一套，另外用到幾個選用欄位：`limited_dates`（只能選每日一檔的成員都有的日期，讀 `available_dates.json`；成員由 `build_network.py` 標 `dated`，捷運這種平日／假日兩檔的不限制）、
-`through: false`（沒有跨公司直通車，不合併；臺鐵與高鐵會剛好同號）、`transfer_walk`（換公司多加的步行分鐘，預設 5）、`transfer_minutes`（指定兩家之間改用幾分鐘，如北捷↔新北捷；會寫成轉乘對的第三項）、成員的 `name_prefix`（與別站同名又不是同一站的站改稱「高鐵臺中」，寫進 `names`）。
+`through: false`（沒有跨公司直通車，不合併；臺鐵與高鐵會剛好同號）、`transfer_walk`（換公司多加的步行分鐘，預設 5）、`transfer_minutes`（指定兩家之間改用幾分鐘，如北捷↔新北捷；會寫成轉乘對的第三項）、成員的 `name_prefix`（與別站同名又不是同一站的站加上前綴，寫進 `names`；目前沒有系統使用，同名站一律照原名，查詢選單的站名下方會標公司）。
 高鐵的 `setting.json` 有 `label_prefix`：只有車次、沒有車種的系統，在全國查詢裡標出是哪家的車。
 **全國路網圖選線**（`NetworkMap.applyNetworkPath`）：路徑只經過一家公司就直接開該系統；跨公司則臨時產生一份組合設定交給 `init(path, given)`，
 不存檔。與北陸那種固定組合的差別是 `prefix_ids: true`（站 id 加系統前綴，`station_links` 只連路徑上換公司的同名站）。
