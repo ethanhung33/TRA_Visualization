@@ -6544,8 +6544,8 @@ const NetworkMap = (() => {
     const netCache = new Map();
     const browsing = () => !!net && !pickCallback;   // 全國路網圖：點車站是看路線，不是選起訖
 
-    // 等時圈：{ origin, date, time, limit, focus, reached: Map(站 id → worker 的結果) | null, hops, pieces, loaded, message }；null = 沒開。
-    // limit＝拉桿拉到第幾分鐘，loaded＝已經算到第幾分鐘
+    // 等時圈：{ origin, date, time, limit, focus, reached: Map(站 id → worker 的結果) | null, hops, pieces, message }；null = 沒開。
+    // limit＝拉桿拉到第幾分鐘
     let iso = null, isoToken = 0;
     const isoEl = document.getElementById('network-iso');
 
@@ -8050,7 +8050,7 @@ const NetworkMap = (() => {
     // ---------- 等時圈 ----------
     // 從一站出發，各站最早幾分鐘到（transfer_worker.js 依當天班表算，含等車與轉乘）。
     // 一次算到 ISO_MAX，拉桿只決定畫到第幾分鐘，所以拖曳時路線會跟著往外長
-    const ISO_MAX = 480, ISO_FIRST = 60;      // 全國要載入的班表多：先算 1 小時內給人看，再接著算完
+    const ISO_MAX = 480;
     const ISO_TICKS = [30, 60, 120, 240, ISO_MAX];
     // 由近到遠的漸層，這幾色在拉桿上等距：色相不同才分得清楚，與底色的對比也依序遞減（色弱時靠明暗分辨）
     const ISO_COLORS = { light: ['#4a148c', '#a3187a', '#d63a3a', '#e67a10', '#dba400'],
@@ -8125,28 +8125,22 @@ const NetworkMap = (() => {
 
     function askIso() {
         const asked = iso;
-        Object.assign(asked, { reached: null, loaded: 0, message: '計算中…', more: '' });
-        const dates = isoDates();
-        isoToken++;
+        Object.assign(asked, { reached: null, message: '計算中…' });
+        const dates = isoDates(), token = ++isoToken;
         if (dates && !dates.includes(asked.date))
             asked.message = `這天沒有班表（收錄 ${dates[0]} ～ ${dates[dates.length - 1]}）`;
-        else loadIso(net && asked.limit <= ISO_FIRST ? ISO_FIRST : ISO_MAX);
+        else loadIso(asked, token);
         updateSummary();
         requestDraw();
         ViewHistory.note();
     }
 
-    // 算到第 limit 分鐘；還沒到 ISO_MAX 就再接著算，期間先看已經算好的
-    function loadIso(limit) {
-        const token = ++isoToken, asked = iso;
+    function loadIso(asked, token) {
         const prefix = isoPrefix(), strip = (id) => id && id.slice(prefix.length);
-        TransferUI.reach(isoSource(), prefix + asked.origin, { ...asked, limit }, (data) => {
+        TransferUI.reach(isoSource(), prefix + asked.origin, { ...asked, limit: ISO_MAX }, (data) => {
             if (token !== isoToken) return;
-            const first = !asked.reached;
-            const text = data.progress || (data.error ? '時刻表載入失敗，請檢查網路後再試一次' : '');
-            if (first) asked.message = text; else asked.more = text;
+            asked.message = data.progress || (data.error ? '時刻表載入失敗，請檢查網路後再試一次' : '');
             if (data.stations) {
-                asked.loaded = limit;
                 asked.reached = new Map(data.stations.map(s =>
                     [strip(s.id), { ...s, walk: strip(s.walk), board: strip(s.board), src: strip(s.src) }]));
                 asked.hops = data.hops.map(([a, b, seg, dep, arr]) => [strip(a), strip(b), strip(seg), dep - asked.time, arr - asked.time]);
@@ -8159,9 +8153,8 @@ const NetworkMap = (() => {
                 });
                 asked.spots = [...spots.values()].sort((a, b) => a.min - b.min);
                 buildIsoPieces();
-                if (first) fitIso();
-                if (limit < ISO_MAX) loadIso(ISO_MAX);
-                else if (!data.stations.some(s => s.board)) asked.message = '這段時間內沒有搭得到的車';
+                fitIso();
+                if (!data.stations.some(s => s.board)) asked.message = '這段時間內沒有搭得到的車';
             }
             updateSummary();
             requestDraw();
@@ -8241,11 +8234,10 @@ const NetworkMap = (() => {
         });
     }
 
-    // 拉桿現在的位置（還沒算到的部分先畫到算好的地方）；某站在這之前到得了的話要幾分鐘，否則 null
-    const isoNow = () => Math.min(iso.limit, iso.loaded);
+    // 某站在拉桿的時間內到得了的話要幾分鐘，否則 null
     function isoMinutes(id) {
         const r = iso.reached?.get(id);
-        return r && r.arr - iso.time <= isoNow() ? r.arr - iso.time : null;
+        return r && r.arr - iso.time <= iso.limit ? r.arr - iso.time : null;
     }
 
     // 視角移到長出來的範圍。grow：只在長出畫面時才拉遠
@@ -8272,7 +8264,7 @@ const NetworkMap = (() => {
     // 已經走到的路線。先畫晚的，早到的蓋在上面
     function drawIso(lineW) {
         if (!iso.reached) return;
-        const c = mapCtx, now = isoNow(), colors = isoBandColors();
+        const c = mapCtx, now = iso.limit, colors = isoBandColors();
         c.lineWidth = lineW * 1.5 + 1.5;
         for (let band = ISO_BANDS.length - 1; band >= 0; band--) {
             c.beginPath();
@@ -8338,11 +8330,10 @@ const NetworkMap = (() => {
         isoEl.querySelector('b').textContent = `從 ${nodeName(iso.origin)} 出發`;
         if (iso.message) return summaryEl.append(sub(iso.message));
         if (!iso.focus) {
-            const now = isoNow(), got = iso.spots.filter(s => s.min <= now), far = got[got.length - 1];
+            const now = iso.limit, got = iso.spots.filter(s => s.min <= now), far = got[got.length - 1];
             const notes = [got.length > 1 ? `${isoSpan(now)}內到得了 ${got.length - 1} 個車站，最遠到 ${nodeName(far.id)}（${isoSpan(far.min)}）`
                 : `${isoSpan(now)}內還到不了別的車站`];
-            if (iso.loaded < ISO_MAX) notes[0] += iso.more.includes('失敗') ? `。更遠的${iso.more}` : '。更遠的還在計算中…';
-            else if (iso.time + now > 1440 && far.min < now * 0.9) notes.push('末班車後就沒有車了，想看完整範圍請把出發時間改早');
+            if (iso.time + now > 1440 && far.min < now * 0.9) notes.push('末班車後就沒有車了，想看完整範圍請把出發時間改早');
             if (iso.failed.length) notes.push(`未能載入：${iso.failed.join('、')}，範圍不完整，改一下條件會重新載入`);
             notes.forEach((text, i) => summaryEl.append(...(i ? [document.createElement('br')] : []), sub(text)));
             return;
@@ -8372,7 +8363,7 @@ const NetworkMap = (() => {
             });
         }
         summaryEl.append(head);
-        if (!r) return summaryEl.append(sub(`${isoSpan(iso.loaded)}內到不了${iso.loaded < ISO_MAX ? '，更遠的還在計算中…' : ''}`));
+        if (!r) return summaryEl.append(sub(`${isoSpan(ISO_MAX)}內到不了`));
         isoRoute(id).forEach(leg => {
             const row = document.createElement('div');
             row.append(sub(leg.label === null ? `步行　${nodeName(leg.from)} → ${nodeName(leg.to)}　${formatTimeDisplay(leg.arr)} 到`
