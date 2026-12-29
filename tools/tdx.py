@@ -56,11 +56,11 @@ def minutes(hhmm):
     return t + 1440 if t < DAY_START else t
 
 
-def match(deps, nexts, run):
+def match(deps, nexts, run, early=EARLY, late=LATE):
     """前站發車 deps、後站發車 nexts（皆已排序）→ [(i, j)]。不交叉，配對最多者優先，其次與常見的行駛時間最接近"""
     n, m = len(deps), len(nexts)
     best = [[(0, 0)] * (m + 1) for _ in range(n + 1)]
-    ok = lambda i, j: run - EARLY <= nexts[j] - deps[i] <= run + LATE
+    ok = lambda i, j: run - early <= nexts[j] - deps[i] <= run + late
     for i in range(n - 1, -1, -1):
         for j in range(m - 1, -1, -1):
             best[i][j] = max(best[i + 1][j], best[i][j + 1])
@@ -81,8 +81,9 @@ def match(deps, nexts, run):
     return pairs
 
 
-def chain(stops, deps, dest, run, label=""):
-    """stops：依行駛方向的停靠站；deps：站 → {發車: 到站或 None}；run(a, b)：行駛分鐘 → [[(站, 到, 發), …], …]"""
+def chain(stops, deps, dest, run, label="", dwell=lambda st: 0, early=EARLY, late=LATE):
+    """dwell(st)：停車分鐘；班距只有兩三分鐘的線要給 dwell 並縮小 early、late，才不會配到前後一班
+    stops：依行駛方向的停靠站；deps：站 → {發車: 到站或 None}；run(a, b)：行駛分鐘 → [[(站, 到, 發), …], …]"""
     def arrive(c, st, t, gap):
         a = deps[st][t]
         return a if a is not None and c[-1][2] < a <= t else min(t, c[-1][2] + gap)
@@ -95,7 +96,7 @@ def chain(stops, deps, dest, run, label=""):
             open_ = [[(st, t, t)] for t in times]
         else:
             gap = run(prev, st)
-            pairs = match([c[-1][2] for c in open_], times, gap)
+            pairs = match([c[-1][2] for c in open_], times, gap + dwell(st), early, late)
             left, right = {i for i, _ in pairs}, {j for _, j in pairs}
             nxt = []
             for i, j in pairs:

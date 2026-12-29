@@ -71,6 +71,8 @@ $routes = @(
        Steps = @("data/Taiwan/HSR/script/fetch_and_transform_hsr.py", "tools/validate_system.py data/Taiwan/HSR") }
     @{ Key = "tymc";     Name = "桃園機場捷運";
        Steps = @("data/Taiwan/TYMC/script/timetable.py", "tools/validate_system.py data/Taiwan/TYMC --timetable-sample 0") }
+    @{ Key = "trtc";     Name = "臺北捷運";
+       Steps = @("data/Taiwan/TRTC/script/timetable.py", "tools/validate_system.py data/Taiwan/TRTC --timetable-sample 0") }
     @{ Key = "tokaido-shinkansen"; Name = "東海道・山陽・九州・西九州新幹線";
        Topology = "data/Japan/Tokkaido_Sanyo_Kyushu_Shinkansen/script/build_topology.py"
        Steps = @("data/Japan/Tokkaido_Sanyo_Kyushu_Shinkansen/script/timetable.py", "data/Japan/Tokkaido_Sanyo_Kyushu_Shinkansen/script/convert_timetable.py", "tools/validate_system.py data/Japan/Tokkaido_Sanyo_Kyushu_Shinkansen --timetable-sample 0") }

@@ -8,6 +8,7 @@
   "transfer_filters": [
     {"name": "高鐵", "rules": [{"systems": ["HSR"]}]},
     {"name": "機場捷運", "rules": [{"systems": ["TYMC"]}]},
+    {"name": "臺北捷運", "rules": [{"systems": ["TRTC"]}]},
     {"name": "臺鐵對號列車", "rules": [{"systems": ["TRA"], "types": "普悠瑪|太魯閣|自強|莒光|復興"}]}
   ],
   "line_kinds": [
@@ -20,10 +21,13 @@
     {"system": "TRA", "color": ["#4D9DE0", "#1F5FBF"], "style": "thick",
      "segment_styles": {"pingxi": "thin", "shengao": "thin", "neiwan": "thin", "liujia": "thin", "jiji": "thin", "shalun": "thin"}},
     {"system": "HSR", "style": "rail", "name_prefix": "高鐵"},
-    {"system": "TYMC", "color": ["#C58BE8", "#8246AF"], "name_prefix": "機捷"}
+    {"system": "TYMC", "color": ["#C58BE8", "#8246AF"], "name_prefix": "機捷"},
+    {"system": "TRTC", "line_colors": true, "name_prefix": "北捷"}
   ],
   "extra_transfers": [
     ["TRA:臺北", "TYMC:台北車站"],
+    ["TRA:臺北", "TRTC:台北車站"],
+    ["TYMC:台北車站", "TRTC:北門", "walk"],
     ["HSR:桃園", "TYMC:高鐵桃園"],
     ["HSR:新竹", "TRA:六家"],
     ["HSR:苗栗", "TRA:豐富"],

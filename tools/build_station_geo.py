@@ -227,6 +227,7 @@ SOURCES = {
     "Taiwan/TRA": ("TDX", lambda topo: _fetch_tdx("https://tdx.transportdata.tw/api/basic/v3/Rail/TRA/Station?%24format=JSON")),
     "Taiwan/HSR": ("TDX", lambda topo: _fetch_tdx("https://tdx.transportdata.tw/api/basic/v2/Rail/THSR/Station?%24format=JSON")),
     "Taiwan/TYMC": ("TDX", _fetch_metro),
+    "Taiwan/TRTC": ("TDX", _fetch_metro),
     "Japan/Toei": ("ODPT", _fetch_odpt_toei),
     "Netherlands/Rail": ("OVapi GTFS", _fetch_netherlands),
     "Italy/Rail": ("Trenitalia、Trenord GTFS", _fetch_italy),

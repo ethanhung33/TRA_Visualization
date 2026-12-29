@@ -26,8 +26,9 @@ py data/Taiwan/TRA/script/timetable_web.py
 # 高鐵
 py data/Taiwan/HSR/script/fetch_and_transform_hsr.py
 
-# 桃園機場捷運（TDX，需要 TDX_CLIENT_ID、TDX_CLIENT_SECRET）
+# 捷運（TDX，需要 TDX_CLIENT_ID、TDX_CLIENT_SECRET；TYMC 桃園機場捷運、TRTC 臺北捷運）
 py data/Taiwan/TYMC/script/timetable.py
+py data/Taiwan/TRTC/script/timetable.py
 
 # 荷蘭（GTFS，全國鐵路；流程見 data/Netherlands/Rail/CLAUDE.md）
 py data/Netherlands/Rail/script/timetable.py
@@ -122,7 +123,7 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
 **全國路網圖**：`data/global.json` 國家層級的 `network`（名稱＋`network.json` 路徑）→ 首頁顯示入口。前端直接讀各系統的
 `topology.json`、`stations_geo.json`，不複製；`network.json` 只有線色、跨系統轉乘站、車站重要度，由 `tools/build_network.py`
 依手寫的 `data/Japan/network_spec.json` 產生。站 id 一律加前綴「系統目錄名/原 id」，因為不同公司的站碼會重複（叡山與近鉄都有 E01）。
-異名或距離較遠的轉乘站手寫在 `extra_transfers`；同名且 0.5 km 內的自動配對。`detour` 是找路成本倍率（班次少的路線較高）。
+異名或距離較遠的轉乘站手寫在 `extra_transfers`（最後加 `"walk"` 則只算步行轉乘）；同名且 0.5 km 內的自動配對。`detour` 是找路成本倍率（班次少的路線較高）。
 **全臺路網圖**（`data/Taiwan/network_spec.json`）：與日本同一套，另外用到幾個選用欄位：`limited_dates`（只能選每日一檔的成員都有的日期，讀 `available_dates.json`；成員由 `build_network.py` 標 `dated`，捷運這種平日／假日兩檔的不限制）、
 `through: false`（沒有跨公司直通車，不合併；臺鐵與高鐵會剛好同號）、`transfer_walk`（換公司多加的步行分鐘，預設 5）、成員的 `name_prefix`（與別站同名又不是同一站的站改稱「高鐵臺中」，寫進 `names`）。
 高鐵的 `setting.json` 有 `label_prefix`：只有車次、沒有車種的系統，在全國查詢裡標出是哪家的車。

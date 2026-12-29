@@ -8,7 +8,8 @@ network.json 只放跨系統才有的資訊：
   members    路徑、線色、線條樣式、座標檔位置
   line_kinds 線條樣式代表的種類（圖例）
   transfers  跨系統轉乘站（同名且距離 AUTO_KM 內自動配對 ＋ spec 的 extra_transfers）。相連的站算同一站；
-             若會因此把同一條線上的兩站（東京、大手町）併成一站，那一對改記成 [a, b, "walk"]：可步行轉乘，但不是同一站
+             若會因此把同一條線上的兩站（東京、大手町）併成一站，那一對改記成 [a, b, "walk"]：可步行轉乘，但不是同一站。
+             extra_transfers 那一組最後加上 "walk" 則直接指定只算步行轉乘（機捷台北車站↔北門）
   weights    車站重要度，決定縮小時先印哪些站名：新幹線站 RAIL_BONUS ＋ 平日始發終到班次 × END_WEIGHT ＋ 停靠班次
              （只看停靠班次會讓大城市近郊的小站排在稚内、高知前面）。同名的轉乘站合計，異名的各算各的
   detour     各路段的找路成本倍率（1～2），班次越少越高：只看里程的話，名古屋→京都會選關西本線＋草津線
@@ -125,7 +126,10 @@ def build(country):
                 if sysof(a) != sysof(b) and a in geo and b in geo and km(geo[a], geo[b]) <= AUTO_KM:
                     pairs[a, b] = None
     auto = len(pairs)
+    forced = set()          # extra_transfers 最後寫了 "walk" 的
     for grp in spec.get("extra_transfers", []):
+        on_foot = grp[-1] == "walk"
+        grp = grp[:-1] if on_foot else grp
         ids = []
         for ref in grp:
             s, n = ref.split(":")
@@ -140,6 +144,8 @@ def build(country):
                 print(f"⚠️  extra_transfers 距離 {d:.2f} km：{grp[0]} ↔ {name[b]}")
             if (b, ids[0]) not in pairs:
                 pairs[ids[0], b] = None
+            if on_foot:
+                forced.add((ids[0], b))
 
     parent = {i: i for i in name}
 
@@ -151,6 +157,9 @@ def build(country):
     spot = {i: [i] for i in name}
     walks = set()
     for a, b in pairs:
+        if (a, b) in forced:
+            walks.add((a, b))
+            continue
         x, y = find(a), find(b)
         if x == y:
             continue

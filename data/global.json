@@ -23,6 +23,11 @@
                     "id": "TYMC",
                     "chinese_name": "機場捷運",
                     "is_active": true
+                },
+                {
+                    "id": "TRTC",
+                    "chinese_name": "臺北捷運",
+                    "is_active": true
                 }
             ]
         },
