@@ -19,6 +19,7 @@ spec 的選用欄位（原樣寫進 network.json）：
   limited_dates  true＝每日一檔的系統（成員標 dated）都有班表的日期才能選，讀各系統的 available_dates.json
   through        false＝沒有跨公司直通車，不必比對合併
   transfer_walk  換公司時額外的步行分鐘（省略＝5），再加上使用者選的最短轉乘時間（預設 3）
+  transfer_minutes  [[系統, 系統, 分鐘], …]：這兩家之間不用 transfer_walk（同在付費區附近的捷運）；寫成轉乘對的第三項
 站 id 一律是「系統目錄名/原 id」，因為不同公司的站碼會重複（叡山與近鉄都有 E01）。
 
 用法：py tools/build_network.py Japan（或 Taiwan）
@@ -147,6 +148,9 @@ def build(country):
             if on_foot:
                 forced.add((ids[0], b))
 
+    minutes = {frozenset(x[:2]): x[2] for x in spec.get("transfer_minutes", [])}
+    quick = lambda a, b: [minutes[frozenset((sysof(a), sysof(b)))]] if frozenset((sysof(a), sysof(b))) in minutes else []
+
     parent = {i: i for i in name}
 
     def find(x):
@@ -195,7 +199,7 @@ def build(country):
     dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
     out.write_text("{\n" + ",\n".join(f'"{k}":{dump(v)}' for k, v in (
         ("holiday_calendar", spec.get("holiday_calendar")), ("timezone_offset", spec["timezone_offset"]),
-        ("transfer_filters", spec.get("transfer_filters", [])), ("line_kinds", spec.get("line_kinds", [])), ("members", members), ("transfers", [[a, b, "walk"] if (a, b) in walks else [a, b] for a, b in sorted(pairs)]), ("geo_extra", extra), ("detour", detour), ("weights", weights),
+        ("transfer_filters", spec.get("transfer_filters", [])), ("line_kinds", spec.get("line_kinds", [])), ("members", members), ("transfers", [[a, b, "walk"] if (a, b) in walks else [a, b, *quick(a, b)] for a, b in sorted(pairs)]), ("geo_extra", extra), ("detour", detour), ("weights", weights),
         *((k, spec[k]) for k in ("limited_dates", "through", "transfer_walk") if k in spec), *([("names", names)] if names else []))) + "\n}\n",
         encoding="utf-8")
     print(f"✅ {out}：{len(members)} 系統、{len(name)} 站、轉乘 {len(pairs)} 對（自動 {auto}）、{out.stat().st_size/1000:.0f} KB")

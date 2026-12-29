@@ -5,29 +5,36 @@
   "limited_dates": true,
   "through": false,
   "transfer_walk": 7,
+  "transfer_minutes": [["TRTC", "NTMC", 3], ["TYMC", "NTMC", 3]],
   "transfer_filters": [
     {"name": "高鐵", "rules": [{"systems": ["HSR"]}]},
     {"name": "機場捷運", "rules": [{"systems": ["TYMC"]}]},
     {"name": "臺北捷運", "rules": [{"systems": ["TRTC"]}]},
+    {"name": "新北捷運", "rules": [{"systems": ["NTMC"]}]},
     {"name": "臺鐵對號列車", "rules": [{"systems": ["TRA"], "types": "普悠瑪|太魯閣|自強|莒光|復興"}]}
   ],
   "line_kinds": [
     {"name": "高鐵", "style": "rail"},
     {"name": "臺鐵", "style": "thick"},
     {"name": "臺鐵支線", "style": "thin"},
-    {"name": "捷運", "style": "plain"}
+    {"name": "捷運", "style": "plain"},
+    {"name": "輕軌", "style": "ticks"}
   ],
   "members": [
     {"system": "TRA", "color": ["#4D9DE0", "#1F5FBF"], "style": "thick",
      "segment_styles": {"pingxi": "thin", "shengao": "thin", "neiwan": "thin", "liujia": "thin", "jiji": "thin", "shalun": "thin"}},
     {"system": "HSR", "style": "rail", "name_prefix": "高鐵"},
     {"system": "TYMC", "color": ["#C58BE8", "#8246AF"], "name_prefix": "機捷"},
-    {"system": "TRTC", "line_colors": true, "name_prefix": "北捷"}
+    {"system": "TRTC", "line_colors": true, "name_prefix": "北捷"},
+    {"system": "NTMC", "line_colors": true, "name_prefix": "新北捷",
+     "segment_styles": {"danhai": "ticks", "lanhai": "ticks", "ankeng": "ticks"}}
   ],
   "extra_transfers": [
     ["TRA:臺北", "TYMC:台北車站"],
     ["TRA:臺北", "TRTC:台北車站"],
     ["TYMC:台北車站", "TRTC:北門", "walk"],
+    ["TRTC:新埔", "NTMC:新埔民生"],
+    ["TRA:鶯歌", "NTMC:鶯歌車站"],
     ["HSR:桃園", "TYMC:高鐵桃園"],
     ["HSR:新竹", "TRA:六家"],
     ["HSR:苗栗", "TRA:豐富"],

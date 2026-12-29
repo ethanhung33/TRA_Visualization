@@ -203,10 +203,10 @@ def _fetch_odpt_toei(topology):
 
 
 def _fetch_metro(topology):
-    """捷運的座標在下載時刻表時一起抓好（raw/raw_Station.json，見 tools/tdx.py）。"""
-    raw = ROOT / "data" / "Taiwan" / topology["operator_id"] / "raw" / "raw_Station.json"
+    """捷運的座標在下載時刻表時一起抓好（raw/raw_*Station.json，見 tools/tdx.py）。"""
+    raw = ROOT / "data" / "Taiwan" / topology["operator_id"] / "raw"
     return {s["StationID"]: (s["StationPosition"]["PositionLon"], s["StationPosition"]["PositionLat"])
-            for s in json.loads(raw.read_text(encoding="utf-8"))}
+            for f in raw.glob("raw_*Station.json") for s in json.loads(f.read_text(encoding="utf-8"))}
 
 
 def _fetch_netherlands(topology):
@@ -228,6 +228,7 @@ SOURCES = {
     "Taiwan/HSR": ("TDX", lambda topo: _fetch_tdx("https://tdx.transportdata.tw/api/basic/v2/Rail/THSR/Station?%24format=JSON")),
     "Taiwan/TYMC": ("TDX", _fetch_metro),
     "Taiwan/TRTC": ("TDX", _fetch_metro),
+    "Taiwan/NTMC": ("TDX", _fetch_metro),
     "Japan/Toei": ("ODPT", _fetch_odpt_toei),
     "Netherlands/Rail": ("OVapi GTFS", _fetch_netherlands),
     "Italy/Rail": ("Trenitalia、Trenord GTFS", _fetch_italy),

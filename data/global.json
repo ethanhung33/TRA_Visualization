@@ -28,6 +28,11 @@
                     "id": "TRTC",
                     "chinese_name": "臺北捷運",
                     "is_active": true
+                },
+                {
+                    "id": "NTMC",
+                    "chinese_name": "新北捷運",
+                    "is_active": true
                 }
             ]
         },
