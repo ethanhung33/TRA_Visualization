@@ -225,7 +225,7 @@ worker 只載入那些、用 `prefix_ids` 組合成一份班表再查；符合�
    再執行 `py tools/pack_timetable.py <國家>/<路線>` 壓成前端讀的 `.bin`
 3. 在 `data/global.json` 新增路線項目（`is_active: true`）
 4. 前端 `index.html` 視需要新增對應按鈕，觸發 `init('data/<國家>/<路線>/')`
-5. 執行 `py tools/subset_font.py` 重新產生字型子集（`fonts/GlowSans-subset.woff2` 只含已收錄的字，新站名若有新字會改用系統字型顯示）
+5. 執行 `py tools/subset_font.py` 重新產生字型子集（`fonts/GlowSans-subset.woff2` 只含已收錄的字，新站名若有新字會改用系統字型顯示；字有增減時會一併換掉 `style.css`、`index.html` 裡的字型版本號，兩個檔案都要提交）
 6. （選用）在 `tools/build_station_geo.py` 的 `SOURCES` 加上該系統的座標來源並執行，產生 `stations_geo.json` 以啟用路網圖選線
 7. 日本系統：在 `data/Japan/network_spec.json` 的 `members` 加上線色與線條樣式 `style`（私鐵不必寫）（必要時補 `extra_transfers`），執行 `py tools/build_network.py Japan`
 
