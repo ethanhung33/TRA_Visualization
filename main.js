@@ -6243,7 +6243,8 @@ function makeCountryCard(country) {
 
     const systems = make('div', 'home-row home-systems');
     if (!country.groups) {
-        systems.append(...country.systems.map(makeSystemBtn));
+        // network_only（選用）：只出現在全國路網圖與查詢的系統（班次全是預估的）
+        systems.append(...country.systems.filter(s => !s.network_only).map(makeSystemBtn));
         rows.appendChild(systems);
         return card;
     }

@@ -11,6 +11,7 @@
     {"name": "機場捷運", "rules": [{"systems": ["TYMC"]}]},
     {"name": "臺北捷運", "rules": [{"systems": ["TRTC"]}]},
     {"name": "新北捷運", "rules": [{"systems": ["NTMC"]}]},
+    {"name": "臺中捷運", "rules": [{"systems": ["TMRT"]}]},
     {"name": "高雄捷運", "rules": [{"systems": ["KRTC"]}]},
     {"name": "臺鐵對號列車", "rules": [{"systems": ["TRA"], "types": "普悠瑪|太魯閣|自強|莒光|復興"}]}
   ],
@@ -22,14 +23,15 @@
     {"name": "輕軌", "style": "ticks"}
   ],
   "members": [
-    {"system": "TRA", "color": ["#4D9DE0", "#1F5FBF"], "style": "thick",
+    {"system": "TRA", "color": ["#C4C8CC", "#8C9196"], "style": "thick",
      "segment_styles": {"pingxi": "thin", "shengao": "thin", "neiwan": "thin", "liujia": "thin", "jiji": "thin", "shalun": "thin"}},
     {"system": "HSR", "style": "rail"},
     {"system": "TYMC", "color": ["#C58BE8", "#8246AF"]},
     {"system": "TRTC", "line_colors": true},
     {"system": "NTMC", "line_colors": true,
      "segment_styles": {"danhai": "ticks", "lanhai": "ticks", "ankeng": "ticks"}},
-    {"system": "KRTC", "line_colors": true, "segment_styles": {"lrt": "ticks"}}
+    {"system": "KRTC", "line_colors": true, "segment_styles": {"lrt": "ticks"}},
+    {"system": "TMRT", "line_colors": true}
   ],
   "extra_transfers": [
     ["TRA:臺北", "TYMC:台北車站"],
@@ -44,6 +46,7 @@
     ["TRA:美術館", "KRTC:臺鐵美術館"],
     ["KRTC:凱旋", "KRTC:前鎮之星"],
     ["KRTC:凹子底", "KRTC:愛河之心"],
+    ["HSR:臺中", "TMRT:高鐵臺中站"],
     ["HSR:桃園", "TYMC:高鐵桃園"],
     ["HSR:新竹", "TRA:六家"],
     ["HSR:苗栗", "TRA:豐富"],

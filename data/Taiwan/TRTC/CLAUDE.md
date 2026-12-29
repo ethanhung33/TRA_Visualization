@@ -29,7 +29,7 @@ py tools/pack_timetable.py Taiwan/TRTC
 
 - `json/schematic_spec.json` 是手寫的示意圖版面（加入文湖線後，自動排版的約束無解）。
 
-## 文湖線的預估（`estimate()`）
+## 文湖線的預估（`tools/tdx.py` 的 `estimate()`，與臺中捷運共用）
 
 - 行駛時間：`S2STravelTime`。首班、末班：`FirstLastTimetable` 各站公布的時刻（末班車會在大安多等約 18 分）。
 - 班距：`Frequency` 只有範圍（尖峰 2～4 分、離峰 4～10 分、23 時後 12 分），取尖峰 3、離峰 5，寫在 `HEADWAY`。

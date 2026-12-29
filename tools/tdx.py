@@ -293,6 +293,46 @@ def make_trains(timetable, routes, codes_of, ids, runs, dwell, days=DAYS):
     return trains
 
 
+def estimate(codes, runs, dwell, line, frequency, first_last, headway=None, boosts=()):
+    """沒有時刻表的路線：依首末班車（FirstLastTimetable）與班距（Frequency）排出預估的車 → {日別: [[(站, 到, 發), …], …]}
+    headway：{尖峰旗標: 分}，班距只有範圍時取的值；boosts：[(日別, 終點, 起, 迄, 分)]，某方向某段時間另外加密的班距，
+    時段都看起站的發車時刻"""
+    ends = [x for x in first_last if x["LineID"] == line]
+
+    def ride(order, i, t):                       # 從第 i 站 t 分開出，一路開到底
+        c = [(order[i], t, t)]
+        for a, b in zip(order[i:], order[i + 1:]):
+            arr = c[-1][2] + runs[a, b]
+            c.append((b, arr, arr + (dwell(b) if b != order[-1] else 0)))
+        return c
+
+    out = defaultdict(list)
+    for f in frequency:
+        if f["LineID"] != line:
+            continue
+        day = DAYS[f["ServiceDay"]["ServiceTag"]][0]
+        slots = [(minutes(h["StartTime"]), minutes(h["EndTime"]),
+                  h["MinHeadwayMins"] if h["MinHeadwayMins"] == h["MaxHeadwayMins"] else headway[h["PeakFlag"]]) for h in f["Headways"]]
+        for order in (codes, codes[::-1]):
+            slots_here = [(minutes(a), minutes(b), h) for d, dest, a, b, h in boosts if (d, dest) == (day, order[-1])] + slots
+            at = {x["StationID"]: x for x in ends if x["DestinationStaionID"] == order[-1]
+                  and x["ServiceDay"]["Monday" if day == "weekday" else "Sunday"]}
+            first, last = ([minutes(at[c][k]) for c in order[:-1]] for k in ("FirstTrainTime", "LastTrainTime"))
+            # 首班：各站時刻比前一站早的，就是從那站開出的另一班
+            out[day] += [ride(order, i, t) for i, t in enumerate(first) if i and t < first[i - 1]]
+            t = first[0]
+            while t < last[0]:
+                out[day].append(ride(order, 0, t))
+                t += next((h for a, b, h in slots_here if a <= t < b), max(slots, key=lambda x: x[1])[2])   # 過了最後一個時段就沿用它
+            # 末班：各站都用公布的時刻（會在大安等其他線的末班車）
+            c = [(order[0], last[0], last[0])]
+            for a, b, t in zip(order, order[1:], last[1:]):
+                c.append((b, min(t, c[-1][2] + runs[a, b]), t))
+            end = last[-1] + runs[order[-2], order[-1]]
+            out[day].append(c + [(order[-1], end, end)])
+    return out
+
+
 def segment(sid, stops):
     """[(站 id, 到, 發), …] → 時刻表的一個 segment"""
     return {"id": sid, "s": [st for st, _, _ in stops], "t": [round(t, 2) for _, a, d in stops for t in (a, d)],

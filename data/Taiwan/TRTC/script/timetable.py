@@ -6,7 +6,6 @@
 """
 import json
 import sys
-from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -44,44 +43,6 @@ HEADWAY = {"1": 3, "0": 5}
 NEW_RUNS = {("R01", "R02"): 2.2}
 
 
-def estimate(codes, runs, dwell):
-    """依首末班車與班距排出預估的車 → {日別: [[(站, 到, 發), …], …]}"""
-    line = ESTIMATED[0]
-    ends = [x for x in load("FirstLastTimetable") if x["LineID"] == line]
-
-    def ride(order, i, t):                       # 從第 i 站 t 分開出，一路開到底
-        c = [(order[i], t, t)]
-        for a, b in zip(order[i:], order[i + 1:]):
-            arr = c[-1][2] + runs[a, b]
-            c.append((b, arr, arr + (dwell(b) if b != order[-1] else 0)))
-        return c
-
-    out = defaultdict(list)
-    for f in load("Frequency"):
-        if f["LineID"] != line:
-            continue
-        day = tdx.DAYS[f["ServiceDay"]["ServiceTag"]][0]
-        slots = [(tdx.minutes(h["StartTime"]), tdx.minutes(h["EndTime"]),
-                  h["MinHeadwayMins"] if h["MinHeadwayMins"] == h["MaxHeadwayMins"] else HEADWAY[h["PeakFlag"]]) for h in f["Headways"]]
-        for order in (codes, codes[::-1]):
-            at = {x["StationID"]: x for x in ends if x["DestinationStaionID"] == order[-1]
-                  and x["ServiceDay"]["Monday" if day == "weekday" else "Sunday"]}
-            first, last = ([tdx.minutes(at[c][k]) for c in order[:-1]] for k in ("FirstTrainTime", "LastTrainTime"))
-            # 首班：各站時刻比前一站早的，就是從那站開出的另一班
-            out[day] += [ride(order, i, t) for i, t in enumerate(first) if i and t < first[i - 1]]
-            t = first[0]
-            while t < last[0]:
-                out[day].append(ride(order, 0, t))
-                t += next((h for a, b, h in slots if a <= t < b), HEADWAY["0"])
-            # 末班：各站都用公布的時刻（會在大安等其他線的末班車）
-            c = [(order[0], last[0], last[0])]
-            for a, b, t in zip(order, order[1:], last[1:]):
-                c.append((b, min(t, c[-1][2] + runs[a, b]), t))
-            end = last[-1] + runs[order[-2], order[-1]]
-            out[day].append(c + [(order[-1], end, end)])
-    return out
-
-
 def main():
     if "--offline" not in sys.argv:
         tdx.download("TRTC", RAW, ("StationOfLine", "Station", "StationTimeTable", "S2STravelTime", "FirstLastTimetable", "Frequency"))
@@ -89,7 +50,8 @@ def main():
     runs, dwell = tdx.travel_times(load("S2STravelTime"), NEW_RUNS)
     trains = tdx.make_trains(load("StationTimeTable"), ROUTES, codes_of, ids, runs, dwell)
     _, seg, kind = ESTIMATED
-    for day, list_ in estimate(codes_of[seg], runs, dwell).items():
+    guess = tdx.estimate(codes_of[seg], runs, dwell, ESTIMATED[0], load("Frequency"), load("FirstLastTimetable"), HEADWAY)
+    for day, list_ in guess.items():
         for c in list_:
             trains[day].append((c[0][2], kind, ESTIMATED[0], {}, [tdx.segment(seg, [(ids[st], a, d) for st, a, d in c])]))
         print(f"{day} {kind}：{len(list_)} 班")

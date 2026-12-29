@@ -26,11 +26,12 @@ py data/Taiwan/TRA/script/timetable_web.py
 # 高鐵
 py data/Taiwan/HSR/script/fetch_and_transform_hsr.py
 
-# 捷運（TDX，需要 TDX_CLIENT_ID、TDX_CLIENT_SECRET；TYMC 桃園機場捷運、TRTC 臺北捷運、NTMC 新北捷運、KRTC 高雄捷運）
+# 捷運（TDX，需要 TDX_CLIENT_ID、TDX_CLIENT_SECRET；TYMC 桃園機場捷運、TRTC 臺北捷運、NTMC 新北捷運、KRTC 高雄捷運、TMRT 臺中捷運）
 py data/Taiwan/TYMC/script/timetable.py
 py data/Taiwan/TRTC/script/timetable.py
 py data/Taiwan/NTMC/script/timetable.py
 py data/Taiwan/KRTC/script/timetable.py
+py data/Taiwan/TMRT/script/timetable.py    # 沒有時刻表，依班距預估
 
 # 荷蘭（GTFS，全國鐵路；流程見 data/Netherlands/Rail/CLAUDE.md）
 py data/Netherlands/Rail/script/timetable.py
@@ -96,7 +97,7 @@ Python 腳本 → JSON 靜態資料 → 前端 Canvas 渲染
     不要直接 `git switch raw-data`，切回來時 git 會刪掉本機的檔案
   - 下載來的 GTFS、NeTEx、PDF 與解析暫存檔：只存在本機，所以下載網址要寫在該系統的 `CLAUDE.md`，以後可能抓不到的檔案另外備份
 
-`data/global.json` 定義所有國家與路線的入口清單（`is_active` 控制首頁是否顯示）。首頁一國一張卡片（`makeCountryCard`）：
+`data/global.json` 定義所有國家與路線的入口清單（`is_active` 控制首頁是否顯示；`network_only: true` 則不列按鈕，只出現在全國路網圖與查詢，如班次全是預估的臺中捷運）。首頁一國一張卡片（`makeCountryCard`）：
 直接列 `systems` 的國家是小卡片；改用 `groups` 依地區分組的國家（日本）排最後、佔滿整列，一次只列出一個地區，並記住上次看的地區。
 
 **組合系統**：`setting.json` 有 `compose`（成員系統清單）＋ `station_links`（境界站 id 對應）時，

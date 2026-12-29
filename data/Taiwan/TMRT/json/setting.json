@@ -1,0 +1,23 @@
+{
+  "system_id": "TMRT",
+  "system_name": "臺中捷運（預估班次）",
+  "short_name": "中捷",
+
+  "data_fetch_strategy": "WEEKEND_FILE",
+
+  "calendar_type": "WEEKDAY_BITMAP",
+
+  "holiday_calendar": "data/Taiwan/holidays.json",
+
+  "time_stretch_ratio": 0.2,
+
+  "show_train_id": false,
+
+  "label_prefix": "中捷",
+
+  "timezone_offset": 8,
+
+  "train_color": {
+    "綠線（預估）": ["#A5D94C", "#5F9410"]
+  }
+}

@@ -38,6 +38,12 @@
                     "id": "KRTC",
                     "chinese_name": "高雄捷運",
                     "is_active": true
+                },
+                {
+                    "id": "TMRT",
+                    "chinese_name": "臺中捷運",
+                    "is_active": true,
+                    "network_only": true
                 }
             ]
         },
