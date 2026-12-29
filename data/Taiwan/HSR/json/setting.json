@@ -10,6 +10,8 @@
 
   "show_train_type": false,
 
+  "label_prefix": "高鐵",
+
   "timezone_offset": 8,
 
   "train_color": {

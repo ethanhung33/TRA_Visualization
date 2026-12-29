@@ -553,6 +553,7 @@ body.light-mode #landing-page { background-color: #F2F2F2; }
 .home-card.wide { flex-basis: 100%; }
 .home-card h2 { margin: 0 0 12px; font-size: 20px; }
 .home-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.home-rows { display: flex; flex-direction: column; gap: 10px; }
 .home-card .pill-btn, .landing-utility .pill-btn {
     background-color: var(--btn-bg);
     color: var(--btn-color);

@@ -6229,20 +6229,22 @@ function makeCountryCard(country) {
     const card = make('section', 'home-card');
     card.appendChild(make('h2', '', country.chinese_name));
 
+    const rows = country.groups ? card : card.appendChild(make('div', 'home-rows'));
+
     // country.network（選用）：跨系統的全國路網圖（tools/build_network.py 產生）
     if (country.network) {
         const row = make('div', 'home-row');
         row.append(
             makeBtn(`🗺️ ${country.network.name}`, () => NetworkMap.openNetwork(country), 'network-entry-btn'),
             makeBtn(`🔁 ${country.network.scope}轉乘查詢`, () => TransferUI.openNation(country), 'network-entry-btn'));
-        card.appendChild(row);
+        rows.appendChild(row);
         networkCountries.push(country);
     }
 
     const systems = make('div', 'home-row home-systems');
     if (!country.groups) {
         systems.append(...country.systems.map(makeSystemBtn));
-        card.appendChild(systems);
+        rows.appendChild(systems);
         return card;
     }
 
@@ -7827,18 +7829,28 @@ const NetworkMap = (() => {
                 stations: seg.stations.map(st => {
                     const id = `${key}/${st.id}`;
                     if (g.stations[st.id]) coords[id] = g.stations[st.id];
-                    return { id, rawId: st.id, name: st.name, km: st.km };
+                    return { id, rawId: st.id, name: index.names?.[id] || st.name, km: st.km };
                 }),
             }));
         });
+        // 每日一檔的系統：各家都有班表的日期才能選，免得少了一家卻看不出來
+        const dates = index.limited_dates ? (await Promise.all(index.members.map(m => get(`${m.path}json/available_dates.json`))))
+            .reduce((all, list) => all.filter(d => list.includes(d))) : null;
         const at = new Map();         // 站 id → 經過的 [{ seg, rawId }]
         segments.forEach(seg => seg.stations.forEach(st => {
             if (!at.has(st.id)) at.set(st.id, []);
             if (!at.get(st.id).some(x => x.seg === seg)) at.get(st.id).push({ seg, rawId: st.rawId });
         }));
         return { topology: { segments }, transfers: index.transfers, weights: index.weights, detour: index.detour, line_kinds: index.line_kinds,
-            timezone_offset: index.timezone_offset, transfer_filters: index.transfer_filters,
-            holiday_calendar: index.holiday_calendar, coords, at, failed, state: null };
+            scope: country.id, timezone_offset: index.timezone_offset, transfer_filters: index.transfer_filters,
+            holiday_calendar: index.holiday_calendar, through: index.through, transfer_walk: index.transfer_walk,
+            names: index.names, dates, coords, at, failed, state: null };
+    }
+
+    // 全國查詢的預設日期：當地的今天；沒有班表就取之後最近的一天
+    function today(net) {
+        const day = new Date(Date.now() + net.timezone_offset * 3600000).toISOString().slice(0, 10);
+        return !net.dates || net.dates.includes(day) ? day : net.dates.find(d => d > day) || net.dates[net.dates.length - 1];
     }
 
     async function getNetwork(country) {
@@ -7977,6 +7989,7 @@ const NetworkMap = (() => {
             data_fetch_strategy: 'WEEKEND_FILE',
             calendar_type: 'WEEKDAY_BITMAP',
             holiday_calendar: net.holiday_calendar,   // 沒有月曆的私鐵依此判斷平日／土休日
+            available_dates: net.dates, station_names: net.names, through: net.through, transfer_walk: net.transfer_walk,
             prefix_ids: true,
             compose: [...byPath.keys()].map(p => ({ path: p, segments: kept.filter(s => s.member.path === p).map(s => s.segId) })),
             compose_main: main,      // 時間軸比例、時區、假日清單沿用里程最長的那家
@@ -8088,17 +8101,16 @@ const NetworkMap = (() => {
         return { system: currentSystemPath, transfer_filters: [],
                  transfers: (settings.map_transfers || []).map(([a, b, ...kind]) => [key + a, key + b, ...kind]),
                  // 平日／土休日兩份班表的系統沒有自己的假日清單，用全國的
-                 holiday_calendar: settings.holiday_calendar || (country ? `data/${country.id}/holidays.json` : null) };
+                 holiday_calendar: settings.holiday_calendar || (country && settings.data_fetch_strategy === 'WEEKEND_FILE' ? `data/${country.id}/holidays.json` : null) };
     }
     // 只有部分日期有班表的系統（台鐵、荷蘭…）：可以選的日期；null＝不限
-    const isoDates = () => (!net && ['DAILY_FILE', 'SINGLE_FILE'].includes(settings.data_fetch_strategy) && availableDates.length ? availableDates : null);
+    const isoDates = () => (net ? net.dates : ['DAILY_FILE', 'SINGLE_FILE'].includes(settings.data_fetch_strategy) && availableDates.length ? availableDates : null);
 
     function startIso(origin, given = null) {
         if (!canIso() || !graph.nodes.has(origin)) return;
         if (!iso) {
             const offset = (net || settings).timezone_offset, now = getCurrentSystemMinutes(offset);
-            const today = net ? new Date(Date.now() + offset * 3600000).toISOString().slice(0, 10) : systemToday();
-            iso = { date: !net && /^\d{4}-/.test(currentDate) ? currentDate : today,
+            iso = { date: net ? today(net) : /^\d{4}-/.test(currentDate) ? currentDate : systemToday(),
                     time: now < 300 || now >= 1320 ? 480 : now,   // 深夜快沒車了，改看早上 8 點
                     limit: 60 };
         }
@@ -8470,7 +8482,7 @@ const NetworkMap = (() => {
         openNetwork(which, null, { origin: ids, ...day });
     }
 
-    return { load, pick, openIso, isoState, openNetwork, getNetwork, stationIndex, composeAlong, setCountry, country, resume, isAvailable: () => !!geo };
+    return { load, pick, openIso, isoState, openNetwork, getNetwork, today, stationIndex, composeAlong, setCountry, country, resume, isAvailable: () => !!geo };
 })();
 
 // ==========================================
@@ -8658,7 +8670,8 @@ const TransferUI = (() => {
         if (calendar) {
             const config = { defaultDate: nation ? nation.date : currentDate, dateFormat: 'Y-m-d', disableMobile: true,
                              onChange: (d, str) => changeDate(str) };
-            if (!nation && datesLimited()) config.enable = availableDates;
+            const dates = nation ? nation.net.dates : datesLimited() ? availableDates : null;
+            if (dates) config.enable = dates;
             flatpickr(dateInput, config);
         }
         if (select) dayBtns.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.day === currentDate));
@@ -8754,7 +8767,7 @@ const TransferUI = (() => {
         } };
         worker.postMessage({ reach: true, id, date, time, limit, from, systems: net.system ? [net.system] : systemsWithin(net, from, limit), config: workerConfig(net) });
     }
-    const workerConfig = (net) => ({ scope: net.system, transfers: net.transfers, holiday_calendar: net.holiday_calendar, filters: net.transfer_filters });
+    const workerConfig = (net) => ({ scope: net.system || net.scope, transfers: net.transfers, through: net.through, transfer_walk: net.transfer_walk, holiday_calendar: net.holiday_calendar, filters: net.transfer_filters });
 
     function askWorker(message, stops, stays) {
         startWorker();
@@ -8863,7 +8876,7 @@ const TransferUI = (() => {
             });
             const offset = net.timezone_offset;
             nation = { country, net, stations: all, choices: [...choices.values()],
-                       date: new Date(Date.now() + offset * 3600000).toISOString().slice(0, 10) };
+                       date: NetworkMap.today(net) };
             from = to = null;
             fromInput.value = toInput.value = '';
             setVias([]);
@@ -9431,7 +9444,7 @@ const TransferUI = (() => {
         if (nation) {
             const offset = nation.net.timezone_offset;
             timeInput.value = formatTimeDisplay(getCurrentSystemMinutes(offset));
-            nation.date = new Date(Date.now() + offset * 3600000).toISOString().slice(0, 10);
+            nation.date = NetworkMap.today(nation.net);
             dateInput._flatpickr.setDate(nation.date, false);
             return run();
         }
@@ -9659,7 +9672,9 @@ async function init(systemPath, given = null, date = null) {
                 };
 
                 // 🌟 3. 「每日獨立檔案 (台鐵/高鐵)」與「單一班表 (觀光線)」都需要可選日期名單！
-                if (settings.data_fetch_strategy === "DAILY_FILE" ||
+                if (settings.available_dates) {      // 臨時組合：各家都有班表的日期
+                    availableDates = flatpickrConfig.enable = settings.available_dates;
+                } else if (settings.data_fetch_strategy === "DAILY_FILE" ||
                     settings.data_fetch_strategy === "SINGLE_FILE") {
                     try {
                         const dateRes = await fetch(dirc_path + 'available_dates.json', { cache: 'no-cache' });
