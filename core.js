@@ -1270,8 +1270,9 @@ const TransferSearch = (() => {
     // ---------- 目前開著的系統（依 timetable 物件快取） ----------
     let index = null, source = null;
     // 等時圈：從 fromId 在 t0 出發，limit 分鐘內到得了的每一站與最早抵達時刻（正向 Connection Scan）。
-    // 傳回 [{ id, arr, … }]：搭車到的站另有 train、pos（[上車路段, 下車路段]）、board（上車站）、dep，
-    // 以及 src（上車前是從哪一站下車的，null＝起站）；走過去的站只有 walk（從哪一站走來）
+    // 傳回 { stations: [{ id, arr, … }], hops }：搭車到的站另有 train、pos（[上車路段, 下車路段]）、board（上車站）、dep，
+    // 以及 src（上車前是從哪一站下車的，null＝起站）；走過去的站只有 walk（從哪一站走來）。
+    // hops：搭得到的車跑過的每個停車區間 [from, to, 路段 id（跨路段時 null）, dep, arr]，同一區間只留最早抵達的
     function reachFrom(idx, fromId, t0, limit, { minTransfer = 3, excluded = new Set() } = {}) {
         const { S, order, trips, groupOf, list: places, stations } = idx;
         const count = places.length, end = t0 + limit;
@@ -1279,7 +1280,8 @@ const TransferSearch = (() => {
         const src = new Int32Array(count).fill(-1), walk = new Int32Array(count).fill(-1);
         const hopIn = new Int32Array(count).fill(-1), hopOut = new Int32Array(count).fill(-1);
         const start = stations.get(fromId);
-        if (!start) return [];
+        if (!start) return { stations: [], hops: [] };
+        const ridden = new Map();                              // 路段 id → Map(起訖站編號 → 區間)
         start.near.forEach(id => {
             const n = stations.get(id).n;
             best[n] = ready[n] = t0 + WALK_EXTRA; walk[n] = start.n;
@@ -1303,6 +1305,13 @@ const TransferSearch = (() => {
             const through = trips[n].through && trips[n].through.get(hop);
             if (through) for (const next of through) if (!enter.has(next)) enter.set(next, on[n]);
             const to = S.st[hop + 1], arr = Math.floor(S.arr[hop + 1]);
+            const from = S.st[hop];
+            if (from >= 0 && to >= 0 && from !== to) {
+                const k = S.pos[hop * 4 + 2], seg = k === S.pos[(hop + 1) * 4] ? train.segments[k].id : null;
+                if (!ridden.has(seg)) ridden.set(seg, new Map());
+                const pairs = ridden.get(seg), key = from * count + to, old = pairs.get(key);
+                if (old === undefined || S.arr[hop + 1] < S.arr[old + 1]) pairs.set(key, hop);
+            }
             if (to < 0 || arr > end || arr >= best[to]) continue;
             best[to] = arr; hopIn[to] = hop; hopOut[to] = on[n]; walk[to] = -1;
             for (const g of groupOf[to]) {
@@ -1328,7 +1337,10 @@ const TransferSearch = (() => {
             }
             out.push(r);
         }
-        return out;
+        const hops = [];
+        ridden.forEach((pairs, seg) => pairs.forEach(hop =>
+            hops.push([places[S.st[hop]].id, places[S.st[hop + 1]].id, seg, S.dep[hop], S.arr[hop + 1]])));
+        return { stations: out, hops };
     }
 
     function getIndex() {

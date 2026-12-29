@@ -249,7 +249,7 @@ async function searchVia(q) {
     }
 }
 
-// 等時圈：{ reach: true, id, date, time, limit, from, systems, config } → 各站最早抵達時刻（TransferSearch.reachFrom）
+// 等時圈：{ reach: true, id, date, time, limit, from, systems, config } → 各站最早抵達時刻與跑過的區間（TransferSearch.reachFrom）
 async function reach(q) {
     step(q, '載入時刻表中…');
     const index = await loadDays(q.systems, q.date, 0, Math.floor((q.time + q.limit) / 1440), q.config);
@@ -257,7 +257,8 @@ async function reach(q) {
     // 有公司的班表沒載到：告訴使用者圖不完整，而且不留著，下次重新載入
     const failed = [...new Set(datasets.filter(set => set.used).flatMap(set => [...set.failed]))];
     if (failed.length) datasets = [];
-    return { failed, stations: TransferSearch.reachFrom(index, q.from, q.time, q.limit).map(({ train, pos, ...r }) => {
+    const { stations, hops } = TransferSearch.reachFrom(index, q.from, q.time, q.limit);
+    return { failed, hops, stations: stations.map(({ train, pos, ...r }) => {
         if (!train) return r;
         const segs = train.segments.slice(pos[0], pos[1] === null ? undefined : pos[1] + 1).filter(s => !s.is_other && s.s.length);
         return { ...r, label: describe(train, segs).label };

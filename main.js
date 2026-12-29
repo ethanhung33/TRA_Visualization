@@ -3346,6 +3346,8 @@ function bindThemeToggle() {
     isThemeBound = true;
 
     const btnTheme = document.getElementById('btn-theme');
+    const btnThemeHome = document.getElementById('btn-theme-home');      // 首頁的，與側邊欄的同步
+    btnThemeHome.addEventListener('click', () => btnTheme.click());
 
     // 🌟 新增：先抓到 HTML 裡面的 flatpickr CSS 標籤
     // (⚠️ 請確保你的 index.html 裡那行 CSS 有加上 id="flatpickr-theme")
@@ -3354,7 +3356,7 @@ function bindThemeToggle() {
     btnTheme.addEventListener('click', () => {
         isDarkMode = !isDarkMode;
         
-        btnTheme.textContent = isDarkMode ? "🌞" : "🌙";
+        btnTheme.textContent = btnThemeHome.textContent = isDarkMode ? "🌞" : "🌙";
 
         // 🌟 核心新增：給 body 貼上/撕下 light-mode 標籤，並同步切換日曆主題！
         if (isDarkMode) {
@@ -3434,10 +3436,11 @@ function bindThemeToggle() {
             newScrollContainer.scrollTop = savedScrollTop; // 🌟 補上這行：還原「上下」滾動進度！
         }
 
-        // 4. 重繪畫布
-        redrawAll();
+        // 4. 重繪畫布（在首頁時還沒有運行圖）
+        if (document.getElementById('landing-page').style.display === 'none') redrawAll();
     });
 }
+bindThemeToggle();
 
 // ==========================================
 // 🌟 視角自動適應 (完美結合環狀防護網與無極限拉伸)
@@ -6541,7 +6544,8 @@ const NetworkMap = (() => {
     const netCache = new Map();
     const browsing = () => !!net && !pickCallback;   // 全國路網圖：點車站是看路線，不是選起訖
 
-    // 等時圈：{ origin, date, time, limit, focus, reached: Map(站 id → worker 的結果) | null, message }；null = 沒開
+    // 等時圈：{ origin, date, time, limit, focus, reached: Map(站 id → worker 的結果) | null, hops, pieces, loaded, message }；null = 沒開。
+    // limit＝拉桿拉到第幾分鐘，loaded＝已經算到第幾分鐘
     let iso = null, isoToken = 0;
     const isoEl = document.getElementById('network-iso');
 
@@ -6654,6 +6658,7 @@ const NetworkMap = (() => {
         syncModeButtons();
         applyPositions();
         fitView();
+        if (iso?.reached) { buildIsoPieces(); fitIso(); }
         requestDraw();
     }
 
@@ -7221,9 +7226,8 @@ const NetworkMap = (() => {
         const zoom = net ? Math.max(Math.log2(view.k / fitK), 0) : 0;
         const lineW = net ? Math.min(1.4 + zoom * 0.35, 3) : 3;
 
-        // 0. 等時圈；運行圖目前的路線（沒有帶入成 path 時）：墊在線路底下的寬色帶，跟路徑（實線）區分
-        if (iso) drawIso();
-        else if (current) {
+        // 0. 運行圖目前的路線（沒有帶入成 path 時）：墊在線路底下的寬色帶，跟路徑（實線）區分
+        if (current && !iso) {
             c.globalAlpha = 0.4;
             c.strokeStyle = C.path;
             c.lineWidth = lineW + 12;
@@ -7238,13 +7242,15 @@ const NetworkMap = (() => {
         LINE_STYLES.forEach(style => graph.segments.forEach((nodes, k) => {
             const sg = graph.topology.segments[k];
             if ((sg.map_style || 'plain') !== style) return;
-            const color = sg.map_color ? sg.map_color[isDarkMode ? 0 : 1] || sg.map_color[0] : C.line;
-            strokeStyled(c, style, lineW, color, C, () => strokeChain(nodes));
+            // 等時圈：路網全部變灰，走得到的部分再另外上色
+            const color = iso ? isoFaded() : sg.map_color ? sg.map_color[isDarkMode ? 0 : 1] || sg.map_color[0] : C.line;
+            strokeStyled(c, style, lineW, color, iso ? { ...C, text: color } : C, () => strokeChain(nodes));
         }));
+        if (iso) drawIso(lineW);
 
         // 1b. 轉乘連結（settings.map_transfers）：虛線
         c.setLineDash([4, 4]);
-        c.strokeStyle = C.dot;
+        c.strokeStyle = iso ? isoFaded() : C.dot;
         c.lineWidth = 2;
         c.beginPath();
         graph.nodes.forEach(n => n.edges.forEach(e => {
@@ -7273,7 +7279,7 @@ const NetworkMap = (() => {
             if (n.x === null) return;
             const [sx, sy] = toScreen(n);
             if (sx < -20 || sx > W + 20 || sy < -20 || sy > H + 20) return;
-            visible.push({ n, sx, sy, dot: !net || n.hop * view.k >= 7 });
+            visible.push({ n, sx, sy, dot: !net && !iso || n.hop * view.k >= 7 });
         });
         const ends = iso ? [iso.origin, iso.focus].filter(Boolean) : path.length ? [path[0], path[path.length - 1]] : [];
         if (focus) ends.push(focus);
@@ -7286,8 +7292,13 @@ const NetworkMap = (() => {
             (current?.ids.has(id) ? 5e5 : 0) +
             (n.segCount > 1 && !net ? 1e5 : 0) +
             (weights[String(id)] || 0);
-        visible.forEach(v => { v.p = priority(v.n.id, v.n); });
-        const byPriority = [...visible].sort((a, b) => b.p - a.p);
+        // 等時圈：min＝幾分鐘到，null＝還沒到（變淡，站名也讓到得了的先印）
+        visible.forEach(v => {
+            v.p = priority(v.n.id, v.n);
+            v.min = iso ? isoMinutes(v.n.id) : null;
+            v.faded = !!iso && v.min === null && v.p < 1e9;
+        });
+        const byPriority = [...visible].sort((a, b) => a.faded - b.faded || b.p - a.p);
 
         // 已占用的區域以網格索引，站數多時才不必逐一比對
         const CELL = 64, cells = new Map();
@@ -7318,8 +7329,7 @@ const NetworkMap = (() => {
             if (labeledAt.some(l => l.name === n.name && Math.hypot(l.sx - sx, l.sy - sy) < 12)) return;
             const strong = p >= 1e9;
             const font = `${strong ? 'bold 16px' : '14px'} 'GlowSans', sans-serif`;
-            const reached = iso?.reached?.get(n.id);        // 等時圈：站名後面加上要幾分鐘
-            const text = reached && reached.arr > iso.time ? `${n.name} ${reached.arr - iso.time}分` : n.name;
+            const text = v.min ? `${n.name} ${v.min}分` : n.name;
             const key = (strong ? 'b:' : '') + text;
             let w = labelWidths.get(key);
             if (w === undefined) { c.font = font; w = c.measureText(text).width; labelWidths.set(key, w); }
@@ -7335,13 +7345,14 @@ const NetworkMap = (() => {
             occupy({ x: box.x - gap, y: box.y - gap, w: w + gap * 2, h: h + gap * 2 });
             v.dot = true;       // 印了站名就一定要有圓點
             labeledAt.push({ name: n.name, sx, sy });
-            labels.push({ name: text, font, x: box.x, y: box.y + h / 2 });
+            labels.push({ name: text, font, x: box.x, y: box.y + h / 2, faded: v.faded });
         });
 
         // 5. 圓點
         shownIds = new Set();
-        visible.forEach(({ n, sx, sy, dot }) => {
+        visible.forEach(({ n, sx, sy, dot, faded }) => {
             if (!dot) return;
+            const dotColor = faded ? isoFaded() : C.dot;
             shownIds.add(n.id);
             const onPath = pathSet.has(n.id);
             const r = n.segCount > 1 ? 4 : 2.5;
@@ -7350,9 +7361,9 @@ const NetworkMap = (() => {
             if (n.segCount > 1) {
                 // 轉乘/分岔站：空心圓
                 c.fillStyle = C.bg; c.fill();
-                c.lineWidth = 1.5; c.strokeStyle = onPath ? C.path : C.dot; c.stroke();
+                c.lineWidth = 1.5; c.strokeStyle = onPath ? C.path : dotColor; c.stroke();
             } else {
-                c.fillStyle = onPath ? C.path : C.dot; c.fill();
+                c.fillStyle = onPath ? C.path : dotColor; c.fill();
             }
         });
 
@@ -7376,9 +7387,9 @@ const NetworkMap = (() => {
         c.textAlign = 'left';
         c.lineWidth = 3;
         c.strokeStyle = C.halo;
-        c.fillStyle = C.text;
-        labels.forEach(({ name, font, x, y }) => {
+        labels.forEach(({ name, font, x, y, faded }) => {
             c.font = font;
+            c.fillStyle = faded ? (isDarkMode ? '#777777' : '#999999') : C.text;
             c.strokeText(name, x, y);
             c.fillText(name, x, y);
         });
@@ -7536,6 +7547,7 @@ const NetworkMap = (() => {
             tapStart = null;
             if (gesture === 'draw') finishDraw();
             gesture = 'pinch';
+            if (iso) iso.follow = false;      // 自己調過視角，拉時間時就不再自動拉遠
             pinchPrev = { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
             return;
         }
@@ -7558,6 +7570,7 @@ const NetworkMap = (() => {
         if (tapStart && (gesture === 'press' || gesture === 'pan')) {
             if (Math.hypot(pos.x - tapStart.x, pos.y - tapStart.y) < TAP_SLOP) return;
             if (gesture === 'press') startDrag(e);
+            if (iso) iso.follow = false;
             tapStart = null;
         }
 
@@ -7659,6 +7672,7 @@ const NetworkMap = (() => {
         if (!view) return;
         e.preventDefault();
         const pos = localPos(e);
+        if (iso) iso.follow = false;
         zoomAt(pos.x, pos.y, Math.exp(-e.deltaY * 0.0015));
         requestDraw();
     }, { passive: false });
@@ -7727,7 +7741,7 @@ const NetworkMap = (() => {
         tapStart = null;
         focus = null;
         options = [];
-        stopIso(true);
+        stopIso();
         footerEl.style.minHeight = '';
         const done = pickCallback;
         if (net || saved) leaveNetwork();
@@ -8034,22 +8048,31 @@ const NetworkMap = (() => {
     }
 
     // ---------- 等時圈 ----------
-    // 從一站出發，各站最早幾分鐘到（transfer_worker.js 依當天班表算，含等車與轉乘），
-    // 再以剩下的時間換算出站後走得到的範圍，依時間分層上色
-    const ISO_BANDS = { 30: [10, 20, 30], 60: [15, 30, 45, 60], 120: [30, 60, 90, 120], 240: [60, 120, 180, 240] };
-    const ISO_WALK = 4.5 / 60 / 1.3;     // km／分：時速 4.5 km，實際的路比直線約長 3 成
-    const ISO_WALK_MAX = 30;             // 出站後最多走幾分鐘；時間上限很長時才不會畫出走好幾小時的圈
-    // 由近到遠：色相不同才分得清楚，明暗也依序變化（色弱時靠明暗分辨）；最後一個是外框線
-    const ISO_COLORS = { light: ['#e4604e', '#f3a05a', '#f4cb5c', '#dcefc4', 'rgba(0, 0, 0, 0.35)'],
-                         dark: ['#cf9413', '#b04a35', '#77306f', '#33306e', 'rgba(255, 255, 255, 0.4)'] };
-    const ISO_ALPHA = { light: 0.55, dark: 0.75 };      // 深色底上太淡會看不見
-    // 先與地圖底色混好再不透明地畫：內外圈重疊的地方才不會混出別的顏色
-    function isoColors() {
-        const rgb = (hex) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-        const theme = isDarkMode ? 'dark' : 'light', alpha = ISO_ALPHA[theme];
-        const colors = ISO_COLORS[theme], bg = rgb(mapColors().bg);
-        return colors.map((c, i) => (i === 4 ? c : `rgb(${rgb(c).map((v, k) => Math.round(v * alpha + bg[k] * (1 - alpha))).join(', ')})`));
+    // 從一站出發，各站最早幾分鐘到（transfer_worker.js 依當天班表算，含等車與轉乘）。
+    // 一次算到 ISO_MAX，拉桿只決定畫到第幾分鐘，所以拖曳時路線會跟著往外長
+    const ISO_MAX = 480, ISO_FIRST = 60;      // 全國要載入的班表多：先算 1 小時內給人看，再接著算完
+    const ISO_TICKS = [30, 60, 120, 240, ISO_MAX];
+    // 由近到遠的漸層，這幾色在拉桿上等距：色相不同才分得清楚，與底色的對比也依序遞減（色弱時靠明暗分辨）
+    const ISO_COLORS = { light: ['#4a148c', '#a3187a', '#d63a3a', '#e67a10', '#dba400'],
+                         dark: ['#fff0a0', '#ffb52e', '#f2664f', '#b8409a', '#6a41b5'] };
+    const isoColors = () => ISO_COLORS[isDarkMode ? 'dark' : 'light'];
+    const isoFaded = () => (isDarkMode ? '#383838' : '#DADADA');       // 還沒到的路線與車站
+    // 拉桿的刻度是時間的平方根：前一小時佔三分之一，短時間才拉得準
+    const ISO_STEPS = 220;
+    const isoToStep = (min) => Math.round(Math.sqrt(min / ISO_MAX) * ISO_STEPS);
+    // 漸層切成這麼多階來畫（在拉桿上等寬），每階的時間上限與顏色
+    const ISO_BANDS = Array.from({ length: 64 }, (_, i) => ((i + 1) / 64) ** 2 * ISO_MAX);
+    function isoBandColors() {
+        const stops = isoColors().map(hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)));
+        return ISO_BANDS.map((_, band) => {
+            const x = (band + 0.5) / ISO_BANDS.length * (stops.length - 1), i = Math.floor(x);
+            return `rgb(${stops[i].map((v, k) => Math.round(v + (stops[i + 1][k] - v) * (x - i))).join(', ')})`;
+        });
     }
+    const isoFromStep = (step) => {
+        const min = (step / ISO_STEPS) ** 2 * ISO_MAX;
+        return min < 60 ? Math.round(min) : Math.round(min / 5) * 5;
+    };
     const isoInput = (name) => isoEl.querySelector(`[name="${name}"]`);
     const isoSpan = (min) => (min < 60 ? `${min} 分` : `${Math.floor(min / 60)} 小時${min % 60 ? ` ${min % 60} 分` : ''}`);
 
@@ -8072,8 +8095,6 @@ const NetworkMap = (() => {
 
     function startIso(origin, given = null) {
         if (!canIso() || !graph.nodes.has(origin)) return;
-        const back = iso ? iso.back : mode;        // 示意圖的距離不是真的，畫圈時改用地理圖，結束再換回來
-        setMode('geo');
         if (!iso) {
             const offset = (net || settings).timezone_offset, now = getCurrentSystemMinutes(offset);
             const today = net ? new Date(Date.now() + offset * 3600000).toISOString().slice(0, 10) : systemToday();
@@ -8082,111 +8103,217 @@ const NetworkMap = (() => {
                     limit: 60 };
         }
         const { date, time, limit } = { ...iso, ...given };
-        iso = { origin, date, time, limit, back, focus: null, reached: null, message: '' };
+        iso = { origin, date, time, limit, focus: null, reached: null, follow: true, message: '' };
         const dates = isoDates();
         isoInput('date').min = dates ? dates[0] : '';
         isoInput('date').max = dates ? dates[dates.length - 1] : '';
         isoInput('date').value = date;
         isoInput('time').value = formatTimeDisplay(time);
-        isoInput('limit').value = limit;
+        syncIsoSlider();
         modal.classList.add('iso');
-        hintEl.textContent = '顏色是從起站出發、多久內到得了的範圍（含等車、轉乘與出站步行）。點其他車站看怎麼去';
-        askIso(true);
+        hintEl.textContent = '拉動下方的時間，看路線從起站往外長到哪裡（含等車與轉乘）。點其他車站看怎麼去';
+        askIso();
     }
 
-    // closing：視窗已關，量不到畫布大小，下次打開再定視角
-    function stopIso(closing = false) {
+    function stopIso() {
         if (!iso) return;
-        const { back } = iso;
         iso = null;
         isoToken++;
         modal.classList.remove('iso');
         hintEl.textContent = net ? NET_HINT : defaultHint;
-        if (back === mode) return;
-        if (!closing) return setMode(back);
-        mode = back;
-        applyPositions();
-        view = null;
     }
 
-    // fit：算完後把視角移到到得了的範圍
-    function askIso(fit) {
-        const token = ++isoToken, asked = iso;
-        asked.reached = null;
-        asked.message = '計算中…';
-        const prefix = isoPrefix(), strip = (id) => id && id.slice(prefix.length), dates = isoDates();
-        if (dates && !dates.includes(asked.date)) {
+    function askIso() {
+        const asked = iso;
+        Object.assign(asked, { reached: null, loaded: 0, message: '計算中…', more: '' });
+        const dates = isoDates();
+        isoToken++;
+        if (dates && !dates.includes(asked.date))
             asked.message = `這天沒有班表（收錄 ${dates[0]} ～ ${dates[dates.length - 1]}）`;
-            updateSummary();
-            return requestDraw();
-        }
-        TransferUI.reach(isoSource(), prefix + asked.origin, asked, (data) => {
-            if (token !== isoToken) return;
-            asked.message = data.progress || (data.error ? '時刻表載入失敗，請檢查網路後再試一次' : '');
-            if (data.stations) {
-                asked.reached = new Map(data.stations.map(s =>
-                    [strip(s.id), { ...s, walk: strip(s.walk), board: strip(s.board), src: strip(s.src) }]));
-                asked.failed = data.failed.map(path => !net ? '部分日期的班表' : net.topology.segments.find(s => s.member.path === path).member.name);
-                if (!data.stations.some(s => s.board)) asked.message = '這段時間內沒有搭得到的車';
-                if (fit) fitIso();
-            }
-            updateSummary();
-            requestDraw();
-        });
+        else loadIso(net && asked.limit <= ISO_FIRST ? ISO_FIRST : ISO_MAX);
         updateSummary();
         requestDraw();
         ViewHistory.note();
     }
 
-    // 某站在 limit 分鐘內出站後走得到的半徑（公里；負的＝還沒到）
-    const isoRadius = (r, limit) => Math.min(iso.time + limit - r.arr, ISO_WALK_MAX) * ISO_WALK;
-    // 世界座標的半徑 [橫, 直]：1 度緯度約 111.2 km；經度依整張圖的平均緯度縮放，離平均緯度遠的地方圓會變成橢圓
-    function isoSize(id, n, km) {
-        const ry = km / 111.2, lon = geo[id][0];
-        return [ry * (lon ? n.x / lon : 1) / Math.cos(geo[id][1] * Math.PI / 180), ry];
+    // 算到第 limit 分鐘；還沒到 ISO_MAX 就再接著算，期間先看已經算好的
+    function loadIso(limit) {
+        const token = ++isoToken, asked = iso;
+        const prefix = isoPrefix(), strip = (id) => id && id.slice(prefix.length);
+        TransferUI.reach(isoSource(), prefix + asked.origin, { ...asked, limit }, (data) => {
+            if (token !== isoToken) return;
+            const first = !asked.reached;
+            const text = data.progress || (data.error ? '時刻表載入失敗，請檢查網路後再試一次' : '');
+            if (first) asked.message = text; else asked.more = text;
+            if (data.stations) {
+                asked.loaded = limit;
+                asked.reached = new Map(data.stations.map(s =>
+                    [strip(s.id), { ...s, walk: strip(s.walk), board: strip(s.board), src: strip(s.src) }]));
+                asked.hops = data.hops.map(([a, b, seg, dep, arr]) => [strip(a), strip(b), strip(seg), dep - asked.time, arr - asked.time]);
+                asked.failed = data.failed.map(path => !net ? '部分日期的班表' : net.topology.segments.find(s => s.member.path === path).member.name);
+                // 同一站的各家公司只算一次，記最早到的時刻
+                const spots = new Map();
+                asked.reached.forEach((r, id) => {
+                    const spot = net ? stationIndex(net).get(id).group[0] : spotOf(id).sort()[0], old = spots.get(spot);
+                    if (!old || r.arr - asked.time < old.min) spots.set(spot, { id, min: r.arr - asked.time });
+                });
+                asked.spots = [...spots.values()].sort((a, b) => a.min - b.min);
+                buildIsoPieces();
+                if (first) fitIso();
+                if (limit < ISO_MAX) loadIso(ISO_MAX);
+                else if (!data.stations.some(s => s.board)) asked.message = '這段時間內沒有搭得到的車';
+            }
+            updateSummary();
+            requestDraw();
+        });
     }
 
-    function fitIso() {
+    // 停車區間 → 沿途經過的站（含通過站）。跨路段的才需要找路
+    function isoStations(a, b, segId, cache) {
+        const key = `${a}|${b}|${segId}`;
+        if (cache.has(key)) return cache.get(key);
+        const seg = graph.isoSegs.get(segId);
+        let ids = null;
+        if (seg) {
+            // 環狀線的頭尾是同一站，取較近的那個走法
+            const at = (id) => seg.flatMap((n, i) => (n.id === id ? [i] : []));
+            let best = null;
+            at(a).forEach(i => at(b).forEach(j => { if (!best || Math.abs(i - j) < Math.abs(best[0] - best[1])) best = [i, j]; }));
+            if (best) {
+                const [i, j] = best;
+                ids = seg.slice(Math.min(i, j), Math.max(i, j) + 1).map(n => n.id);
+                if (i > j) ids.reverse();
+            }
+        }
+        // 直通車在公司交界站換站 id（同一站，不必畫）；不停交界站的特急則要穿過那裡找路
+        if (!ids && !spotOf(a).includes(b))
+            ids = shortestPath(a, b, null, (e) => (!e.transfer ? e.km : e.walk ? Infinity : 8))?.ids || null;
+        cache.set(key, ids);
+        return ids;
+    }
+
+    // 把跑過的區間拆到每一小段軌道，記下兩個方向各自最早何時走到，
+    // 再依顏色切開，iso.pieces[第幾階]：{ a, b, x0, x1, t0, t1 }＝從 a 往 b，第 t0 分在 x0、第 t1 分到 x1（0～1）
+    function buildIsoPieces() {
+        if (!graph.isoSegs) graph.isoSegs = new Map(graph.topology.segments.map((s, k) => [s.id, graph.segments[k]]));
+        const tracks = new Map(), cache = new Map();
+        iso.hops.forEach(([from, to, segId, dep, arr]) => {
+            const ids = isoStations(from, to, segId, cache);
+            if (!ids) return;
+            // 通過站的時刻按里程分配；沒有座標的站跳過，連到下一站
+            const at = [0];
+            for (let i = 1; i < ids.length; i++) at.push(at[i - 1] + hopKm(ids[i - 1], ids[i]));
+            const total = at[at.length - 1] || 1;
+            let last = -1;
+            ids.forEach((id, i) => {
+                if (graph.nodes.get(id).x === null) return;
+                if (last >= 0) {
+                    const a = ids[last], b = id, flip = a > b, key = flip ? `${b}|${a}` : `${a}|${b}`;
+                    let track = tracks.get(key);
+                    if (!track) tracks.set(key, track = { a: flip ? b : a, b: flip ? a : b, fwd: null, back: null });
+                    const run = [dep + (arr - dep) * at[last] / total, dep + (arr - dep) * at[i] / total];
+                    const way = flip ? 'back' : 'fwd';
+                    if (!track[way] || run[1] < track[way][1]) track[way] = run;
+                }
+                last = i;
+            });
+        });
+
+        iso.pieces = ISO_BANDS.map(() => []);
+        const cut = (a, b, [t0, t1], until) => {        // 從 a 走到全長的 until 為止，跨過顏色分界就切開
+            if (until <= 0) return;
+            const span = Math.max(t1 - t0, 0.01), end = t0 + span * until;
+            ISO_BANDS.forEach((hi, band) => {
+                const lo = band ? ISO_BANDS[band - 1] : -1, s = Math.max(t0, lo), e = Math.min(end, hi);
+                if (e > s) iso.pieces[band].push({ a, b, x0: (s - t0) / span, x1: (e - t0) / span, t0: s, t1: e });
+            });
+        };
+        tracks.forEach(({ a, b, fwd, back }) => {
+            const A = graph.nodes.get(a), B = graph.nodes.get(b);
+            // 兩端都會長過來：在相遇處各畫各的；晚到的一方整段都比較晚就不畫
+            let meet = fwd ? 1 : 0;
+            if (fwd && back) {
+                const sum = (fwd[1] - fwd[0]) + (back[1] - back[0]);
+                meet = sum > 0 ? Math.min(Math.max((back[1] - fwd[0]) / sum, 0), 1) : fwd[0] <= back[0] ? 1 : 0;
+            }
+            if (fwd) cut(A, B, fwd, meet);
+            if (back) cut(B, A, back, 1 - meet);
+        });
+    }
+
+    // 拉桿現在的位置（還沒算到的部分先畫到算好的地方）；某站在這之前到得了的話要幾分鐘，否則 null
+    const isoNow = () => Math.min(iso.limit, iso.loaded);
+    function isoMinutes(id) {
+        const r = iso.reached?.get(id);
+        return r && r.arr - iso.time <= isoNow() ? r.arr - iso.time : null;
+    }
+
+    // 視角移到長出來的範圍。grow：只在長出畫面時才拉遠
+    function fitIso(grow = false) {
         const box = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
         iso.reached.forEach((r, id) => {
             const n = graph.nodes.get(id);
-            if (!n || n.x === null) return;
-            const [rx, ry] = isoSize(id, n, isoRadius(r, iso.limit));
-            box.x0 = Math.min(box.x0, n.x - rx); box.x1 = Math.max(box.x1, n.x + rx);
-            box.y0 = Math.min(box.y0, n.y - ry); box.y1 = Math.max(box.y1, n.y + ry);
+            if (!n || n.x === null || isoMinutes(id) === null) return;
+            box.x0 = Math.min(box.x0, n.x); box.x1 = Math.max(box.x1, n.x);
+            box.y0 = Math.min(box.y0, n.y); box.y1 = Math.max(box.y1, n.y);
         });
-        if (!(box.x1 > box.x0)) return;
+        if (!(box.x1 >= box.x0)) return;
         resizeCanvas();
-        const W = mapCanvas.clientWidth, H = mapCanvas.clientHeight, pad = 30;
-        const k = Math.min((W - pad * 2) / (box.x1 - box.x0), (H - pad * 2) / (box.y1 - box.y0), 111 * 400);
+        const W = mapCanvas.clientWidth, H = mapCanvas.clientHeight, pad = 50;
+        if (grow) {
+            const [x0, y0] = toScreen({ x: box.x0, y: box.y0 }), [x1, y1] = toScreen({ x: box.x1, y: box.y1 });
+            if (x0 >= 10 && y0 >= 10 && x1 <= W - 10 && y1 <= H - 10) return;
+        }
+        const closest = grow ? view.k : mode === 'geo' ? 111 * 60 : fitK * 5;      // 只有一兩站時不要放到最大
+        const k = Math.min((W - pad * 2) / (box.x1 - box.x0), (H - pad * 2) / (box.y1 - box.y0), closest);
         view = { k, tx: W / 2 - k * (box.x0 + box.x1) / 2, ty: H / 2 - k * (box.y0 + box.y1) / 2 };
     }
 
-    // 由外圈往內一層一層蓋上去；同一層的圓一次填滿，重疊處顏色不會加深
-    function drawIso() {
+    // 已經走到的路線。先畫晚的，早到的蓋在上面
+    function drawIso(lineW) {
         if (!iso.reached) return;
-        const c = mapCtx, W = mapCanvas.clientWidth, H = mapCanvas.clientHeight;
-        const colors = isoColors();
-        const bands = ISO_BANDS[iso.limit];
-        for (let b = bands.length - 1; b >= 0; b--) {
+        const c = mapCtx, now = isoNow(), colors = isoBandColors();
+        c.lineWidth = lineW * 1.5 + 1.5;
+        for (let band = ISO_BANDS.length - 1; band >= 0; band--) {
             c.beginPath();
-            iso.reached.forEach((r, id) => {
-                const n = graph.nodes.get(id);
-                if (!n || n.x === null || r.arr > iso.time + bands[b]) return;
-                const [sx, sy] = toScreen(n);
-                // 縮得很小時圓會看不見，至少留 5 px
-                const [rx, ry] = isoSize(id, n, isoRadius(r, bands[b])).map(x => Math.max(x * view.k, 5));
-                if (sx + rx < 0 || sx - rx > W || sy + ry < 0 || sy - ry > H) return;
-                c.moveTo(sx + rx, sy);
-                c.ellipse(sx, sy, rx, ry, 0, 0, Math.PI * 2);
+            iso.pieces[band].forEach(p => {
+                if (p.t0 >= now) return;
+                const x1 = p.t1 <= now ? p.x1 : p.x0 + (p.x1 - p.x0) * (now - p.t0) / (p.t1 - p.t0);
+                traceBetween(p.a, p.b, p.x0, x1);
             });
-            // 先描邊再填色：圓與圓相疊的邊會被填色蓋掉，只留整片的外框
-            c.lineWidth = 2;
-            c.strokeStyle = colors[4];
+            c.strokeStyle = colors[band];
             c.stroke();
-            c.fillStyle = colors[b];
-            c.fill();
         }
+    }
+
+    // a → b 之間（含示意圖的轉角）從 x0 到 x1 的部分，0～1
+    function traceBetween(a, b, x0, x1) {
+        const pts = [a, ...(bendsBetween(a.id, b.id) || []), b].map(toScreen);
+        const lens = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]));
+        const total = lens.reduce((s, l) => s + l, 0), from = x0 * total, to = x1 * total;
+        let done = 0, started = false;
+        lens.forEach((len, i) => {
+            const s = Math.max(from - done, 0), e = Math.min(to - done, len);
+            done += len;
+            if (!len || e <= s) return;
+            const point = (d) => [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * d / len, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * d / len];
+            if (!started) mapCtx.moveTo(...point(s));
+            started = true;
+            mapCtx.lineTo(...point(e));
+        });
+    }
+
+    // 拉桿的位置、讀數與底色；底色就是圖例，還沒拉到的部分變淡
+    function syncIsoSlider() {
+        const slider = isoInput('limit'), step = isoToStep(iso.limit), colors = isoColors();
+        if (isoFromStep(slider.value) !== iso.limit) slider.value = step;
+        const at = slider.value / ISO_STEPS * 100;
+        const text = iso.limit ? isoSpan(iso.limit) : '出發';
+        slider.setAttribute('aria-valuetext', text);
+        isoEl.querySelector('output').textContent = text;
+        const fade = isDarkMode ? 'rgba(30, 30, 30, 0.72)' : 'rgba(255, 255, 255, 0.72)';
+        isoEl.querySelector('.network-iso-track').style.background =
+            `linear-gradient(to right, transparent ${at}%, ${fade} ${at}%), linear-gradient(to right, ${colors.join(', ')})`;
     }
 
     // 起站 → id 的走法：[{ label, from, to, dep, arr }]，label 為 null 的是步行
@@ -8207,24 +8334,17 @@ const NetworkMap = (() => {
 
     function updateIsoSummary() {
         modal.classList.add('browse');
-        const bands = ISO_BANDS[iso.limit], colors = isoColors();
+        syncIsoSlider();          // 深淺色切換後顏色也要跟著換
         isoEl.querySelector('b').textContent = `從 ${nodeName(iso.origin)} 出發`;
-        isoEl.querySelector('.network-iso-bands').replaceChildren(...bands.map((min, i) => {
-            const item = document.createElement('span'), mark = document.createElement('i');
-            mark.style.background = colors[i];
-            mark.style.borderColor = colors[4];
-            item.append(mark, `${isoSpan(min)}內`);
-            return item;
-        }));
         if (iso.message) return summaryEl.append(sub(iso.message));
         if (!iso.focus) {
-            const names = new Set([...iso.reached.keys()].map(id => (net ? stationIndex(net).get(id).group : spotOf(id).sort())[0]));
-            const far = Math.max(...[...iso.reached.values()].map(r => r.arr)) - iso.time;
-            summaryEl.append(sub(`${isoSpan(iso.limit)}內到得了 ${names.size - 1} 個車站，最遠的要 ${isoSpan(far)}`));
-            const notes = [];
-            if (iso.time + iso.limit > 1440 && far < iso.limit * 0.9) notes.push('末班車後就沒有車了，想看完整範圍請把出發時間改早');
+            const now = isoNow(), got = iso.spots.filter(s => s.min <= now), far = got[got.length - 1];
+            const notes = [got.length > 1 ? `${isoSpan(now)}內到得了 ${got.length - 1} 個車站，最遠到 ${nodeName(far.id)}（${isoSpan(far.min)}）`
+                : `${isoSpan(now)}內還到不了別的車站`];
+            if (iso.loaded < ISO_MAX) notes[0] += iso.more.includes('失敗') ? `。更遠的${iso.more}` : '。更遠的還在計算中…';
+            else if (iso.time + now > 1440 && far.min < now * 0.9) notes.push('末班車後就沒有車了，想看完整範圍請把出發時間改早');
             if (iso.failed.length) notes.push(`未能載入：${iso.failed.join('、')}，範圍不完整，改一下條件會重新載入`);
-            notes.forEach(text => summaryEl.append(document.createElement('br'), sub(text)));
+            notes.forEach((text, i) => summaryEl.append(...(i ? [document.createElement('br')] : []), sub(text)));
             return;
         }
 
@@ -8252,7 +8372,7 @@ const NetworkMap = (() => {
             });
         }
         summaryEl.append(head);
-        if (!r) return summaryEl.append(sub(`${isoSpan(iso.limit)}內到不了`));
+        if (!r) return summaryEl.append(sub(`${isoSpan(iso.loaded)}內到不了${iso.loaded < ISO_MAX ? '，更遠的還在計算中…' : ''}`));
         isoRoute(id).forEach(leg => {
             const row = document.createElement('div');
             row.append(sub(leg.label === null ? `步行　${nodeName(leg.from)} → ${nodeName(leg.to)}　${formatTimeDisplay(leg.arr)} 到`
@@ -8261,14 +8381,28 @@ const NetworkMap = (() => {
         });
     }
 
-    isoEl.addEventListener('change', () => {
+    isoInput('limit').max = ISO_STEPS;
+    isoEl.querySelector('.network-iso-ticks').replaceChildren(...ISO_TICKS.map(min => {
+        const tick = document.createElement('span');
+        tick.style.left = `${Math.sqrt(min / ISO_MAX) * 100}%`;
+        tick.textContent = min < 60 ? `${min}分` : `${min / 60}小時`;
+        return tick;
+    }));
+    isoInput('limit').addEventListener('input', (e) => {
         if (!iso) return;
-        const date = isoInput('date').value, time = isoInput('time').value, limit = Number(isoInput('limit').value);
+        iso.limit = isoFromStep(e.target.value);
+        updateSummary();
+        if (iso.reached && iso.follow) fitIso(true);
+        requestDraw();
+    });
+    isoEl.addEventListener('change', (e) => {
+        if (!iso) return;
+        if (e.target.name === 'limit') return ViewHistory.note();
+        const date = isoInput('date').value, time = isoInput('time').value;
         if (!date || !time) return;             // 日期或時間還沒填完
-        const wider = limit !== iso.limit;
         const [h, m] = time.split(':').map(Number);
-        Object.assign(iso, { date, time: h * 60 + m, limit });
-        askIso(wider);
+        Object.assign(iso, { date, time: h * 60 + m });
+        askIso();
     });
     isoEl.querySelector('button').addEventListener('click', () => {
         if (net) focus = iso.origin;
@@ -9643,7 +9777,6 @@ async function init(systemPath, given = null, date = null) {
         updateTrainTypeVisibility();
 
         updateBottomPanel(null); // 初始化底部面板
-        bindThemeToggle(); // 啟動主題切換按鈕
         setupCanvasInteractions();
         setupBottomBarScrolling();
         setupSearch();
