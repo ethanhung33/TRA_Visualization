@@ -1,0 +1,35 @@
+{
+  "system_id": "NTMC",
+  "system_name": "新北捷運",
+  "short_name": "新北捷",
+
+  "data_fetch_strategy": "WEEKEND_FILE",
+
+  "calendar_type": "WEEKDAY_BITMAP",
+
+  "holiday_calendar": "data/Taiwan/holidays.json",
+
+  "time_stretch_ratio": 0.2,
+
+  "show_train_id": false,
+
+  "label_prefix": "新北捷",
+
+  "timezone_offset": 8,
+
+  "view_presets": {
+    "circular": {"name": "環狀線 (大坪林-新北產業園區)", "lines": ["circular"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#FFE04A", "#C2A000"]},
+    "sanying": {"name": "三鶯線 (頂埔-鶯桃福德)", "lines": ["sanying"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#79BCE8", "#2F86C1"]},
+    "danhai": {"name": "淡海輕軌綠山線 (紅樹林-崁頂)", "lines": ["danhai"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#7BC67E", "#3E8E41"]},
+    "lanhai": {"name": "淡海輕軌藍海線 (紅樹林-淡水漁人碼頭)", "lines": [{"id": "danhai", "start": "紅樹林", "end": "濱海沙崙"}, "lanhai"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#8FA8FF", "#3D5BD9"]},
+    "ankeng": {"name": "安坑輕軌 (雙城-十四張)", "lines": ["ankeng"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#D9A98C", "#9C5A33"]}
+  },
+
+  "train_color": {
+    "環狀線": ["#FFE04A", "#C2A000"],
+    "三鶯線": ["#79BCE8", "#2F86C1"],
+    "淡海輕軌綠山線": ["#7BC67E", "#3E8E41"],
+    "淡海輕軌藍海線": ["#8FA8FF", "#3D5BD9"],
+    "安坑輕軌": ["#D9A98C", "#9C5A33"]
+  }
+}

@@ -186,6 +186,9 @@ async function fetchSystemDay(sysPath, sset, dateOrType, holidays = holidaySet, 
             const saturday = new Date(dateStr).getDay() === 6 && !holidays.has(dateStr);
             if ((train.day_kind === "saturday") !== saturday) return false;
         }
+        // 平日、假日還要再細分的（高雄捷運的週五、週日）：1～7＝星期一～日，8＝國定假日
+        if (train.service_days &&
+            !train.service_days.includes(holidays.has(dateStr) ? 8 : new Date(dateStr).getDay() || 7)) return false;
         if (train.operation === "irregular") {
             return Array.isArray(train.dates) && train.dates.includes(dateStr);
         }
@@ -866,7 +869,7 @@ function buildBidirectionalCoupling(timetableData) {
 const TransferSearch = (() => {
     const MAX_TRANSFERS = 20;     // 「不限」時的計算上限；JR 東日本全站配對實測最多需 13 次
     const MAX_CHAIN = 30;         // 有經由站時全程的上限（eFresh 是 32 位元的旗標）
-    const WALK_EXTRA = 5;          // 換到相連的另一個車站（map_transfers）額外的步行分鐘；settings.transfer_walk 可另外指定
+    const WALK_EXTRA = 5;          // 換到相連的另一個車站（map_transfers）額外的步行分鐘；settings.transfer_walk 可另外指定，單獨一對則寫在第三項
     const TRANSFER_WORTH = 5;      // 多轉乘一次至少要省下的分鐘數，否則不列出
     const ARR = 100000;            // 成本 = 抵達時刻 × ARR + 乘車分鐘（同時抵達時選少繞路的）
     const INF = 0x7FFFFFFF;        // 抵達時刻在 14 天內都不會溢位
@@ -931,8 +934,9 @@ const TransferSearch = (() => {
         }));
         const parent = new Map([...stations.keys()].map(id => [id, id]));
         const find = (x) => { while (parent.get(x) !== x) x = parent.get(x); return x; };
-        const walks = [];
+        const walks = [], minutes = new Map();          // minutes：第三項寫數字的轉乘對，步行分鐘不用 transfer_walk
         (map_transfers || []).forEach(([a, b, kind]) => {
+            if (typeof kind === 'number') { minutes.set(`${a}\n${b}`, kind); minutes.set(`${b}\n${a}`, kind); }
             if (kind === 'walk') { walks.push([String(a), String(b)]); return; }
             if (parent.has(String(a)) && parent.has(String(b))) parent.set(find(String(a)), find(String(b)));
         });
@@ -953,6 +957,7 @@ const TransferSearch = (() => {
         });
         const list = [...stations.values()];
         const groupOf = list.map(s => Int32Array.from([...s.group, ...s.near], id => stations.get(id).n));     // 走得到的站
+        const walkOf = groupOf.map((ns, i) => Int32Array.from(ns, n => n === i ? 0 : minutes.get(`${list[i].id}\n${list[n].id}`) ?? transfer_walk));   // 走到那裡的分鐘
 
         // 停靠站攤平：第 t 班車的停靠站是 start[t] .. start[t + 1] - 1；
         // 區間（hop）以前一個停靠站的編號代表，每班車最後一個停靠站沒有區間
@@ -1019,7 +1024,7 @@ const TransferSearch = (() => {
         for (let t = 0; t < trips.length; t++) for (let h = start[t]; h < start[t + 1] - 1; h++) order[m++] = h;
         order.sort((x, y) => S.dep[y] - S.dep[x] ||
             (S.trip[x] === S.trip[y] ? y - x : S.arr[y + 1] - S.arr[x + 1]));
-        return { stations, list, groupOf, trips, S, order, walk: transfer_walk, last: null };
+        return { stations, list, groupOf, walkOf, trips, S, order, walk: transfer_walk, last: null };
     }
 
     // 只增不減的數值陣列
@@ -1111,7 +1116,7 @@ const TransferSearch = (() => {
                 const { p } = onward, shift = stay ? 0 : 1;      // 特地停留的站不算轉乘
                 for (const d of leaving) {
                     if (d.near && target[to] === 2) continue;    // 兩頭都用走的等於沒去
-                    const walk = d.near || target[to] === 2 || d.id !== places[to].id ? idx.walk : 0;
+                    const walk = d.near || target[to] === 2 || d.id !== places[to].id ? idx.walkOf[to][groupOf[to].indexOf(d.n)] ?? idx.walk : 0;
                     const e = p.lookup(d.n, arr + wait + walk);
                     if (e < 0) continue;
                     const base = e * K - shift;
@@ -1157,7 +1162,7 @@ const TransferSearch = (() => {
             if (to >= 0) {
                 const group = groupOf[to];
                 for (let g = 0; g < group.length; g++) {
-                    const e = lookup(group[g], arr + minTransfer + (group[g] === to ? 0 : idx.walk));
+                    const e = lookup(group[g], arr + minTransfer + idx.walkOf[to][g]);
                     if (e < 0) continue;
                     const base = e * K - 1;
                     for (let k = 1; k < K; k++) {
@@ -1342,8 +1347,8 @@ const TransferSearch = (() => {
             }
             if (to < 0 || arr > end || arr >= best[to]) continue;
             best[to] = arr; hopIn[to] = hop; hopOut[to] = on[n]; walk[to] = -1;
-            for (const g of groupOf[to]) {
-                const extra = g === to ? 0 : idx.walk;
+            for (let i = 0; i < groupOf[to].length; i++) {
+                const g = groupOf[to][i], extra = idx.walkOf[to][i];
                 if (arr + extra < best[g] && arr + extra <= end) { best[g] = arr + extra; walk[g] = to; }
                 if (arr + extra + minTransfer < ready[g]) { ready[g] = arr + extra + minTransfer; src[g] = to; }
             }

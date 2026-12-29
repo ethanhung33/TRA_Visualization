@@ -13,7 +13,9 @@
 """
 import json
 import os
+import re
 import sys
+import zlib
 
 from fontTools import subset
 from fontTools.ttLib import TTFont
@@ -65,6 +67,30 @@ def collect_chars():
     return {c for c in chars if c.isprintable() or c == ' '}
 
 
+def bump_version(chars):
+    """收錄的字有變時，換掉 style.css、index.html 裡字型網址的版本號（與 style.css 自己的），否則瀏覽器會繼續用快取的舊字型。
+    版本號由收錄的字算出，沒有新字就不變"""
+    version = f"{zlib.crc32(''.join(sorted(chars)).encode()):08x}"
+
+    def edit(name, *rules):
+        path = os.path.join(ROOT, name)
+        with open(path, encoding='utf-8', newline='') as f:
+            old = new = f.read()
+        for pattern, value in rules:
+            new, n = re.subn(pattern, value, new)
+            if not n:
+                sys.exit(f'❌ {name} 找不到 {pattern}')
+        if new != old:
+            with open(path, 'w', encoding='utf-8', newline='') as f:
+                f.write(new)
+        return new != old
+
+    font = (r'(GlowSans-subset\.woff2)(\?v=\w+)?', rf'\1?v={version}')
+    if edit('style.css', font):
+        edit('index.html', font, (r'(?<=style\.css\?v=)\d+', lambda m: str(int(m[0]) + 1)))
+        print(f'字型版本 → {version}')
+
+
 def main():
     chars = collect_chars()
     font = TTFont(SRC)
@@ -81,6 +107,7 @@ def main():
     subsetter.subset(font)
     font.flavor = 'woff2'
     font.save(OUT)
+    bump_version(chars)
 
     print(f'{len(chars)} chars -> {OUT} ({os.path.getsize(OUT) / 1024:.0f} KB, '
           f'source {os.path.getsize(SRC) / 1024 / 1024:.1f} MB)')

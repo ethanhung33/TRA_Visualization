@@ -18,6 +18,32 @@
                     "id": "HSR",
                     "chinese_name": "高鐵",
                     "is_active": true
+                },
+                {
+                    "id": "TYMC",
+                    "chinese_name": "機場捷運",
+                    "is_active": true
+                },
+                {
+                    "id": "TRTC",
+                    "chinese_name": "臺北捷運",
+                    "is_active": true
+                },
+                {
+                    "id": "NTMC",
+                    "chinese_name": "新北捷運",
+                    "is_active": true
+                },
+                {
+                    "id": "KRTC",
+                    "chinese_name": "高雄捷運",
+                    "is_active": true
+                },
+                {
+                    "id": "TMRT",
+                    "chinese_name": "臺中捷運",
+                    "is_active": true,
+                    "network_only": true
                 }
             ]
         },

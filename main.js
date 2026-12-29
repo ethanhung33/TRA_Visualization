@@ -6243,7 +6243,8 @@ function makeCountryCard(country) {
 
     const systems = make('div', 'home-row home-systems');
     if (!country.groups) {
-        systems.append(...country.systems.map(makeSystemBtn));
+        // network_only（選用）：只出現在全國路網圖與查詢的系統（班次全是預估的）
+        systems.append(...country.systems.filter(s => !s.network_only).map(makeSystemBtn));
         rows.appendChild(systems);
         return card;
     }
@@ -7834,7 +7835,7 @@ const NetworkMap = (() => {
             }));
         });
         // 每日一檔的系統：各家都有班表的日期才能選，免得少了一家卻看不出來
-        const dates = index.limited_dates ? (await Promise.all(index.members.map(m => get(`${m.path}json/available_dates.json`))))
+        const dates = index.limited_dates ? (await Promise.all(index.members.filter(m => m.dated).map(m => get(`${m.path}json/available_dates.json`))))
             .reduce((all, list) => all.filter(d => list.includes(d))) : null;
         const at = new Map();         // 站 id → 經過的 [{ seg, rawId }]
         segments.forEach(seg => seg.stations.forEach(st => {

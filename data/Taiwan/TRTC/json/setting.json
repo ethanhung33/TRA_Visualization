@@ -1,0 +1,41 @@
+{
+  "system_id": "TRTC",
+  "system_name": "臺北捷運",
+  "short_name": "北捷",
+
+  "data_fetch_strategy": "WEEKEND_FILE",
+
+  "calendar_type": "WEEKDAY_BITMAP",
+
+  "holiday_calendar": "data/Taiwan/holidays.json",
+
+  "time_stretch_ratio": 0.2,
+
+  "show_train_id": false,
+
+  "label_prefix": "北捷",
+
+  "timezone_offset": 8,
+
+  "search_example": "台北車站~淡水",
+
+  "view_presets": {
+    "tamsui_xinyi": {"name": "淡水信義線 (廣慈/奉天宮-淡水)", "lines": ["tamsui_xinyi"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#FF6B7A", "#D90023"]},
+    "songshan_xindian": {"name": "松山新店線 (新店-松山)", "lines": ["songshan_xindian"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#3DBE8B", "#008659"]},
+    "xinzhuang": {"name": "中和新蘆線 (南勢角-迴龍)", "lines": ["zhonghe_xinlu"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#FFC94D", "#E09A00"]},
+    "luzhou": {"name": "中和新蘆線 (南勢角-蘆洲)", "lines": [{"id": "zhonghe_xinlu", "start": "南勢角", "end": "大橋頭"}, "luzhou"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#FFC94D", "#E09A00"]},
+    "bannan": {"name": "板南線 (頂埔-南港展覽館)", "lines": ["bannan"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#4DA3FF", "#0070BD"]},
+    "xinbeitou": {"name": "新北投支線 (北投-新北投)", "lines": ["xinbeitou"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#FFA9B6", "#E0607A"]},
+    "xiaobitan": {"name": "小碧潭支線 (七張-小碧潭)", "lines": ["xiaobitan"], "view_type": "LINEAR", "strict_segments": true, "button_color": ["#DDE84A", "#9AA600"]}
+  },
+
+  "train_color": {
+    "淡水信義線": ["#FF6B7A", "#D90023"],
+    "松山新店線": ["#3DBE8B", "#008659"],
+    "中和新蘆線": ["#FFC94D", "#E09A00"],
+    "板南線": ["#4DA3FF", "#0070BD"],
+    "文湖線（預估）": ["#D9A55A", "#A8752A"],
+    "新北投支線": ["#FFA9B6", "#E0607A"],
+    "小碧潭支線": ["#DDE84A", "#9AA600"]
+  }
+}

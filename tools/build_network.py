@@ -8,16 +8,18 @@ network.json 只放跨系統才有的資訊：
   members    路徑、線色、線條樣式、座標檔位置
   line_kinds 線條樣式代表的種類（圖例）
   transfers  跨系統轉乘站（同名且距離 AUTO_KM 內自動配對 ＋ spec 的 extra_transfers）。相連的站算同一站；
-             若會因此把同一條線上的兩站（東京、大手町）併成一站，那一對改記成 [a, b, "walk"]：可步行轉乘，但不是同一站
+             若會因此把同一條線上的兩站（東京、大手町）併成一站，那一對改記成 [a, b, "walk"]：可步行轉乘，但不是同一站。
+             extra_transfers 那一組最後加上 "walk" 則直接指定只算步行轉乘（機捷台北車站↔北門）
   weights    車站重要度，決定縮小時先印哪些站名：新幹線站 RAIL_BONUS ＋ 平日始發終到班次 × END_WEIGHT ＋ 停靠班次
              （只看停靠班次會讓大城市近郊的小站排在稚内、高知前面）。同名的轉乘站合計，異名的各算各的
   detour     各路段的找路成本倍率（1～2），班次越少越高：只看里程的話，名古屋→京都會選關西本線＋草津線
   geo_extra  借用組合系統座標檔時對不到的站（該站在組合系統已併入別站，見 station_links）
   names      與別站同名、又不是同一站的站改用的名稱（高鐵臺中，離臺鐵臺中很遠）：成員有寫 name_prefix 時才有
 spec 的選用欄位（原樣寫進 network.json）：
-  limited_dates  true＝各系統都有班表的日期才能選（讀各系統的 available_dates.json）；給每日一檔的系統
+  limited_dates  true＝每日一檔的系統（成員標 dated）都有班表的日期才能選，讀各系統的 available_dates.json
   through        false＝沒有跨公司直通車，不必比對合併
   transfer_walk  換公司時額外的步行分鐘（省略＝5），再加上使用者選的最短轉乘時間（預設 3）
+  transfer_minutes  [[系統, 系統, 分鐘], …]：這兩家之間不用 transfer_walk（同在付費區附近的捷運）；寫成轉乘對的第三項
 站 id 一律是「系統目錄名/原 id」，因為不同公司的站碼會重複（叡山與近鉄都有 E01）。
 
 用法：py tools/build_network.py Japan（或 Taiwan）
@@ -109,6 +111,8 @@ def build(country):
         if unknown or (used and "line_kinds" in spec):
             sys.exit(f"❌ {key}：segment_styles 沒有這些路段 {unknown}、line_kinds 沒有這些樣式 {used}")
         out = {"path": f"data/{country}/{key}/", "geo": f"data/{country}/{m.get('geo', key)}/json/stations_geo.json"}
+        if (jdir / "available_dates.json").exists():
+            out["dated"] = True
         out.update({k: m[k] for k in ("color", "line_colors", "style", "segment_styles") if k in m})
         members.append(out)
 
@@ -123,7 +127,10 @@ def build(country):
                 if sysof(a) != sysof(b) and a in geo and b in geo and km(geo[a], geo[b]) <= AUTO_KM:
                     pairs[a, b] = None
     auto = len(pairs)
+    forced = set()          # extra_transfers 最後寫了 "walk" 的
     for grp in spec.get("extra_transfers", []):
+        on_foot = grp[-1] == "walk"
+        grp = grp[:-1] if on_foot else grp
         ids = []
         for ref in grp:
             s, n = ref.split(":")
@@ -138,6 +145,11 @@ def build(country):
                 print(f"⚠️  extra_transfers 距離 {d:.2f} km：{grp[0]} ↔ {name[b]}")
             if (b, ids[0]) not in pairs:
                 pairs[ids[0], b] = None
+            if on_foot:
+                forced.add((ids[0], b))
+
+    minutes = {frozenset(x[:2]): x[2] for x in spec.get("transfer_minutes", [])}
+    quick = lambda a, b: [minutes[frozenset((sysof(a), sysof(b)))]] if frozenset((sysof(a), sysof(b))) in minutes else []
 
     parent = {i: i for i in name}
 
@@ -149,6 +161,9 @@ def build(country):
     spot = {i: [i] for i in name}
     walks = set()
     for a, b in pairs:
+        if (a, b) in forced:
+            walks.add((a, b))
+            continue
         x, y = find(a), find(b)
         if x == y:
             continue
@@ -184,7 +199,7 @@ def build(country):
     dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
     out.write_text("{\n" + ",\n".join(f'"{k}":{dump(v)}' for k, v in (
         ("holiday_calendar", spec.get("holiday_calendar")), ("timezone_offset", spec["timezone_offset"]),
-        ("transfer_filters", spec.get("transfer_filters", [])), ("line_kinds", spec.get("line_kinds", [])), ("members", members), ("transfers", [[a, b, "walk"] if (a, b) in walks else [a, b] for a, b in sorted(pairs)]), ("geo_extra", extra), ("detour", detour), ("weights", weights),
+        ("transfer_filters", spec.get("transfer_filters", [])), ("line_kinds", spec.get("line_kinds", [])), ("members", members), ("transfers", [[a, b, "walk"] if (a, b) in walks else [a, b, *quick(a, b)] for a, b in sorted(pairs)]), ("geo_extra", extra), ("detour", detour), ("weights", weights),
         *((k, spec[k]) for k in ("limited_dates", "through", "transfer_walk") if k in spec), *([("names", names)] if names else []))) + "\n}\n",
         encoding="utf-8")
     print(f"✅ {out}：{len(members)} 系統、{len(name)} 站、轉乘 {len(pairs)} 對（自動 {auto}）、{out.stat().st_size/1000:.0f} KB")
