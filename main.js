@@ -5057,9 +5057,11 @@ function updateBottomPanel(train) {
 
         
     const familyRowHtml = _buildFamilyRow();
+    // 名稱太長時換行：優先斷在「・」之後或車次之前，車次本身不拆開
+    const wrapTitle = displayTitle.replace(/[・·•]/g, '$&<wbr>');
     const mainTitleHtml = familyRowHtml
         ? ''  // 有家族 row 時，主標題已包含在裡面
-        : _withThrough(train, `<span style="white-space:nowrap;font-size:clamp(20px,5vw,26px);font-weight:900;color:${trainColor};letter-spacing:1px;">${displayTitle}</span>`);
+        : _withThrough(train, `<span class="train-title" style="word-break:keep-all;overflow-wrap:anywhere;font-size:clamp(20px,5vw,26px);font-weight:900;color:${trainColor};letter-spacing:1px;">${wrapTitle}</span>`);
 
     panel.innerHTML = `
         <div class="bottom-panel-wrapper">
@@ -5086,6 +5088,16 @@ function updateBottomPanel(train) {
             </div>
         </div>
     `;
+
+    // 電腦版面板高度固定：換行後仍放不下就縮小字級（手機版可以往上展開，不必縮）
+    const titleEl = panel.querySelector('.train-title');
+    if (titleEl && window.innerWidth > 768) {
+        const header = panel.querySelector('.train-info-header');
+        let size = parseFloat(getComputedStyle(titleEl).fontSize);
+        while (size > 12 && header.offsetHeight > panel.clientHeight - 10) {
+            titleEl.style.fontSize = `${--size}px`;
+        }
+    }
 }
 
 // ==========================================
