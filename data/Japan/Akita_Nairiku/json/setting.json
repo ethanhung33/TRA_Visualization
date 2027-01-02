@@ -1,0 +1,55 @@
+{
+  "system_id": "Akita_Nairiku",
+  "system_name": "秋田內陸縱貫鐵道",
+  "data_fetch_strategy": "WEEKEND_FILE",
+  "calendar_type": "WEEKDAY_BITMAP",
+  "time_stretch_ratio": 0.35,
+  "show_train_id": true,
+  "timezone_offset": 9,
+  "holiday_calendar": "data/Japan/holidays.json",
+  "view_presets": {
+    "main": {
+      "name": "秋田內陸線 (鷹巢-角館)",
+      "lines": [
+        "nairiku_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#FF7B7B",
+        "#C62828"
+      ]
+    }
+  },
+  "train_color": {
+    "普通": {
+      "普通": [
+        "#B0B0B0",
+        "#969696"
+      ],
+      "快速": [
+        "#5BD1C4",
+        "#00796B"
+      ]
+    },
+    "急行": {
+      "急行もりよし": [
+        "#FF9472",
+        "#D84315"
+      ]
+    },
+    "観光列車": {
+      "急行もりよし 秋田マタギ号": [
+        "#FF7B7B",
+        "#C62828"
+      ],
+      "急行もりよし 笑EMI": [
+        "#FF9FD0",
+        "#C2185B"
+      ],
+      "急行もりよし 秋田縄文号": [
+        "#E0A878",
+        "#8D4A1E"
+      ]
+    }
+  }
+}

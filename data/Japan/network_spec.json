@@ -32,6 +32,7 @@
     {"system": "Tokyo_Monorail", "color": ["#5AB4F0", "#0A6EB4"]},
     {"system": "IGR_Iwate", "color": ["#FFD166", "#B7791F"]},
     {"system": "Aoimori", "color": ["#64C8F0", "#0077B6"]},
+    {"system": "Akita_Nairiku", "color": ["#FF8A80", "#B71C1C"]},
     {"system": "Shinano_Railway", "color": ["#FF6F61", "#B3261E"]},
     {"system": "Echigo_Tokimeki", "color": ["#B9A5FF", "#6741C9"]},
     {"system": "Hokuetsu", "color": ["#F06292", "#AD1457"]},
@@ -69,6 +70,7 @@
   "extra_transfers": [
     ["Hankyu:大阪梅田", "Hanshin:大阪梅田", "JR_West:大阪", "JR_West:北新地", "Osaka_Metro:梅田", "Osaka_Metro:東梅田", "Osaka_Metro:西梅田"],
     ["JR_Shikoku:児島", "JR_West:児島"],
+    ["Akita_Nairiku:鷹巣", "JR_East:鷹ノ巣"],
     ["Ainokaze:富山", "Toyama_Chitetsu:電鉄富山"],
     ["Ainokaze:魚津", "Toyama_Chitetsu:新魚津"],
     ["Tohoku_Hokkaido_Joetsu_Hokuriku_Shinkansen:黒部宇奈月温泉", "Toyama_Chitetsu:新黒部"],

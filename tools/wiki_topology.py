@@ -61,6 +61,10 @@ def station_runs(soup):
         gap = [i for i, c in enumerate(cols) if "キロ" in c and "駅間" in c]
         if not nm or not (cum or plain or gap):
             continue
+        # 「駅名」表頭跨兩欄、左欄是舊線名之類的合併儲存格（秋田内陸線）：改取真正的站名欄
+        kinds = [len({row[i] for row in grid[depth:]}) for i in nm]
+        if kinds[0] * 2 < max(kinds):
+            nm = [nm[kinds.index(max(kinds))]]
         kind, kidx = ("gap", gap[0]) if not (cum or plain) else ("cum", (cum or plain)[0])
         rows, running, seen = [], 0.0, set()
         for row in grid[depth:]:

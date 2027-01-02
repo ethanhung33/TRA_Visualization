@@ -96,6 +96,11 @@
                             "id": "Aoimori",
                             "chinese_name": "青森鐵道",
                             "is_active": true
+                        },
+                        {
+                            "id": "Akita_Nairiku",
+                            "chinese_name": "秋田內陸縱貫鐵道",
+                            "is_active": true
                         }
                     ]
                 },

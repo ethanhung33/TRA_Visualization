@@ -18,6 +18,7 @@
    {"name": "ひなび", "route": "盛岡～釜石、宮古、一ノ関～気仙沼", "systems": ["JR_East"], "types": ["快速ひなび 釜石", "快速ひなび 宮古", "快速ひなび 気仙沼"]},
    {"name": "POKÉMON with YOU トレイン", "route": "一ノ関～気仙沼、盛岡～釜石", "systems": ["JR_East"], "types": ["快速ポケモントレイン気仙沼号", "快速ポケモントレイン釜石号"]},
    {"name": "風っこストーブ", "route": "東北各線", "systems": ["JR_East"], "types": ["快速風っこストーブいわき号", "快速風っこストーブ冬灯り号", "快速風っこストーブ喜多方号", "快速風っこストーブ湯けむり号"]},
+   {"name": "秋田マタギ号・笑EMI・秋田縄文号", "route": "阿仁合～角館～鷹巣（急行もりよし）", "systems": ["Akita_Nairiku"], "types": ["急行もりよし 秋田マタギ号", "急行もりよし 笑EMI", "急行もりよし 秋田縄文号"]},
    {"name": "TRAIN SUITE 四季島", "route": "上野發，東日本各地", "systems": ["JR_East", "Aoimori", "IGR_Iwate"], "types": ["TRAIN SUITE 四季島"], "image_crop": [0.5, 0.7, 1.2]}
   ]},
   {"name": "關東・甲信越", "trains": [
