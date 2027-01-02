@@ -9,6 +9,8 @@ tourist_trains.py — 駅探沒有列出的觀光列車：手工整理的時刻�
                  "runs": [["軽井沢 10:29", "上田 11:24-11:34", "長野 12:37"], …]}]}
 - runs：一般只有一段。途中折返的車在折返站切成數段，寫入後是以 coupled_with direct 相接的幾班車。
 - "站名 到-發"；前面加 "~" 是推估的通過時刻。只寫知道的站，中間的通過站沿拓樸內插。
+- "cancelled"（選用）：已公布停駛的車 [{"types": [車種], "from", "to", "source"}]，把 from～to（含）從抓來的行駛日拿掉，
+  一天都不剩的車整筆移除。拿掉的日期要重轉班表才會回來。
 - 他社區間寫成 {"other": 公司, "path": 系統路徑（沒收錄的公司省略）, "stops": [...]}，兩側的交界站都要寫。
 
 各系統的 convert_timetable.py 最後會呼叫 apply()；只改了手工資料時直接執行：
@@ -107,17 +109,41 @@ class Builder:
         return out
 
 
+def cancel(data, rules):
+    """拿掉停駛的日期；回傳（剩下的車, 拿掉幾個日期, 整筆移除的主鍵）。"""
+    out, days, gone = [], 0, set()
+    for t in data:
+        for r in rules:
+            if t["type"] not in r["types"]:
+                continue
+            if "dates" not in t:
+                raise ValueError(f"{t['no']} 沒有行駛日清單，無法只停駛幾天")
+            keep = [d for d in t["dates"] if not r["from"] <= d <= r["to"]]
+            days += len(t["dates"]) - len(keep)
+            t["dates"] = keep
+        if t.get("dates") == []:
+            gone.add(t["no"])
+        else:
+            out.append(t)
+    if any(c["train_id"] in gone for t in out for c in t.get("coupled_with", [])):
+        raise ValueError(f"停駛的車還有別的車與它相接：{gone}")
+    return out, days, gone
+
+
 def apply(system_dir):
     """平日、假日兩檔都放，由 dates 決定哪天顯示。"""
     system_dir = Path(system_dir)
     topo = json.loads((system_dir / "json/topology.json").read_text(encoding="utf-8"))
-    builder = Builder(topo)
-    add = [item for t in load(system_dir)["trains"] for item in builder.build(t)]
+    builder, hand = Builder(topo), load(system_dir)
+    add = [item for t in hand["trains"] for item in builder.build(t)]
     if builder.ip.unreachable or builder.ip.implausible:
         raise ValueError(f"找不到路：{dict(builder.ip.unreachable)} {dict(builder.ip.implausible)}")
     for day in ("weekday", "holiday"):
         path = system_dir / f"json/timetable/timetable_{day}.json"
         data = [x for x in json.loads(path.read_text(encoding="utf-8")) if x.get("source") != SOURCE]
+        data, days, gone = cancel(data, hand.get("cancelled", []))
+        if days:
+            print(f"   {path.name}: 停駛拿掉 {days} 個行駛日，整筆移除 {sorted(gone)}")
         clash = {x["no"] for x in data} & {x["no"] for x in add}
         if clash:
             raise ValueError(f"{path.name} 已有同號的車：{clash}")

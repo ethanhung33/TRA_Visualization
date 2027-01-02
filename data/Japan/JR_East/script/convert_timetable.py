@@ -33,6 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools"))
 from interpolate_passes import PassInterpolator   # noqa: E402
 from opday import OpCalendar   # noqa: E402
 from neighbour import Neighbour   # noqa: E402
+import tourist_trains   # noqa: E402
 from build_setting import P, SYSTEM_ONLY_PRESETS, SYSTEM_LABEL, span_km   # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -768,6 +769,7 @@ def main():
         with open(OUT_DIR / f"timetable_{day}.json", "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False)
         print(f"📄 timetable_{day}.json: {len(data)} 班次｜東西線、小田急直通（有無配到）{dict(through)}")
+    tourist_trains.apply(JSON_DIR.parent)          # 手寫的觀光列車與停駛日（script/tourist_trains.json）
 
     print(f"\n📊 行駛日分佈：{dict(stats)}")
     topo_ids = {s["id"] for s in topo["segments"]}

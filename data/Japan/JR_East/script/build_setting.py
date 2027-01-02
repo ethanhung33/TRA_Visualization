@@ -291,6 +291,9 @@ NAMED = {
     "快速リゾートしらかみ": ["#80CBC4", "#00695C"],
 }
 
+TOURIST = json.loads((Path(__file__).parent / "tourist_trains.json").read_text(encoding="utf-8"))["types"]
+NAMED.update(TOURIST)
+
 # 自動配色池（NAMED / GENERIC 都沒收錄的種別依序取用，確保不缺色）
 FALLBACK = [
     ["#F5B7B1", "#943126"], ["#AED6F1", "#1A5276"], ["#A9DFBF", "#196F3D"],
@@ -302,6 +305,8 @@ FALLBACK = [
 
 def group_of(label):
     """train_color 巢狀分組鍵。"""
+    if label in TOURIST:
+        return "観光列車"
     for g in ("寝台特急", "特急", "急行", "準急"):
         if label.startswith(g):
             return "寝台" if g == "寝台特急" else g
@@ -348,6 +353,10 @@ def main():
         if key in SYSTEM_LABEL:
             system_color.setdefault(SYSTEM_LABEL[key], btn)
 
+    # 自動配色的種別沿用上次的顏色，否則增減一種車，後面的顏色會全部跟著換
+    old = JSON_DIR / "setting.json"
+    kept = {k: c for g in json.loads(old.read_text(encoding="utf-8"))["train_color"].values()
+            for k, c in g.items()} if old.exists() else {}
     train_color, fb = {}, 0
     for label, cnt in labels.most_common():
         g = group_of(label)
@@ -357,6 +366,8 @@ def main():
             col = NAMED[label]
         elif label in GENERIC:
             col = GENERIC[label]
+        elif label in kept:
+            col = kept[label]
         else:
             col = FALLBACK[fb % len(FALLBACK)]
             fb += 1
@@ -372,7 +383,10 @@ def main():
         if missing:
             print(f"❌ preset {key} 引用不存在的 segment: {missing}")
             continue
-        d = {"name": name, "lines": lines, "view_type": vt, "button_color": btn}
+        d = {"name": name}
+        if key == "joban_local":       # 拓樸沒有獨立 segment 的完整路線（見 validate_system.py）
+            d["complete_line"] = True
+        d.update({"lines": lines, "view_type": vt, "button_color": btn})
         if vt == "CIRCULAR":
             d["loopHeight"] = 1600
         # 時間軸伸縮比：LINEAR 視圖的 scaleY = 畫面高 / 總km，引擎令 scaleX = scaleY * ratio，
