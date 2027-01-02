@@ -11,6 +11,7 @@ tourist_trains.py — 駅探沒有列出的觀光列車：手工整理的時刻�
 - "站名 到-發"；前面加 "~" 是推估的通過時刻。只寫知道的站，中間的通過站沿拓樸內插。
 - "cancelled"（選用）：已公布停駛的車 [{"types": [車種], "from", "to", "source"}]，把 from～to（含）從抓來的行駛日拿掉，
   一天都不剩的車整筆移除。拿掉的日期要重轉班表才會回來。
+- "redate"（選用）：駅探只列到某一天、行駛日不完整的車 [{"nos": [主鍵], "dates", "source"}]，行駛日整個換成這份。
 - 他社區間寫成 {"other": 公司, "path": 系統路徑（沒收錄的公司省略）, "stops": [...]}，兩側的交界站都要寫。
 
 各系統的 convert_timetable.py 最後會呼叫 apply()；只改了手工資料時直接執行：
@@ -130,6 +131,17 @@ def cancel(data, rules):
     return out, days, gone
 
 
+def redate(data, rules):
+    """行駛日換成官方公布的完整清單；平日、假日兩檔都要有這班車。"""
+    by_no = {t["no"]: t for t in data}
+    for r in rules:
+        for no in r["nos"]:
+            if no not in by_no:
+                raise ValueError(f"要改行駛日的車不存在：{no}")
+            by_no[no].pop("exclude_dates", None)
+            by_no[no].update(operation="irregular", dates=sorted(r["dates"]))
+
+
 def apply(system_dir):
     """平日、假日兩檔都放，由 dates 決定哪天顯示。"""
     system_dir = Path(system_dir)
@@ -141,6 +153,7 @@ def apply(system_dir):
     for day in ("weekday", "holiday"):
         path = system_dir / f"json/timetable/timetable_{day}.json"
         data = [x for x in json.loads(path.read_text(encoding="utf-8")) if x.get("source") != SOURCE]
+        redate(data, hand.get("redate", []))
         data, days, gone = cancel(data, hand.get("cancelled", []))
         if days:
             print(f"   {path.name}: 停駛拿掉 {days} 個行駛日，整筆移除 {sorted(gone)}")

@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools"))
 import ekitan   # noqa: E402
+import tourist_trains   # noqa: E402
 
 JSON_DIR = Path(__file__).parent.parent / "json"
 
@@ -80,5 +81,6 @@ if __name__ == "__main__":
                      generic_types=GENERIC_TYPES, skip_types={"はやぶさ", "はやて"}, label_fn=label_of)
     ekitan.convert_system(JSON_DIR, link=True)
     apply_fujishiro()
+    tourist_trains.apply(JSON_DIR.parent)          # 手寫的觀光列車與行駛日（script/tourist_trains.json）
     if UNKNOWN:
         print(f"⚠️ 未分類的愛稱，請加進 RAPID／LIMITED：{sorted(UNKNOWN)}")

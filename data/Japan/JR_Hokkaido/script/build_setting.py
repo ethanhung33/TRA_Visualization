@@ -95,7 +95,9 @@ NAMED = {
     "特急サロベツ": ["#CE93D8", "#7B1FA2"],
     "特急オホーツク": ["#FFB74D", "#E65100"],
 }
-SIGHTSEEING = {"赤い星", "流氷物語", "ＳＬ冬の湿原号"}      # 自成一組，不歸快速或特急
+TOURIST = json.loads((Path(__file__).parent / "tourist_trains.json").read_text(encoding="utf-8"))["types"]
+NAMED.update(TOURIST)
+SIGHTSEEING = {"赤い星", "流氷物語", "ＳＬ冬の湿原号", *TOURIST}      # 自成一組，不歸快速或特急
 FALLBACK = [["#F5B7B1", "#943126"], ["#A9DFBF", "#196F3D"], ["#F9E79F", "#9A7D0A"],
             ["#D7BDE2", "#5B2C6F"], ["#F5CBA7", "#A04000"], ["#A3E4D7", "#0E6251"],
             ["#AED6F1", "#1A5276"], ["#FADBD8", "#922B21"]]

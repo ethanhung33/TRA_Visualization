@@ -52,7 +52,7 @@ body.light-mode {
 @font-face {
     font-family: 'GlowSans';
     /* 只含本站用到的字的子集（原檔 8.9 MB → 約 0.5 MB）；新增路線/站名後跑 py tools/subset_font.py 重新產生 */
-    src: url('./fonts/GlowSans-subset.woff2?v=137d50c4') format('woff2');
+    src: url('./fonts/GlowSans-subset.woff2?v=b12c7e72') format('woff2');
     font-weight: normal;
     font-style: normal;
 }

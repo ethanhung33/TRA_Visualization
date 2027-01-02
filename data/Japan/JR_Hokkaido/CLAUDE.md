@@ -33,4 +33,5 @@ py tools/validate_system.py data/Japan/JR_Hokkaido --timetable-sample 0
 - **道南いさりび鉄道**：列車駛入 函館–五稜郭，七重浜以遠標為 is_other。
 - **示意路網圖**：`json/schematic_spec.json` 手寫版面。
 - **冬季觀光列車**：赤い星、流氷物語、ＳＬ冬の湿原号 只在特定日行駛；資料沒寫種別，保留原名，車種篩選自成「観光列車」一組。
+  駅探只列到 2 月底，3 月以後的行駛日與 2027 年春夏的 赤い星（釧路～知床斜里）、特急薫風の丘、青い星 手寫在 `script/tourist_trains.json`。
 - **時刻改正**：逐日掃描到 `ekitan.PUBLISHED_UNTIL`（2027-02-28）；2027-03-13 改正後要重爬。
