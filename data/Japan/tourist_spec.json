@@ -35,6 +35,13 @@
    {"name": "べるもんた", "route": "高岡～城端、氷見", "systems": ["JR_West"], "types": ["快速ベル・モンターニュ・エ・メールべるもんた"]},
    {"name": "花嫁のれん", "route": "金沢～和倉温泉", "systems": ["JR_West", "IR_Ishikawa"], "types": ["特急花嫁のれん"]}
   ]},
+  {"name": "東海", "trains": [
+   {"name": "大井川 EL急行", "route": "金谷・新金谷～家山、川根温泉笹間渡", "systems": ["Oigawa"], "types": ["EL急行"]},
+   {"name": "きかんしゃトーマス号", "route": "新金谷～川根温泉笹間渡", "systems": ["Oigawa"], "types": ["きかんしゃトーマス"]},
+   {"name": "きかんしゃパーシー号", "route": "新金谷～川根温泉笹間渡", "systems": ["Oigawa"], "types": ["きかんしゃパーシー"]},
+   {"name": "南アルプスあぷとライン", "route": "千頭～井川", "systems": ["Oigawa"], "types": ["トロッコ列車"]},
+   {"name": "星空列車", "route": "千頭～奥大井湖上", "systems": ["Oigawa"], "types": ["星空列車"]}
+  ]},
   {"name": "關西", "trains": [
    {"name": "しまかぜ", "route": "大阪難波・京都・近鉄名古屋～賢島", "systems": ["Kintetsu"], "types": ["観光特急しまかぜ"]},
    {"name": "あをによし", "route": "大阪難波～近鉄奈良～京都", "systems": ["Kintetsu"], "types": ["観光特急あをによし"]},

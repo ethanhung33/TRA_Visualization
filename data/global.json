@@ -180,6 +180,11 @@
                             "is_active": true
                         },
                         {
+                            "id": "Oigawa",
+                            "chinese_name": "大井川鐵道",
+                            "is_active": true
+                        },
+                        {
                             "id": "Shinano_Railway",
                             "chinese_name": "信濃鐵道",
                             "is_active": true

@@ -7,7 +7,7 @@
     {"name": "JR 特急・寝台", "rules": [{"systems": ["JR_Hokkaido", "JR_East", "JR_Central", "JR_West", "JR_Shikoku", "JR_Kyushu", "IR_Ishikawa", "Echigo_Tokimeki", "Tango", "Chizu_Express", "Izukyu"], "types": "^(特急|寝台)"}]},
     {"name": "近鉄特急・南海特急・京阪ライナー・京急ウィング・西鉄Nライナー", "rules": [{"systems": ["Nishitetsu"], "types": "ライナー"}, {"systems": ["Keikyu"], "types": "ウィング"}, {"systems": ["Kintetsu"], "types": "特急"}, {"systems": ["Nankai"], "types": "^特急|天空"}, {"systems": ["Keihan"], "types": "^ライナー$"}]},
     {"name": "小田急ロマンスカー・東武特急・西武特急・THライナー・S-TRAIN・京成ライナー・京王ライナー", "rules": [{"systems": ["Odakyu"], "types": "^特急"}, {"systems": ["Tobu"], "types": "^特急|ライナー|大樹"}, {"systems": ["Seibu"], "types": "^特急|S-TRAIN|ライナー"}, {"systems": ["Keio"], "types": "ライナー|TAKAO"}, {"systems": ["Keisei"], "types": "ライナー"}, {"systems": ["Tokyo_Metro"], "types": "ロマンスカー|THライナー|S-TRAIN"}, {"systems": ["Tokyu"], "types": "S-TRAIN"}]},
-    {"name": "ろくもん・雪月花・おれんじ食堂・丹後くろまつ・TOHOKU EMOTION・赤い星・青い星・トロッコ（要事先預約）", "rules": [{"systems": ["Tango"], "types": "くろまつ"}, {"systems": ["Shinano_Railway"], "types": "ろくもん"}, {"systems": ["Echigo_Tokimeki"], "types": "雪月花"}, {"systems": ["Hisatsu_Orange"], "types": "おれんじ食堂"}, {"systems": ["JR_Shikoku", "JR_West"], "types": "トロッコ$"}, {"systems": ["JR_East"], "types": "^TOHOKU EMOTION"}, {"systems": ["JR_Hokkaido"], "types": "^(赤い星|青い星)$|ノロッコ号$"}]}
+    {"name": "ろくもん・雪月花・おれんじ食堂・丹後くろまつ・TOHOKU EMOTION・赤い星・青い星・トロッコ・大井川 EL 與トーマス（要事先預約）", "rules": [{"systems": ["Tango"], "types": "くろまつ"}, {"systems": ["Shinano_Railway"], "types": "ろくもん"}, {"systems": ["Echigo_Tokimeki"], "types": "雪月花"}, {"systems": ["Hisatsu_Orange"], "types": "おれんじ食堂"}, {"systems": ["JR_Shikoku", "JR_West"], "types": "トロッコ$"}, {"systems": ["JR_East"], "types": "^TOHOKU EMOTION"}, {"systems": ["JR_Hokkaido"], "types": "^(赤い星|青い星)$|ノロッコ号$"}, {"systems": ["Oigawa"], "types": "^(EL急行|トロッコ列車)$|^きかんしゃ"}]}
   ],
   "line_kinds": [
     {"name": "新幹線", "style": "rail"},
@@ -41,6 +41,7 @@
     {"system": "Hisatsu_Orange", "color": ["#FFB347", "#D9660A"]},
     {"system": "Nishitetsu", "color": ["#5CB8E6", "#0B6FA4"]},
     {"system": "Meitetsu", "color": ["#E57399", "#B71C4A"]},
+    {"system": "Oigawa", "color": ["#FFAB91", "#BF360C"]},
     {"system": "Kintetsu", "color": ["#F2A0A0", "#A63A3A"]},
     {"system": "Osaka_Metro", "color": ["#5C8DFF", "#1F4FBF"], "line_colors": true, "style": "thin", "segment_styles": {"kitakyu": "plain"}},
     {"system": "Hankyu", "color": ["#C48A7A", "#6D2E22"]},
