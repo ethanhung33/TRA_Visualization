@@ -103,6 +103,7 @@ NAMED = {
     "特急ゆふ": ["#E57373", "#B71C1C"],
     "特急ゆふいんの森": ["#4CAF50", "#33691E"],
 }
+NAMED.update(json.loads((Path(__file__).parent / "tourist_trains.json").read_text(encoding="utf-8"))["types"])
 FALLBACK = [["#F5B7B1", "#943126"], ["#A9DFBF", "#196F3D"], ["#F9E79F", "#9A7D0A"],
             ["#D7BDE2", "#5B2C6F"], ["#F5CBA7", "#A04000"], ["#A3E4D7", "#0E6251"],
             ["#AED6F1", "#1A5276"], ["#FADBD8", "#922B21"]]

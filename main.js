@@ -4789,6 +4789,11 @@ function updateBottomPanel(train) {
         }
         
         if (fam.size <= 1) return '';
+        // 途中折返而切成數段的同一班車（雪月花）：種別、車次都相同，標題只寫一次
+        if (new Set([...fam.values()].map(t => `${t.type} ${getNo(t).split('|')[0]}`)).size === 1) {
+            partnerHtml = '';
+            return '';
+        }
 
         // ==========================================
         // 🌟 2. 物理時間尋根法 (徹底取代舊的 allTargets，無視指標混亂)

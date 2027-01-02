@@ -22,6 +22,7 @@ PALETTE = {          # 分組 → {種別: [深色模式, 淺色模式]}
     "快速": {"快速": ["#5BD1C4", "#00796B"], "ホリデーライナー": ["#B98EFF", "#6A1B9A"]},
     "特急": {"特急しらゆき": ["#7FB2FF", "#1E4FBF"]},
 }
+PALETTE["観光列車"] = json.loads((Path(__file__).parent / "tourist_trains.json").read_text(encoding="utf-8"))["types"]
 FALLBACK = [["#F5B7B1", "#943126"], ["#A9DFBF", "#196F3D"], ["#F9E79F", "#9A7D0A"], ["#D7BDE2", "#5B2C6F"]]
 
 if __name__ == "__main__":

@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools"))
 import ekitan   # noqa: E402
+import tourist_trains   # noqa: E402
 
 JSON_DIR = Path(__file__).parent.parent / "json"
 
@@ -88,3 +89,4 @@ if __name__ == "__main__":
     ekitan.configure(other_operators=OTHER_OPERATORS, other_paths=OTHER_PATHS,
                      generic_types=GENERIC_TYPES, skip_types=SKIP_TYPES, label_fn=label_of)
     ekitan.convert_system(JSON_DIR, link=True, sub_types=SUB_TYPES)
+    tourist_trains.apply(JSON_DIR.parent)

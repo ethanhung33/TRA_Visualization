@@ -10,6 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools"))
 import ekitan   # noqa: E402
+import tourist_trains   # noqa: E402
 
 JSON_DIR = Path(__file__).parent.parent / "json"
 NEIGHBORS = [
@@ -30,3 +31,4 @@ if __name__ == "__main__":
     ops = ekitan.neighbor_stations(JSON_DIR, NEIGHBORS)
     ekitan.configure(other_operators=ops, other_paths={n: p for n, p, *_ in NEIGHBORS}, label_fn=label)
     ekitan.convert_system(JSON_DIR, link=True)
+    tourist_trains.apply(JSON_DIR.parent)
