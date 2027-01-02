@@ -4763,6 +4763,7 @@ function updateBottomPanel(train) {
 
     // 3. 塞進 bottom-bar（火車面板）
     // ── 家族全成員 chip row ──────────────────────────────────────────
+    let chainNos = '';      // 標題後面接著寫的其他車次（途中只換車次的長名稱列車）
     const _buildFamilyRow = () => {
         if (isSameRouteChain) return '';
 
@@ -4792,6 +4793,18 @@ function updateBottomPanel(train) {
         // 途中折返而切成數段的同一班車（雪月花）：種別、車次都相同，標題只寫一次
         if (new Set([...fam.values()].map(t => `${t.type} ${getNo(t).split('|')[0]}`)).size === 1) {
             partnerHtml = '';
+            return '';
+        }
+        // 途中只換車次、車種名稱又長（べるもんた）：並排兩個標題放不下，車種只寫一次，車次依行駛順序列在後面
+        const members = [...fam.values()];
+        if (train.type.length > 12 && members.every(t => t.type === train.type &&
+            (t.coupled_with || []).every(c => c.action === 'direct' || c.action === 'direct_from'))) {
+            const startOf = t => { const m = t.segments[0].t.find(x => typeof x === 'number'); return m < 240 ? m + 1440 : m; };
+            partnerHtml = '';
+            chainNos = members.sort((a, b) => startOf(a) - startOf(b)).map(t => {
+                const no = `<span style="white-space:nowrap;">${getNo(t).split('|')[0]}</span>`;
+                return t === train ? no : `<span style="opacity:0.7;cursor:pointer;" onclick="event.stopPropagation();window.switchTrainKeepView('${getNo(t)}')">${no}</span>`;
+            }).join('<wbr>→');
             return '';
         }
 
@@ -5063,7 +5076,7 @@ function updateBottomPanel(train) {
         
     const familyRowHtml = _buildFamilyRow();
     // 名稱太長時換行：優先斷在「・」之後或車次之前，車次本身不拆開
-    const wrapTitle = displayTitle.replace(/[・·•]/g, '$&<wbr>');
+    const wrapTitle = (chainNos ? `${train.type} ${chainNos}` : displayTitle).replace(/[・·•]/g, '$&<wbr>');
     const mainTitleHtml = familyRowHtml
         ? ''  // 有家族 row 時，主標題已包含在裡面
         : _withThrough(train, `<span class="train-title" style="word-break:keep-all;overflow-wrap:anywhere;font-size:clamp(20px,5vw,26px);font-weight:900;color:${trainColor};letter-spacing:1px;">${wrapTitle}</span>`);

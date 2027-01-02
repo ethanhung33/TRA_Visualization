@@ -75,3 +75,4 @@ py data/Japan/JR_West/script/patch_ir_through.py     # 補 IR／のと鉄道 區
 由 patch 腳本另從駅探（七尾線 `raw_nanao_ekitan.json`、城端・氷見線 `raw_johana_himi_ekitan.json`，`--fetch` 重爬）
 取**非普通/能登かがり火**的班次，換成本系統站 id 與既有 type 標籤（`TOURIST_LABEL`），行駛日取自逐日掃描（`raw_*_dates.json`），以 irregular＋dates
 加進兩個檔，標 `source: "ekitan"`（重跑先移除再加）。顏色在 setting.json 的「觀光」分組。
+直通城端線與氷見線的べるもんた 在高岡換車次（例：8362D→8561D），兩線的頁面各列一次全程；`split_by_line` 讓各車次只留自己那條線，以 `coupled_with` direct 相接。

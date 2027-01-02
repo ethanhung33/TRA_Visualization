@@ -42,6 +42,7 @@ TOURIST_SEGS = ("nanao_line", "johana_line", "himi_line")
 # 駅探種別 → JR_West 既有的 type 標籤（沿用其 train_color）；不在此表的非普通車照 ekitan 預設規則
 TOURIST_LABEL = {"花嫁のれん": "特急花嫁のれん",
                  "ベル・モンターニュ・エ・メール（べるもんた）": "快速ベル・モンターニュ・エ・メールべるもんた"}
+LINE_NAME = {"nanao_line": "七尾線", "johana_line": "城端線", "himi_line": "氷見線"}
 REGULAR_TYPES = {"普通", "能登かがり火", "快速", "バス"}
 SEG = "nanao_line"
 # 區塊的他社站全屬哪家就標哪家；都不符就不補（避免誤標）
@@ -55,6 +56,19 @@ OPERATORS = [
 
 def norm(name):
     return unicodedata.normalize("NFKC", name).split("(")[0].strip()
+
+
+def split_by_line(by_line):
+    """直通城端線與氷見線的車在高岡換車次，兩線的頁面各列一次全程 → 各車次只留自己那條線，前車以 direct 接後車。"""
+    if len(by_line) == 1:
+        return list(by_line.values())
+    out = []
+    for seg in next(iter(by_line.values()))["segments"]:
+        item = next(x for line, x in by_line.items() if LINE_NAME[seg["id"]] in line)
+        out.append({**item, "no": f"{item['no'].split('|')[0]}|{seg['s'][0]}", "segments": [seg]})
+    for a, b in zip(out, out[1:]):
+        a["coupled_with"] = [{"train_id": b["no"], "action": "direct", "station_id": b["segments"][0]["s"][0]}]
+    return out
 
 
 def append_tourist(topo, fetch):
@@ -93,12 +107,14 @@ def append_tourist(topo, fetch):
                         "segments": segments, "source": "ekitan"}
                 item["operation"], item["dates"] = "irregular", t["run_dates"]
                 ip.process_train(item)
-                items[t["key"]] = item
+                same = (label, json.dumps(t["stops"]), tuple(t["run_dates"]))
+                items.setdefault(same, {})[t["line"]] = item
+    items = [x for by_line in items.values() for x in split_by_line(by_line)]
     for fn in ("timetable_weekday.json", "timetable_holiday.json"):
         path = JSON_DIR / "timetable" / fn
         data = [x for x in json.load(open(path, encoding="utf-8")) if x.get("source") != "ekitan"]
         # 本系統沒設 holiday_calendar（週間假日讀平日檔），組合系統有設 → 兩檔都放，由 dates 決定
-        add = list(items.values())
+        add = items
         data.extend(add)
         with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False)

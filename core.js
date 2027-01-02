@@ -395,11 +395,9 @@ function adaptMemberTrains(trains, m, links, cidx, stationName) {
             // 主鍵加成員名才不會跨公司重複；不顯示車次的公司（車次是自編的）讓「|」之前留空
             const no = (x) => `${m.settings.show_train_id === false ? '|' : ''}${x}|${m.key}`;
             train.no = no(train.no);
-            (train.coupled_with || []).forEach(c => {
-                c.train_id = no(c.train_id);
-                if (c.station_id !== undefined) c.station_id = m.sid(c.station_id);
-            });
-        } else if (Array.isArray(train.coupled_with)) delete train.coupled_with;   // 跨成員主鍵已變，配對失效
+            (train.coupled_with || []).forEach(c => { c.train_id = no(c.train_id); });
+        }
+        (train.coupled_with || []).forEach(c => { if (c.station_id !== undefined) c.station_id = m.sid(c.station_id); });
         train._member = m.key;
         out.push(train);
     }
