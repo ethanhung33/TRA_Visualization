@@ -51,7 +51,7 @@ def collect_chars():
     for dirpath, _, filenames in os.walk(data_dir):
         # 只看前端會讀的 json/，略過爬蟲的原始資料
         if os.sep + 'json' not in dirpath + os.sep and dirpath != data_dir:
-            continue
+            filenames = [fn for fn in filenames if fn == 'tourist.json']    # 首頁的觀光列車清單
         for fn in filenames:
             if not fn.endswith('.json') or fn.startswith('raw_'):
                 continue

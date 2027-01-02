@@ -67,6 +67,11 @@ py tools/build_station_geo.py Taiwan/TRA     # 抓經緯度並自動排示意圖
 py tools/schematic_layout.py Taiwan/TRA     # 只重排示意圖
 ```
 
+**更新首頁的觀光列車清單**（觀光列車的行駛日或班表有變後）
+```
+py tools/build_tourist.py
+```
+
 **更新全日本路網圖的索引**（新增系統、改站或重爬時刻表後）
 ```
 py tools/build_network.py Japan          # 臺鐵、高鐵、捷運則是 Taiwan
@@ -154,6 +159,11 @@ worker 只載入那些、用 `prefix_ids` 組合成一份班表再查；符合�
 **`tools/neighbour.py`**：直通車的他社區間若對方已收錄，就從對方的成品班表取（JR_East⇄Tokyo_Metro、JR_East←Odakyu、近鉄←阪神）；對方重轉後要跟著重跑。
 **`tools/tourist_trains.py`**：駅探沒有列出的觀光列車（ろくもん、雪月花、おれんじ食堂、かんぱち・いちろく、或る列車、四國的小火車、TOHOKU EMOTION、丹後くろまつ、一万三千尺物語、瑞風、ななつ星、四季島 等），時刻與行駛日手寫在各系統的 `script/tourist_trains.json`，
 加進平日、假日兩檔；轉換腳本最後會自動呼叫。已公布停駛的車寫在同一檔的 `cancelled`，抓來的行駛日不完整時用 `redate` 整個換掉。各公司公布新的運行日後改 JSON，再跑 `tourist_trains.py` → `build_setting.py` → `pack_timetable.py`。
+**首頁的觀光列車分頁**（`main.js` 的 `TouristTrains`；`data/global.json` 日本的 `tourist` 分組）：清單手寫在 `data/Japan/tourist_spec.json`（名稱、區間、系統、班表裡的車種名稱），由 `tools/build_tourist.py` 從班表算出行駛日，寫成 `data/Japan/tourist.json`。
+改了行駛日、重轉有觀光列車的班表、或清單有增減後都要重跑（需要本機 JSON），否則首頁的「下次行駛」是舊的；車種名稱對不上班表時會警告。點下去開在下一個行駛日，路線是它全部行駛日走過的區間（整團行程只放當天的，在圖上改日期時由 `dateChanged` 換成那天的；沒開的日子在下方面板寫出最近的行駛日），支線排在分岔站那一側；`systems` 列了兩家以上的會臨時組合成一張圖。
+卡片圖片（選用）：原圖放 `data/Japan/raw/tourist/<列車名稱>.jpg`（不提交），`build_tourist.py` 裁成 16:9 縮圖存到 `data/Japan/tourist_images/`（要提交），沒有圖的列車只顯示文字。預設取正中間，車被裁到時在 `tourist_spec.json` 寫 `image_crop`（格式見工具檔頭）。
+**`train`**（view preset 的 lines 元素，選用）：這段只給哪一筆車次畫。整團行程當天的區間排不成一條時（四季島 上野→宇都宮→小山→岩瀬），`build_tourist.py` 的 `follow` 改照行駛順序排縱軸，走兩次的路段出現兩次，該車次一路往下畫；其他列車在重複的路段每次都畫（`drawTrains` 的 `passes`）。`stops` 是該車的停靠站（站名優先印）；`idle: true` 是前後兩筆之間沒有時刻的回送，補上最短的路讓縱軸連續，運行圖畫虛線。
+**`fixed`**（同上）：方向已排好，不自動翻轉。
 **`tour_only`**（車次，選用）：只賣整團行程的列車（瑞風、ななつ星、四季島、一万三千尺物語），只畫在運行圖上，轉乘查詢、等時圈、直達圖都略過。多日行程一天一筆，夜間與回送等沒有時刻的區間直接斷開。
 瑞風的時刻與出發日是官方的；四季島的時刻來自整理網站、已與官方行程頁的概略時刻核對，出發日只有整理網站；ななつ星的時刻與出發日都只有整理網站。三者都只收到 2027 年 2～3 月，之後行程改版、時刻未知，公布後要補。
 **`tools/through_types.py`**：直通車各區間的種別（都營、Metro、東急、京急、京成、京王、小田急、東武、西武；任一家重轉後都要最後再跑一次，可重複執行）。

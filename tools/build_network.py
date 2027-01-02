@@ -190,7 +190,7 @@ def build(country):
     for c in load(ROOT / "data/global.json")["countries"]:
         if c["id"] != country:
             continue
-        for s in [s for g in c.get("groups", [c]) for s in g["systems"]]:
+        for s in [s for g in c.get("groups", [c]) for s in g.get("systems", [])]:      # 觀光列車分頁沒有 systems
             if s["is_active"] and s["id"] not in {m["system"] for m in spec["members"]} \
                     and not load(base / s["id"] / "json/setting.json").get("compose"):
                 print(f"⚠️  {s['id']} 不在 network_spec.json 的 members")

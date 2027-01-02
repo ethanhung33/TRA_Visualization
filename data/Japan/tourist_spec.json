@@ -1,0 +1,74 @@
+{
+ "_note": "首頁「觀光列車」分頁的清單（手寫）。types＝班表裡的車種名稱（可多個），systems＝收錄它的系統，第一個是主要的；跨公司時全部列出，前端會臨時組合成一張圖。改完或重轉班表後執行 py tools/build_tourist.py",
+ "groups": [
+  {"name": "北海道", "trains": [
+   {"name": "流氷物語", "route": "網走～知床斜里", "systems": ["JR_Hokkaido"], "types": ["流氷物語"]},
+   {"name": "SL冬の湿原号", "route": "釧路～標茶", "systems": ["JR_Hokkaido"], "types": ["ＳＬ冬の湿原号"]},
+   {"name": "赤い星", "route": "札幌～網走、釧路～知床斜里", "systems": ["JR_Hokkaido"], "types": ["赤い星"]},
+   {"name": "青い星", "route": "旭川～富良野", "systems": ["JR_Hokkaido"], "types": ["青い星"]},
+   {"name": "薫風の丘", "route": "旭川～富良野", "systems": ["JR_Hokkaido"], "types": ["特急薫風の丘"]},
+   {"name": "富良野・美瑛ノロッコ号", "route": "旭川～富良野", "systems": ["JR_Hokkaido"], "types": ["富良野・美瑛ノロッコ号"], "image_crop": [0.435, 0.55, 1.8]},
+   {"name": "くしろ湿原ノロッコ号", "route": "釧路～塘路、川湯温泉", "systems": ["JR_Hokkaido"], "types": ["くしろ湿原ノロッコ号"]}
+  ]},
+  {"name": "東北", "trains": [
+   {"name": "リゾートしらかみ", "route": "秋田～青森（五能線）", "systems": ["JR_East"], "types": ["快速リゾートしらかみ"]},
+   {"name": "TOHOKU EMOTION", "route": "八戸～久慈", "systems": ["JR_East"], "types": ["TOHOKU EMOTION"]},
+   {"name": "海里", "route": "新潟～酒田", "systems": ["JR_East"], "types": ["快速海里"]},
+   {"name": "SATONO", "route": "仙台～女川", "systems": ["JR_East"], "types": ["快速だてSATONO"]},
+   {"name": "ひなび", "route": "盛岡～釜石、宮古、一ノ関～気仙沼", "systems": ["JR_East"], "types": ["快速ひなび 釜石", "快速ひなび 宮古", "快速ひなび 気仙沼"]},
+   {"name": "POKÉMON with YOU トレイン", "route": "一ノ関～気仙沼、盛岡～釜石", "systems": ["JR_East"], "types": ["快速ポケモントレイン気仙沼号", "快速ポケモントレイン釜石号"]},
+   {"name": "風っこストーブ", "route": "東北各線", "systems": ["JR_East"], "types": ["快速風っこストーブいわき号", "快速風っこストーブ冬灯り号", "快速風っこストーブ喜多方号", "快速風っこストーブ湯けむり号"]},
+   {"name": "TRAIN SUITE 四季島", "route": "上野發，東日本各地", "systems": ["JR_East", "Aoimori", "IGR_Iwate"], "types": ["TRAIN SUITE 四季島"], "image_crop": [0.5, 0.7, 1.2]}
+  ]},
+  {"name": "關東・甲信越", "trains": [
+   {"name": "サフィール踊り子", "route": "東京・新宿～伊豆急下田", "systems": ["JR_East"], "types": ["特急サフィール踊り子"]},
+   {"name": "SL大樹", "route": "下今市～鬼怒川温泉、東武日光", "systems": ["Tobu"], "types": ["SL大樹", "SL大樹ふたら", "DL大樹"]},
+   {"name": "HIGH RAIL 1375", "route": "小淵沢～小諸", "systems": ["JR_East"], "types": ["快速HIGH RAIL", "快速HIGH RAIL 星空"]},
+   {"name": "リゾートビューふるさと", "route": "長野～松本～南小谷", "systems": ["JR_East"], "types": ["快速リゾートビューふるさと"]},
+   {"name": "おいこっと", "route": "飯山線", "systems": ["JR_East"], "types": ["快速雪のおいこっと", "快速十日町雪見おいこっと"]},
+   {"name": "ろくもん", "route": "軽井沢～長野", "systems": ["Shinano_Railway", "JR_East"], "types": ["ろくもん"]},
+   {"name": "雪月花", "route": "上越妙高～糸魚川", "systems": ["Echigo_Tokimeki"], "types": ["雪月花"]}
+  ]},
+  {"name": "北陸", "trains": [
+   {"name": "一万三千尺物語", "route": "富山～泊、高岡", "systems": ["Ainokaze"], "types": ["一万三千尺物語"]},
+   {"name": "べるもんた", "route": "高岡～城端、氷見", "systems": ["JR_West"], "types": ["快速ベル・モンターニュ・エ・メールべるもんた"]},
+   {"name": "花嫁のれん", "route": "金沢～和倉温泉", "systems": ["JR_West", "IR_Ishikawa"], "types": ["特急花嫁のれん"]}
+  ]},
+  {"name": "關西", "trains": [
+   {"name": "しまかぜ", "route": "大阪難波・京都・近鉄名古屋～賢島", "systems": ["Kintetsu"], "types": ["観光特急しまかぜ"]},
+   {"name": "あをによし", "route": "大阪難波～近鉄奈良～京都", "systems": ["Kintetsu"], "types": ["観光特急あをによし"]},
+   {"name": "青の交響曲", "route": "大阪阿部野橋～吉野", "systems": ["Kintetsu"], "types": ["観光特急"]},
+   {"name": "GRAN天空", "route": "難波～極楽橋", "systems": ["Nankai"], "types": ["GRAN天空"]},
+   {"name": "嵯峨野トロッコ列車", "route": "トロッコ嵯峨～トロッコ亀岡", "systems": ["Sagano"], "types": ["トロッコ"]},
+   {"name": "丹後くろまつ", "route": "福知山～天橋立～西舞鶴", "systems": ["Tango"], "types": ["丹後くろまつ"]},
+   {"name": "丹後あかまつ", "route": "西舞鶴～天橋立", "systems": ["Tango"], "types": ["丹後あかまつ"]}
+  ]},
+  {"name": "中國地方", "trains": [
+   {"name": "TWILIGHT EXPRESS 瑞風", "route": "京都發，山陰・山陽", "systems": ["JR_West"], "types": ["TWILIGHT EXPRESS 瑞風"]},
+   {"name": "WEST EXPRESS 銀河", "route": "京都～下関", "systems": ["JR_West"], "types": ["特急銀河"]},
+   {"name": "etSETOra", "route": "福山～呉", "systems": ["JR_West"], "types": ["快速ｅｔｒａ"]},
+   {"name": "○○のはなし", "route": "新下関～東萩", "systems": ["JR_West"], "types": ["快速○○のはなし"]},
+   {"name": "ラ・マルことひら", "route": "岡山～琴平", "systems": ["JR_West", "JR_Shikoku"], "types": ["快速ラ・マルことひら"]},
+   {"name": "瀬戸大橋アンパンマントロッコ", "route": "岡山～琴平、高松", "systems": ["JR_Shikoku", "JR_West"], "types": ["瀬戸大橋アンパンマントロッコ"]}
+  ]},
+  {"name": "四國", "trains": [
+   {"name": "伊予灘ものがたり", "route": "松山～伊予大洲、八幡浜", "systems": ["JR_Shikoku"], "types": ["特急伊予灘ものがたり"]},
+   {"name": "四国まんなか千年ものがたり", "route": "多度津～大歩危", "systems": ["JR_Shikoku"], "types": ["特急四国まんなか千年ものがたり"]},
+   {"name": "志国土佐 時代の夜明けのものがたり", "route": "高知～窪川、奈半利", "systems": ["JR_Shikoku"], "types": ["特急志国土佐時代の夜明けのものがたり"]},
+   {"name": "藍よしのがわトロッコ", "route": "徳島～大歩危", "systems": ["JR_Shikoku"], "types": ["藍よしのがわトロッコ"]}
+  ]},
+  {"name": "九州", "trains": [
+   {"name": "ゆふいんの森", "route": "博多～由布院・別府", "systems": ["JR_Kyushu"], "types": ["特急ゆふいんの森"]},
+   {"name": "かんぱち・いちろく", "route": "博多～別府", "systems": ["JR_Kyushu"], "types": ["特急かんぱち", "特急いちろく"]},
+   {"name": "或る列車", "route": "博多～由布院", "systems": ["JR_Kyushu"], "types": ["特急或る列車"]},
+   {"name": "36ぷらす3", "route": "九州一周", "systems": ["JR_Kyushu", "Hisatsu_Orange"], "types": ["特急３６ぷらす３"]},
+   {"name": "ふたつ星4047", "route": "武雄温泉～長崎", "systems": ["JR_Kyushu"], "types": ["特急ふたつ星４０４７"]},
+   {"name": "あそぼーい！", "route": "熊本～宮地", "systems": ["JR_Kyushu"], "types": ["特急あそぼーい！"]},
+   {"name": "かわせみ やませみ", "route": "熊本～宮地", "systems": ["JR_Kyushu"], "types": ["特急かわせみやませみ", "特急かわせみ"]},
+   {"name": "A列車で行こう", "route": "熊本～三角", "systems": ["JR_Kyushu"], "types": ["特急Ａ列車で行こう"]},
+   {"name": "指宿のたまて箱", "route": "鹿児島中央～指宿", "systems": ["JR_Kyushu"], "types": ["特急指宿のたまて箱"]},
+   {"name": "おれんじ食堂", "route": "新八代～出水", "systems": ["Hisatsu_Orange", "JR_Kyushu"], "types": ["おれんじ食堂"]},
+   {"name": "ななつ星 in 九州", "route": "博多發，九州各地", "systems": ["JR_Kyushu", "Hisatsu_Orange"], "types": ["ななつ星 in 九州"]}
+  ]}
+ ]
+}

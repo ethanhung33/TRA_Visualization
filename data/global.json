@@ -339,6 +339,11 @@
                             "is_active": true
                         }
                     ]
+                },
+                {
+                    "id": "tourist",
+                    "chinese_name": "🚂 觀光列車",
+                    "tourist": "data/Japan/tourist.json"
                 }
             ]
         },

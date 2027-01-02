@@ -288,10 +288,11 @@ function getProcessedSegments(selectedSegments, topology) {
                 if (sIdx > eIdx) { stations.reverse(); userReversed = true; }
             }
         }
+        // fixed（選用）：方向已經排好，不要自動翻轉
         // gap（選用，km）：與前一段之間留的空白，用在換到不同車站時（岐阜 → 名鉄岐阜）
         // scale（選用）：這段的縱向比例，1 = 照里程（balanceScales 算出）
         // separateTrack：拓樸路段的 separate_track，只算真的走這段軌道的車（見 CLAUDE.md）
-        return { segId, stations, userReversed, gap: segInput.gap || 0, scale: segInput.scale || 1, separateTrack: !!seg.separate_track };
+        return { segId, stations, userReversed: userReversed || !!segInput.fixed, gap: segInput.gap || 0, scale: segInput.scale || 1, separateTrack: !!seg.separate_track };
     }).filter(Boolean);
 
 
@@ -436,10 +437,14 @@ function drawGrid(viewKey, layer = 'all') {
             if (!lastOpt || Math.abs(lastOpt.y - yPos) > 1.0) {
                 // slices：這個位置屬於哪幾段（交會站同時屬於前後兩段），列車相鄰兩站要同屬一段（或相接的兩段）才連線
                 lookupY[st.id].push({ y: yPos, segId: segId, slices: [sliceIdx], at: [] }); 
-                uniqueStations.push({ id: st.id, name: st.name, baseY: yPos, weight: st.weight || 0 });
+                const entry = { id: st.id, name: st.name, baseY: yPos, weight: st.weight || 0 };
+                uniqueStations.push(entry);
+                lookupY[st.id][lookupY[st.id].length - 1].entry = entry;
             } else if (!lastOpt.slices.includes(sliceIdx)) {
                 lastOpt.slices.push(sliceIdx);
             }
+            // 順著車排的圖：那班車的停靠站，站名優先印出來
+            if (selectedSegments[sliceIdx]?.stops?.includes(st.id)) lookupY[st.id][lookupY[st.id].length - 1].entry.stop = true;
             // at：[段, 在段內的順位, 里程]，供 canBridge 判斷兩站在圖上是否相鄰。
             // separate_track 的段不記：走別條路的車（經新函館北斗的特急）不可連過藤城支線
             if (!data.separateTrack) lookupY[st.id][lookupY[st.id].length - 1].at.push([sliceIdx, stIdx, st.km]);
@@ -512,13 +517,13 @@ function drawGrid(viewKey, layer = 'all') {
                 key: `${copy}:${idx}`,
                 y: y,
                 baseY: st.baseY,
-                weight: window.globalStationWeights[String(st.id)] || 0
+                weight: st.stop ? Infinity : window.globalStationWeights[String(st.id)] || 0
             });
         });
     }
 
     // 2. 全域排序：權重由大到小！(確保含金量最高的大站優先處理)
-    labelCandidates.sort((a, b) => (b.weight - a.weight) || (a.y - b.y));
+    labelCandidates.sort((a, b) => (a.weight === b.weight ? a.y - b.y : b.weight - a.weight));
 
     let drawnYList = [];
     const MIN_SPACING = 18; // 🌟 容許的最小垂直距離
@@ -809,6 +814,20 @@ function drawTrains() {
     const viewSegIds = new Set((presetObj?.lines || []).map(l => typeof l === 'string' ? l : l.id));
     const strictSegIds = presetObj?.strict_segments ? viewSegIds : null;
 
+    // 切片有 train（選用）：縱軸照這班車的行駛順序排，走兩次的路段會出現兩次，該車次只畫在自己的切片上
+    const ownSlices = new Map();
+    (presetObj?.lines || []).forEach((l, i) => {
+        if (l.train) ownSlices.set(l.train, (ownSlices.get(l.train) || new Set()).add(i));
+    });
+    // 其他列車則每次出現都畫：切片分成幾組（組內沒有重複的區間），一組畫一遍
+    const passes = [];
+    if (ownSlices.size) presetObj.lines.forEach((l, i) => {
+        const [lo, hi] = [Math.min(l.from, l.to), Math.max(l.from, l.to)];
+        const now = passes[passes.length - 1];
+        if (!now || now.some(({ id, lo: a, hi: b }) => id === l.id && lo < b && hi > a)) passes.push([{ i, id: l.id, lo, hi }]);
+        else now.push({ i, id: l.id, lo, hi });
+    });
+
     const topoSegById = topology ? buildTopoSegIndex(topology) : new Map();   // 首頁階段還沒載入路線
     const drawnCoupledSegments = new Set();
 
@@ -825,6 +844,20 @@ function drawTrains() {
     // 🌟 注意：這裡不要有任何 ctx.save() 或 ctx.translate()！
     // 直接緊接著宣告 drawSingleTrain
     const drawSingleTrain = (train, isVIP, isHovered, isPartner = false) => {
+        const own = ownSlices.size && !train._isYesterday
+            ? ownSlices.get((train._nos || [String(train.no)]).find(no => ownSlices.has(no))) : null;
+        if (own || !passes.length) drawOnce(train, isVIP, isHovered, isPartner, own, null, true);
+        else {
+            train._hitPoints = [];
+            passes.forEach(pass => {
+                // 只碰到一站的不畫，否則會留下孤立的點與站名
+                const on = new Set(train.segments.flatMap(seg => seg.s).filter(id => lookupY[id]?.some(o => pass.some(p => o.slices.includes(p.i)))));
+                if (on.size > 1) drawOnce(train, isVIP, isHovered, isPartner, null, pass, false);
+            });
+        }
+    };
+    // own：這班車自己的切片；pass：這一遍只畫這幾個切片；fresh：清掉上次的麵包屑（分幾遍畫時要接著記）
+    const drawOnce = (train, isVIP, isHovered, isPartner, own, pass, fresh) => {
         // ==========================================
         // 🌟 1. 先決定這台車「原本的」顏色和粗細
         // ==========================================
@@ -867,7 +900,7 @@ function drawTrains() {
         if (!train._hitPoints) {
             train._hitPoints = [];
         }
-        train._hitPoints.length = 0; // 這樣可以清空陣列，但不會產生垃圾！ 
+        if (fresh) train._hitPoints.length = 0; // 這樣可以清空陣列，但不會產生垃圾！ 
 
         // 🚀 視口剔除：整車時間範圍完全在畫面左右之外時，直接跳過昂貴的座標運算與繪製。
         // （大型路線如 JR西日本 數千班車，縮放時可避免每幀為離畫面的車重算座標 → 大幅減卡頓）
@@ -912,9 +945,12 @@ function drawTrains() {
             for (let i = 0; i < seg.s.length; i++) {
                 let st_id = seg.s[i];
                 let options = lookupY[st_id];
+                // 順著這班車排的圖：只會往下走，取自己的切片裡還沒走過的第一個位置
+                if (own && options) options = options.filter(o => o.slices.some(s => own.has(s)) && (trainLastBaseY === null || o.y >= trainLastBaseY - 1)).slice(0, 1);
+                if (pass && options) options = options.filter(o => pass.some(p => o.slices.includes(p.i)));
                 if (!options || options.length === 0) { unwrappedCoords.push(null); breakBefore.push(false); prevOpt = null; continue; }
 
-                let matchedOpt = options.find(opt => opt.segId === seg.id);
+                let matchedOpt = options.find(opt => pass ? pass.some(p => p.id === seg.id && opt.slices.includes(p.i)) : opt.segId === seg.id);
                 let chosen = options[0];
                 if (matchedOpt) {
                     chosen = matchedOpt;
@@ -1010,7 +1046,9 @@ function drawTrains() {
 
                     // 把算好的真實座標存起來 (麵包屑)
                     train._hitPoints.push({ x: x_arr, y: y });
-                    if (seg.v[i] !== 2) {
+                    // 標成通過但有停留時間的（在不載客的地方折返，如四季島的東大宮）也要畫水平線，否則會變成斜的
+                    const stays = seg.v[i] !== 2 || seg.t[i * 2 + 1] - seg.t[i * 2] >= 1;
+                    if (stays) {
                         train._hitPoints.push({ x: x_dep, y: y });
                     }
 
@@ -1026,7 +1064,7 @@ function drawTrains() {
                     }
 
                     // 畫自己的停靠水平線
-                    if (seg.v[i] !== 2) {
+                    if (stays) {
                         ctx.lineTo(x_dep, y); 
                     }
                 }
@@ -1694,7 +1732,8 @@ function drawTrains() {
                             // copy 編號納入 key：環狀圖每個複製版各自獨立，不互相抑制
                             // 原始時間納入 key：跨夜殘影與今日車在同站同名但時間相差 1440（不同 x 位置不重疊），需各自印出
                             let _tKey = (seg.t[i * 2] !== "" && seg.t[i * 2] != null) ? seg.t[i * 2] : seg.t[i * 2 + 1];
-                            let uniqueKey = `${copy}_${seg.s[i]}_${_tKey}_${displayText}`;
+                            // 位置納入 key：順著車排的圖，同一站可能出現兩次
+                            let uniqueKey = `${passes.length ? Math.round(y) : ''}_${copy}_${seg.s[i]}_${_tKey}_${displayText}`;
                             if (printedStationTexts.has(uniqueKey)) {
                                 displayText = ""; 
                             } else {
@@ -1832,7 +1871,48 @@ function drawTrains() {
     // 第四次：畫點擊的主角 VIP 車 (永遠壓在最上面，也就是那條黃線)
     if (vipTrain) drawSingleTrain(vipTrain, true, false, false); 
 
+    drawIdleRuns(presetObj?.lines || [], (no) => {
+        const train = timetable.find(t => !t._isYesterday && (t._nos || [String(t.no)]).includes(no));
+        return train && activeTrainTypes.has(train.type) && (!activeRouteFilterTrains || activeRouteFilterTrains.has(String(train.no)))
+            && (!stationChainSet || stationChainSet.has(String(train.no))) ? train : null;
+    });
+
     ctx.restore();
+}
+
+// 順著車排的圖（切片有 idle）：兩筆車次之間的回送沒有公布時刻，以虛線連起來
+function drawIdleRuns(lines, trainOf) {
+    for (let i = 0; i < lines.length; i++) {
+        if (!lines[i].idle) continue;
+        const first = i;
+        while (lines[i + 1]?.idle) i++;
+        const before = trainOf(lines[first - 1]?.train), after = trainOf(lines[i + 1]?.train);
+        if (!before || !after) continue;
+        const yOf = (slice, index) => {
+            const st = topology.segments.find(s => s.id === lines[slice].id).stations[index];
+            return lookupY[st.id].find(o => o.slices.includes(slice)).y + CONFIG.paddingTop;
+        };
+        const x1 = timeToX(before.segments[before.segments.length - 1].t.slice(-1)[0]), y1 = yOf(first, lines[first].from);
+        const x2 = timeToX(after.segments[0].t[0]), y2 = yOf(i, lines[i].to);
+        ctx.save();
+        ctx.strokeStyle = ctx.fillStyle = getColor(getTrainColorValue(before.type));
+        ctx.globalAlpha = 0.6;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        const text = '時刻未公布';
+        ctx.font = "13px 'GlowSans', sans-serif";
+        if (Math.abs(x2 - x1) > ctx.measureText(text).width + 20) {
+            ctx.globalAlpha = 0.9;
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(text, (x1 + x2) / 2 + 6, (y1 + y2) / 2 - 4);
+        }
+        ctx.restore();
+    }
 }
 
 // ==========================================
@@ -6197,11 +6277,15 @@ async function loadTimetableData(dateOrType, { redraw = true } = {}) {
         updateBottomPanel(null);
 
         // 🌟 破案關鍵：切換平假日後，必須重新掃描新班表，生出專屬的車種按鈕！
+        const typesBefore = [...activeTrainTypes];      // buildUI 會把車種全部勾回來
         buildUI();
         updateTrainTypeVisibility();
 
         // 重新繪製新的一天的畫布（初次載入由 init 定位鏡頭後再畫）
-        if (redraw) redrawAll();
+        if (redraw) {
+            TouristTrains.dateChanged(typesBefore);
+            redrawAll();
+        }
 
     } catch (e) {
         alert(typeof DecompressionStream === 'undefined'
@@ -6284,11 +6368,13 @@ function makeCountryCard(country) {
     const tabs = make('div', 'home-row home-groups');
     const show = (group) => {
         country.groups.forEach((g, i) => tabs.children[i].setAttribute('aria-pressed', g === group));
-        systems.replaceChildren(...group.systems.map(makeSystemBtn));
+        systems.classList.toggle('tourist', !!group.tourist);
+        if (group.tourist) TouristTrains.fill(systems, group, country);
+        else systems.replaceChildren(...group.systems.map(makeSystemBtn));
     };
     country.groups.forEach(group => {
         const tab = make('button', 'home-group', group.chinese_name);
-        tab.appendChild(make('span', 'count', group.systems.length));
+        if (group.systems) tab.appendChild(make('span', 'count', group.systems.length));
         tab.onclick = () => {
             show(group);
             try { localStorage.setItem(storageKey, group.id); } catch { /* 瀏覽器不給存就算了 */ }
@@ -6300,6 +6386,158 @@ function makeCountryCard(country) {
     show(country.groups.find(g => g.id === last) || country.groups[0]);
     card.append(tabs, systems);
     return card;
+}
+
+// ==========================================
+// 🚂 首頁的觀光列車分頁（global.json 分組的 tourist）
+//   清單由 tools/build_tourist.py 產生。點一種列車：開在下一個行駛日，路線只含它走的區間（已在工具裡排好）、車種只勾它
+// ==========================================
+const TouristTrains = (() => {
+    const DAY = 86400000;
+    const files = new Map();       // 網址 → 內容（Promise）
+    const get = (url) => {
+        if (!files.has(url)) files.set(url, fetch(url, { cache: 'no-cache' }).then(res => {
+            if (!res.ok) throw new Error(`${url} ${res.status}`);
+            return res.json();
+        }).catch(e => { files.delete(url); throw e; }));
+        return files.get(url);
+    };
+    const isoDay = (ms) => new Date(ms).toISOString().slice(0, 10);
+
+    // 那天有沒有開。規則與 core.js 的 dayFilter 一致
+    function runs({ days }, holidays, date) {
+        if (days.dates?.includes(date)) return true;
+        const off = days[holidays.has(date) || [0, 6].includes(new Date(date).getUTCDay()) ? 'holiday' : 'weekday'];
+        return !!off && !off.includes(date);
+    }
+    // 從 date 起（含）往後（step = 1）或往前（-1）最近的行駛日
+    function nearest(item, holidays, date, step) {
+        const start = Date.parse(date);
+        for (let i = 0; i < 400; i++) {
+            const day = isoDay(start + i * step * DAY);
+            if (runs(item, holidays, day)) return day;
+        }
+        return null;
+    }
+    // 今天起最近的行駛日；已公布的都過了就取最後一天
+    function nextRun(item, holidays, today) {
+        const date = nearest(item, holidays, today, 1);
+        return date ? { date, past: false } : { date: item.days.dates[item.days.dates.length - 1], past: true };
+    }
+
+    function dayText(date, today) {
+        const [y, m, d] = date.split('-').map(Number);
+        return `${y === Number(today.slice(0, 4)) ? '' : `${y}/`}${m}/${d}（${'日一二三四五六'[new Date(date).getUTCDay()]}）`;
+    }
+    function dayLabel({ date, past }, today) {
+        if (date === today) return '今天行駛';
+        return past ? `已結束，最後 ${dayText(date, today)}` : `下次 ${dayText(date, today)}`;
+    }
+
+    async function fill(box, group, country) {
+        const mine = box._tourist = {};      // 載入途中又切到別的分頁就不填
+        const still = () => box._tourist === mine && box.classList.contains('tourist');
+        box.replaceChildren('載入中…');
+        try {
+            const [index, network] = await Promise.all([get(group.tourist), get(country.network.path)]);
+            const calendars = new Map(await Promise.all([...new Set(index.groups.flatMap(g => g.trains.map(t => t.calendar)))]
+                .map(async url => [url, new Set(url ? await get(url) : [])])));
+            if (!still()) return;
+            const today = isoDay(Date.now() + network.timezone_offset * 3600000);
+            box.replaceChildren(...index.groups.flatMap(g => {
+                const head = document.createElement('h3');
+                head.textContent = g.name;
+                return [head, ...g.trains.map(item => {
+                    const run = nextRun(item, calendars.get(item.calendar), today);
+                    const btn = document.createElement('button');
+                    btn.className = 'tourist-btn';
+                    btn.classList.toggle('past', run.past);
+                    if (item.color) {
+                        btn.style.setProperty('--dark', item.color[0]);
+                        btn.style.setProperty('--light', item.color[1]);
+                    }
+                    if (item.image) {
+                        const img = document.createElement('img');
+                        Object.assign(img, { loading: 'lazy', alt: '', width: 640, height: 360, src: item.image, onerror: () => img.remove() });
+                        btn.append(img);
+                    }
+                    const line = (tag, text) => { const el = document.createElement(tag); el.textContent = text; btn.append(el); };
+                    line('b', item.name);
+                    line('span', item.route);
+                    line('small', dayLabel(run, today) + (item.tour_only ? '・整團行程' : ''));
+                    btn.onclick = () => open(item, run.date, country, network, calendars.get(item.calendar));
+                    return btn;
+                })];
+            }));
+        } catch (e) {
+            console.error('無法載入觀光列車清單', e);
+            if (still()) box.replaceChildren('無法載入觀光列車清單，請檢查網路後再試一次');
+        }
+    }
+
+    async function open(item, date, country, network, holidays) {
+        let given = null;
+        if (item.compose) {      // 跨公司：臨時組合成一個系統，同全國路網圖選線
+            given = {
+                system_id: 'custom_path', system_name: item.name, network_country: country, start_date: date,
+                data_fetch_strategy: 'WEEKEND_FILE', calendar_type: 'WEEKDAY_BITMAP', holiday_calendar: network.holiday_calendar,
+                prefix_ids: true, compose: item.compose, compose_main: item.path, station_links: item.station_links,
+            };
+            NetworkMap.setCountry(country);
+        }
+        const path = given ? `data/${country.id}/` : item.path;
+        await enterSystem(path, given, date);
+        if (currentSystemPath !== path || (given && settings !== given)) return;     // 載入途中又開了別的系統
+        show(item, holidays, date, true);
+    }
+
+    // 畫出那天走的路線。only：車種只勾這種列車，並縮放到整段行程
+    function show(item, holidays, date, only) {
+        const trains = timetable.filter(t => !t._isYesterday && item.types.includes(t.type));
+        if (!trains.length) return;
+        if (only) checkTypes(trains.map(t => t.type));
+        const index = item.lines ? 0 : item.by_day[date], old = settings.view_presets[CUSTOM_VIEW_KEY];
+        const moved = old?.tourist?.item !== item || old.tourist.index !== index;      // 每天路線都一樣的車換日期時不必重設
+        if (moved) {
+            const lines = (item.lines || item.routes[index]).map(sl => ({ ...sl, fixed: true }));
+            settings.view_presets[CUSTOM_VIEW_KEY] = { name: `🚂 ${item.name}`, lines, view_type: 'LINEAR', button_color: ['#FFB300', '#F57F17'], tourist: { item, holidays, index } };
+            buildRouteSelector();
+            handleRouteSwitch(CUSTOM_VIEW_KEY, true);
+        }
+        if (!moved && !only) return;
+        const times = trains.flatMap(t => t.segments.flatMap(s => s.is_other ? [] : s.t)).filter(x => x !== null);
+        fitToSpan(times.reduce((a, b) => Math.min(a, b)), times.reduce((a, b) => Math.max(a, b)));
+    }
+
+    function checkTypes(types) {
+        activeTrainTypes = new Set(types);
+        document.querySelectorAll('#train-type-container .pill-btn').forEach(b => { if (b._updateStyle) b._updateStyle(); });
+        (window._allGroupUpdateFns || []).forEach(fn => fn());
+    }
+
+    // 在圖上改日期後（loadTimetableData）：還在看這種列車時，路線換成那天走的。before：改日期前勾選的車種
+    function dateChanged(before) {
+        const now = currentRouteView === CUSTOM_VIEW_KEY && settings?.view_presets?.[CUSTOM_VIEW_KEY]?.tourist;
+        if (!now) return;
+        const { item, holidays } = now, only = before.length > 0 && before.every(t => item.types.includes(t));
+        if (runs(item, holidays, currentDate)) return show(item, holidays, currentDate, only);
+        if (only) checkTypes(item.types);        // 沒開的日子：維持只看這種車（圖是空的），並告知哪天有開
+        const near = [nearest(item, holidays, currentDate, -1), nearest(item, holidays, currentDate, 1)].filter(Boolean);
+        const text = document.querySelector('#bottom-bar span');
+        if (text) text.textContent = `${item.name} 這天沒有行駛，最近的行駛日：${near.map(d => dayText(d, currentDate)).join('、')}`;
+    }
+
+    return { fill, dateChanged };
+})();
+
+// 縮放到整段行程一眼看完：起訖站都在畫面內，時間約佔寬度七成
+function fitToSpan(dep, arr) {
+    const wrapper = document.getElementById('canvas-wrapper');
+    const room = wrapper.clientHeight - CONFIG.paddingTop - 100;
+    if (room > 0 && loopKm > 0) CONFIG.scaleY = CONFIG.scaleY_fit = Math.min(room / loopKm, CONFIG.scaleY);
+    CONFIG.scaleX = Math.min(wrapper.clientWidth * 0.7 / Math.max(arr - dep, 20), 40);
+    camera.x = timeToX((dep + arr) / 2) - wrapper.clientWidth / 2;
+    redrawAll();
 }
 
 async function loadSystemMenu() {
@@ -9281,14 +9519,7 @@ const TransferUI = (() => {
         buildRouteSelector();
         handleRouteSwitch(CUSTOM_VIEW_KEY, true);
 
-        // 縮放到整段行程一眼看完：起訖站都在畫面內，時間約佔寬度七成
-        const wrapper = $('canvas-wrapper');
-        const room = wrapper.clientHeight - CONFIG.paddingTop - 100;
-        if (room > 0 && loopKm > 0) CONFIG.scaleY = CONFIG.scaleY_fit = Math.min(room / loopKm, CONFIG.scaleY);
-        const span = Math.max(j.arr - j.dep, 20);
-        CONFIG.scaleX = Math.min(wrapper.clientWidth * 0.7 / span, 40);
-        camera.x = timeToX((j.dep + j.arr) / 2) - wrapper.clientWidth / 2;
-        redrawAll();
+        fitToSpan(j.dep, j.arr);
     }
 
     // 過濾集合：只有行程的列車，或全部列車。一律用新的集合物件，isShown 才認得出是不是自己設的
