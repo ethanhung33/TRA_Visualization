@@ -16,6 +16,7 @@ PALETTE = {
     "特急": ["#FF7B7B", "#C62828"],
 }
 LINER = ["#B98EFF", "#6A1B9A"]
+TOURIST = json.loads((Path(__file__).parent / "tourist_trains.json").read_text(encoding="utf-8"))["types"]
 FALLBACK = [["#F5B7B1", "#943126"], ["#A9DFBF", "#196F3D"], ["#F9E79F", "#9A7D0A"], ["#D7BDE2", "#5B2C6F"]]
 
 if __name__ == "__main__":
@@ -26,6 +27,8 @@ if __name__ == "__main__":
     for t in sorted(types):
         if t in PALETTE:
             color["普通" if t == "普通" else ("特急" if t == "特急" else "快速")][t] = PALETTE[t]
+        elif t in TOURIST:
+            color.setdefault("観光列車", {})[t] = TOURIST[t]
         elif "ライナー" in t:
             color["快速"][t] = LINER
         else:

@@ -10422,7 +10422,7 @@ const DirectMap = (() => {
     // ---- 從本站出發的每一次搭乘 ----
     function collect(loaded) {
         const read = createReader(loaded), byNo = new Map();
-        const trains = timetable.filter(t => !t._isYesterday && t.segments);
+        const trains = timetable.filter(t => !t._isYesterday && t.segments && !t.tour_only);
         trains.forEach(t => { if (!byNo.has(noOf(t))) byNo.set(noOf(t), t); });
 
         // 不必下車就能坐到的下一班：{ i: 本車第幾站, next, j: 接到對方第幾站 }

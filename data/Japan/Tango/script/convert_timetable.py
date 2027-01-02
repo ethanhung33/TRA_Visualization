@@ -20,6 +20,7 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools"))
+import tourist_trains   # noqa: E402
 import ekitan   # noqa: E402
 from opday import OpCalendar   # noqa: E402
 
@@ -185,6 +186,7 @@ def main():
     days = apply_run_days(ekitan.load_days(JSON_DIR))
     for day in ("weekday", "holiday"):
         convert_file(days[day], f"timetable_{day}.json", STATION_INFO)
+    tourist_trains.apply(JSON_DIR.parent)          # 手寫的觀光列車（script/tourist_trains.json）
 
 
 if __name__ == "__main__":

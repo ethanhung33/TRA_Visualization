@@ -4,6 +4,10 @@
   "瀬戸大橋アンパンマントロッコ": [
    "#F8BBD0",
    "#C2185B"
+  ],
+  "TWILIGHT EXPRESS 瑞風": [
+   "#6FCF97",
+   "#0B5D3B"
   ]
  },
  "trains": [
@@ -558,6 +562,337 @@
      },
      "児島 14:23",
      "岡山 14:54"
+    ]
+   ]
+  },
+  {
+   "no": "山陰下り 1日目",
+   "type": "TWILIGHT EXPRESS 瑞風",
+   "source": "https://www.twilightexpress-mizukaze.jp/operation/sanin_outbound.html（時刻）、https://www.twilightexpress-mizukaze.jp/pdf/mizukaze_260525_no31.pdf、mizukaze_260825_no32.pdf（出發日）",
+   "note": "官方只公布主要停車站，其餘依里程內插；夜間行駛的區間沒有公布，分日斷開。2027年4月以後的時刻還沒公布；2027年3月13日出發的是另一個行程（名湯の地），時刻未公布",
+   "tour_only": true,
+   "dates": [
+    "2026-12-19",
+    "2027-01-23",
+    "2027-02-20",
+    "2027-02-27"
+   ],
+   "runs": [
+    [
+     "京都 10:40-10:54",
+     "山家 12:10-12:31",
+     "城崎温泉 14:11-14:36",
+     "香住 15:03-16:32",
+     "浜坂 16:52-18:18"
+    ]
+   ]
+  },
+  {
+   "no": "山陰下り 2日目",
+   "type": "TWILIGHT EXPRESS 瑞風",
+   "source": "https://www.twilightexpress-mizukaze.jp/operation/sanin_outbound.html（時刻）、https://www.twilightexpress-mizukaze.jp/pdf/mizukaze_260525_no31.pdf、mizukaze_260825_no32.pdf（出發日）",
+   "note": "官方只公布主要停車站，其餘依里程內插；夜間行駛的區間沒有公布，分日斷開。2027年4月以後的時刻還沒公布；2027年3月13日出發的是另一個行程（名湯の地），時刻未公布",
+   "tour_only": true,
+   "dates": [
+    "2026-12-20",
+    "2027-01-24",
+    "2027-02-21",
+    "2027-02-28"
+   ],
+   "runs": [
+    [
+     "須佐 7:21-7:40",
+     "益田 8:13-8:33"
+    ],
+    [
+     "益田 8:13-8:33",
+     "須佐 9:04-9:23",
+     "東萩 10:02-10:16",
+     "長門市 10:50-11:02"
+    ],
+    [
+     "長門市 10:50-11:02",
+     "東萩 11:34-12:22"
+    ],
+    [
+     "東萩 11:34-12:22",
+     "阿川 13:59-14:18",
+     "黒井村 15:03-15:15",
+     "下関 15:56"
+    ]
+   ]
+  },
+  {
+   "no": "山陰上り 1日目",
+   "type": "TWILIGHT EXPRESS 瑞風",
+   "source": "https://www.twilightexpress-mizukaze.jp/operation/sanin_inbound.html（時刻）、https://www.twilightexpress-mizukaze.jp/pdf/mizukaze_260525_no31.pdf、mizukaze_260825_no32.pdf（出發日）",
+   "note": "官方只公布主要停車站，其餘依里程內插；夜間行駛的區間沒有公布，分日斷開。2027年4月以後的時刻還沒公布",
+   "tour_only": true,
+   "dates": [
+    "2026-12-21",
+    "2027-01-25",
+    "2027-03-08",
+    "2027-03-15"
+   ],
+   "runs": [
+    [
+     "下関 7:37-9:14",
+     "温泉津 14:21-14:53"
+    ],
+    [
+     "温泉津 14:21-14:53",
+     "浜田 15:28-16:01"
+    ],
+    [
+     "浜田 15:28-16:01",
+     "温泉津 16:42-17:26"
+    ]
+   ]
+  },
+  {
+   "no": "山陰上り 2日目",
+   "type": "TWILIGHT EXPRESS 瑞風",
+   "source": "https://www.twilightexpress-mizukaze.jp/operation/sanin_inbound.html（時刻）、https://www.twilightexpress-mizukaze.jp/pdf/mizukaze_260525_no31.pdf、mizukaze_260825_no32.pdf（出發日）",
+   "note": "官方只公布主要停車站，其餘依里程內插；夜間行駛的區間沒有公布，分日斷開。2027年4月以後的時刻還沒公布",
+   "tour_only": true,
+   "dates": [
+    "2026-12-22",
+    "2027-01-26",
+    "2027-03-09",
+    "2027-03-16"
+   ],
+   "runs": [
+    [
+     "青谷 7:30-8:06",
+     "宝木 8:15-8:42",
+     "鳥取 9:04-11:18",
+     "東浜 11:44-12:41",
+     "浜坂 12:51-13:11",
+     "京都 17:13-17:21"
+    ]
+   ]
+  },
+  {
+   "no": "びわ湖せとうち下り 1日目",
+   "type": "TWILIGHT EXPRESS 瑞風",
+   "source": "https://www.twilightexpress-mizukaze.jp/operation/biwako_outbound.html（時刻）、https://www.twilightexpress-mizukaze.jp/pdf/mizukaze_260525_no31.pdf、mizukaze_260825_no32.pdf（出發日）",
+   "note": "官方只公布主要停車站，其餘依里程內插；夜間行駛的區間沒有公布，分日斷開。2027年4月以後的時刻還沒公布",
+   "tour_only": true,
+   "dates": [
+    "2026-12-05",
+    "2026-12-12",
+    "2027-01-09",
+    "2027-01-16",
+    "2027-01-30",
+    "2027-02-06"
+   ],
+   "runs": [
+    [
+     "京都 10:12-10:22",
+     "おごと温泉 10:40-11:05",
+     "安曇川 11:33-11:47",
+     "近江塩津 12:11-12:29"
+    ],
+    [
+     "近江塩津 12:11-12:29",
+     "木ノ本 12:40-16:08",
+     "安土 16:56-17:13"
+    ]
+   ]
+  },
+  {
+   "no": "びわ湖せとうち下り 2日目",
+   "type": "TWILIGHT EXPRESS 瑞風",
+   "source": "https://www.twilightexpress-mizukaze.jp/operation/biwako_outbound.html（時刻）、https://www.twilightexpress-mizukaze.jp/pdf/mizukaze_260525_no31.pdf、mizukaze_260825_no32.pdf（出發日）",
+   "note": "官方只公布主要停車站，其餘依里程內插；夜間行駛的區間沒有公布，分日斷開。2027年4月以後的時刻還沒公布",
+   "tour_only": true,
+   "dates": [
+    "2026-12-06",
+    "2026-12-13",
+    "2027-01-10",
+    "2027-01-17",
+    "2027-01-31",
+    "2027-02-07"
+   ],
+   "runs": [
+    [
+     "岩国 8:51-9:15",
+     "西広島 9:57-10:11"
+    ],
+    [
+     "西広島 9:57-10:11",
+     "由宇 11:12-11:27"
+    ],
+    [
+     "由宇 11:12-11:27",
+     "岩国 11:46-12:13"
+    ],
+    [
+     "岩国 11:46-12:13",
+     "厚東 14:29-15:09",
+     "下関 15:56"
+    ]
+   ]
+  },
+  {
+   "no": "びわ湖せとうち上り 1日目",
+   "type": "TWILIGHT EXPRESS 瑞風",
+   "source": "https://www.twilightexpress-mizukaze.jp/operation/biwako_inbound.html（時刻）、https://www.twilightexpress-mizukaze.jp/pdf/mizukaze_260525_no31.pdf、mizukaze_260825_no32.pdf（出發日）",
+   "note": "官方只公布主要停車站，其餘依里程內插；夜間行駛的區間沒有公布，分日斷開。2027年4月以後的時刻還沒公布",
+   "tour_only": true,
+   "dates": [
+    "2027-03-29"
+   ],
+   "runs": [
+    [
+     "下関 7:37-9:26",
+     "柳井 11:55-12:37"
+    ],
+    [
+     "柳井 11:55-12:37",
+     "防府 13:39-13:56",
+     "大道 14:03-16:22"
+    ],
+    [
+     "大道 14:03-16:22",
+     "防府 16:30-16:58"
+    ]
+   ]
+  },
+  {
+   "no": "びわ湖せとうち上り 2日目",
+   "type": "TWILIGHT EXPRESS 瑞風",
+   "source": "https://www.twilightexpress-mizukaze.jp/operation/biwako_inbound.html（時刻）、https://www.twilightexpress-mizukaze.jp/pdf/mizukaze_260525_no31.pdf、mizukaze_260825_no32.pdf（出發日）",
+   "note": "官方只公布主要停車站，其餘依里程內插；夜間行駛的區間沒有公布，分日斷開。2027年4月以後的時刻還沒公布",
+   "tour_only": true,
+   "dates": [
+    "2027-03-30"
+   ],
+   "runs": [
+    [
+     "近江八幡 9:14-9:59",
+     "安土 10:48-11:39"
+    ],
+    [
+     "安土 10:48-11:39",
+     "近江八幡 11:44-13:00"
+    ],
+    [
+     "近江八幡 11:44-13:00",
+     "河瀬 13:56-14:11",
+     "近江塩津 14:55-15:05"
+    ],
+    [
+     "近江塩津 14:55-15:05",
+     "近江舞子 15:38-15:59",
+     "京都 16:45-17:16"
+    ]
+   ]
+  },
+  {
+   "no": "せとうち山陰周遊 1日目",
+   "type": "TWILIGHT EXPRESS 瑞風",
+   "source": "https://www.twilightexpress-mizukaze.jp/operation/round.html（時刻）、https://www.twilightexpress-mizukaze.jp/pdf/mizukaze_260525_no31.pdf、mizukaze_260825_no32.pdf（出發日）",
+   "note": "官方只公布主要停車站，其餘依里程內插；夜間行駛的區間沒有公布，分日斷開。2027年4月以後的時刻還沒公布",
+   "tour_only": true,
+   "dates": [
+    "2026-12-16",
+    "2027-01-20",
+    "2027-01-27",
+    "2027-02-03",
+    "2027-02-24",
+    "2027-03-10",
+    "2027-03-24",
+    "2027-03-31"
+   ],
+   "runs": [
+    [
+     "京都 10:12-10:22",
+     "茨木 10:45-11:04",
+     "新大阪 11:13-11:41",
+     "~上郡 13:31",
+     "倉敷 14:32-15:06"
+    ],
+    [
+     "倉敷 14:32-15:06",
+     "中庄 15:12-15:52"
+    ],
+    [
+     "中庄 15:12-15:52",
+     "倉敷 15:58-17:52"
+    ]
+   ]
+  },
+  {
+   "no": "せとうち山陰周遊 宍道→松江 2日目",
+   "type": "TWILIGHT EXPRESS 瑞風",
+   "source": "https://www.twilightexpress-mizukaze.jp/operation/round.html（時刻）、https://www.twilightexpress-mizukaze.jp/pdf/mizukaze_260525_no31.pdf、mizukaze_260825_no32.pdf（出發日）",
+   "note": "官方只公布主要停車站，其餘依里程內插；夜間行駛的區間沒有公布，分日斷開。2027年4月以後的時刻還沒公布",
+   "tour_only": true,
+   "dates": [
+    "2026-12-17",
+    "2027-01-21",
+    "2027-01-28",
+    "2027-02-04",
+    "2027-02-25",
+    "2027-03-11",
+    "2027-03-25",
+    "2027-04-01"
+   ],
+   "runs": [
+    [
+     "宍道 7:53-8:36",
+     "松江 8:51-9:08"
+    ]
+   ]
+  },
+  {
+   "no": "せとうち山陰周遊 松江→宍道 2日目",
+   "type": "TWILIGHT EXPRESS 瑞風",
+   "source": "https://www.twilightexpress-mizukaze.jp/operation/round.html（時刻）、https://www.twilightexpress-mizukaze.jp/pdf/mizukaze_260525_no31.pdf、mizukaze_260825_no32.pdf（出發日）",
+   "note": "官方只公布主要停車站，其餘依里程內插；夜間行駛的區間沒有公布，分日斷開。2027年4月以後的時刻還沒公布",
+   "tour_only": true,
+   "dates": [
+    "2026-12-17",
+    "2027-01-21",
+    "2027-01-28",
+    "2027-02-04",
+    "2027-02-25",
+    "2027-03-11",
+    "2027-03-25",
+    "2027-04-01"
+   ],
+   "runs": [
+    [
+     "松江 15:14-17:18",
+     "宍道 17:55-18:08"
+    ]
+   ]
+  },
+  {
+   "no": "せとうち山陰周遊 3日目",
+   "type": "TWILIGHT EXPRESS 瑞風",
+   "source": "https://www.twilightexpress-mizukaze.jp/operation/round.html（時刻）、https://www.twilightexpress-mizukaze.jp/pdf/mizukaze_260525_no31.pdf、mizukaze_260825_no32.pdf（出發日）",
+   "note": "官方只公布主要停車站，其餘依里程內插；夜間行駛的區間沒有公布，分日斷開。2027年4月以後的時刻還沒公布",
+   "tour_only": true,
+   "dates": [
+    "2026-12-18",
+    "2027-01-22",
+    "2027-01-29",
+    "2027-02-05",
+    "2027-02-26",
+    "2027-03-12",
+    "2027-03-26",
+    "2027-04-02"
+   ],
+   "runs": [
+    [
+     "青谷 7:30-8:06",
+     "宝木 8:15-8:42",
+     "鳥取 9:04-11:18",
+     "東浜 11:44-12:41",
+     "浜坂 12:51-13:11",
+     "京都 17:13-17:21"
     ]
    ]
   }

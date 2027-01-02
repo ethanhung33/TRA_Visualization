@@ -962,6 +962,7 @@ const TransferSearch = (() => {
         const trips = [], byNo = new Map(), start = [0];
         const sSt = [], sOk = [], sArr = [], sDep = [], sPos = [];
         timetable.forEach(train => {
+            if (train.tour_only) return;        // 郵輪式列車：只賣整團行程，一般人不能搭
             const stops = stopsOf(train, stations);
             if (stops.length < 2) return;
             const trip = { n: trips.length, train, through: null, entry: null };

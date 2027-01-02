@@ -9,6 +9,8 @@ tourist_trains.py — 駅探沒有列出的觀光列車：手工整理的時刻�
                  "runs": [["軽井沢 10:29", "上田 11:24-11:34", "長野 12:37"], …]}]}
 - runs：一般只有一段。途中折返的車在折返站切成數段，寫入後是以 coupled_with direct 相接的幾班車。
 - "站名 到-發"；前面加 "~" 是推估的通過時刻。只寫知道的站，中間的通過站沿拓樸內插。
+- "tour_only": true（選用）：整團包下的列車（瑞風、ななつ星、四季島…），只畫在運行圖上，不列入轉乘查詢、等時圈與直達圖。
+  多日行程一天一筆，時刻不明的夜間與回送區間直接斷開。
 - "cancelled"（選用）：已公布停駛的車 [{"types": [車種], "from", "to", "source"}]，把 from～to（含）從抓來的行駛日拿掉，
   一天都不剩的車整筆移除。拿掉的日期要重轉班表才會回來。
 - "redate"（選用）：駅探只列到某一天、行駛日不完整的車 [{"nos": [主鍵], "dates", "source"}]，行駛日整個換成這份。
@@ -99,6 +101,8 @@ class Builder:
         for i, segments in enumerate(runs):
             item = {"no": nos[i], "type": t["type"], "operation": "irregular", "dates": sorted(t["dates"]),
                     "source": SOURCE, "segments": segments}
+            if t.get("tour_only"):
+                item["tour_only"] = True
             links = []
             if i:
                 links.append({"train_id": nos[i - 1], "station_id": segments[0]["s"][0], "action": "direct"})
