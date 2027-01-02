@@ -274,6 +274,8 @@ segment，**直接丟棄**——它們不是 JR 東日本的列車，只是因�
 **伊豆急直通**：官方資料已列出伊豆急區間的停站，`OTHER_PATHS` 連到 `Izukyu`。THE ROYAL EXPRESS 的時刻兩邊都寫在 `script/tourist_trains.json`，要一起改（見 `data/Japan/Izukyu/CLAUDE.md`）。
 **北越急行直通**：`OTHER_PATHS` 連到 `Hokuetsu`。官網把假日的延長段列成另一個番号（840M 的 8840M），`join_extensions` 在有延長的日子接成一班；
 特急ほくほく十日町雪まつり 在 六日町 通過、官網沒列，`via_muikamachi` 補上通過點（時刻與 `Hokuetsu/script/tourist_trains.json` 相同，要一起改）。
+**富士急直通**：`OTHER_PATHS` 連到 `Fujikyu`。普通車在 大月 換番号，官網另列一欄（1825M→2825M），`join_fujikyu` 接到 JR 那班上；
+富士回遊 與 あずさ／かいじ 併結，官網只列 大月–河口湖，留著只有富士急區間的一筆並標 `split`／`merge`。十日市場 與横浜線同名（`AMBIGUOUS`）。
 **小田急直通**（`add_odakyu`）：常磐線→千代田線→小田急的車，官網把小田急區間列成另一班車。登戸、町田、海老名、厚木
 與 JR 同名，曾被畫到相模線上 → 列入 `AMBIGUOUS`（整班在他社線上的就略過），停站改從本專案的 `Odakyu` 班表接上。
 公司名對照在 `OTHER_OPERATORS`；JR東海、JR西日本的站名直接讀它們的拓樸，不必手寫。

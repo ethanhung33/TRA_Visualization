@@ -24,6 +24,8 @@
   {"name": "關東・甲信越", "trains": [
    {"name": "サフィール踊り子", "route": "東京・新宿～伊豆急下田", "systems": ["JR_East", "Izukyu"], "types": ["特急サフィール踊り子"]},
    {"name": "THE ROYAL EXPRESS", "route": "横浜～伊豆急下田", "systems": ["Izukyu", "JR_East"], "types": ["THE ROYAL EXPRESS"]},
+   {"name": "富士山ビュー特急", "route": "大月～河口湖", "systems": ["Fujikyu"], "types": ["富士山ビュー特急"]},
+   {"name": "フジサン特急", "route": "大月～河口湖", "systems": ["Fujikyu"], "types": ["フジサン特急"]},
    {"name": "SL大樹", "route": "下今市～鬼怒川温泉、東武日光", "systems": ["Tobu"], "types": ["SL大樹", "SL大樹ふたら", "DL大樹"]},
    {"name": "HIGH RAIL 1375", "route": "小淵沢～小諸", "systems": ["JR_East"], "types": ["快速HIGH RAIL", "快速HIGH RAIL 星空"]},
    {"name": "リゾートビューふるさと", "route": "長野～松本～南小谷", "systems": ["JR_East"], "types": ["快速リゾートビューふるさと"]},

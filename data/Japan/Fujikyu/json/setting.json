@@ -1,0 +1,45 @@
+{
+  "system_id": "Fujikyu",
+  "system_name": "富士急行",
+  "data_fetch_strategy": "WEEKEND_FILE",
+  "calendar_type": "WEEKDAY_BITMAP",
+  "time_stretch_ratio": 0.35,
+  "show_train_id": true,
+  "timezone_offset": 9,
+  "holiday_calendar": "data/Japan/holidays.json",
+  "view_presets": {
+    "main": {
+      "name": "富士急行線 (大月-河口湖)",
+      "lines": [
+        "fujikyu_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#8C9EFF",
+        "#283593"
+      ]
+    }
+  },
+  "train_color": {
+    "普通": {
+      "普通": [
+        "#B0B0B0",
+        "#969696"
+      ]
+    },
+    "特急": {
+      "特急富士回遊": [
+        "#90CAF9",
+        "#1565C0"
+      ],
+      "フジサン特急": [
+        "#FFCA5F",
+        "#B36B00"
+      ],
+      "富士山ビュー特急": [
+        "#FF7B7B",
+        "#C62828"
+      ]
+    }
+  }
+}

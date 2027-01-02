@@ -55,6 +55,8 @@ def station_runs(soup):
         if len(grid) < 3:
             continue
         cols, depth = flat_columns(grid, is_th)
+        if not any("キロ" in c for c in cols):          # 表頭寫「駅間距離(km)」「累計距離(km)」的（富士急行線）
+            cols = [c.replace("距離", "キロ") for c in cols]
         nm = [i for i, c in enumerate(cols) if "駅名" in c]
         cum = [i for i, c in enumerate(cols) if "キロ" in c and "累計" in c]
         plain = [i for i, c in enumerate(cols) if ("営業キロ" in c or "キロ程" in c) and "駅間" not in c]

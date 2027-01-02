@@ -987,14 +987,16 @@ const TransferSearch = (() => {
         // 同一列車換車次：前車的某個 hop 之後可直接坐到後車的某個 hop
         const sidAt = (trip, i) => S.st[start[trip.n] + i];
         const count = (trip) => start[trip.n + 1] - start[trip.n];
-        const at = (trip, id) => {
-            const n = stations.has(id) ? stations.get(id).n : -2;
-            for (let i = 0; i < count(trip); i++) if (sidAt(trip, i) === n) return i;
-            return -1;
-        };
         // 同一個站：id 相同，或兩家公司各自的同名轉乘站（直通車在邊界站換公司，前後車各記自己的站 id）
         const samePlace = (x, y) => x >= 0 && y >= 0 &&
             (x === y || (list[x].group === list[y].group && list[x].name === list[y].name));
+        // 先找 id 相同的；併結的兩家公司各記自己的站 id 時（富士回遊 在 大月），再找同名的轉乘站
+        const at = (trip, id) => {
+            const n = stations.has(id) ? stations.get(id).n : -2;
+            for (let i = 0; i < count(trip); i++) if (sidAt(trip, i) === n) return i;
+            for (let i = 0; i < count(trip); i++) if (samePlace(sidAt(trip, i), n)) return i;
+            return -1;
+        };
         const link = (a, i, b, j) => {
             const gap = S.dep[start[b.n] + j] - S.arr[start[a.n] + i];
             if (i < 1 || j >= count(b) - 1 || gap < 0 || gap > 60) return;

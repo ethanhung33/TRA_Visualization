@@ -92,10 +92,6 @@ OTHER_OPERATORS = {
         "下今市", "東武日光", "鬼怒川温泉", "新藤原", "新鹿沼", "板荷", "明神",
         "下小代", "大桑", "今市", "上今市", "栃木", "新大平下", "静和", "藤岡",
     },
-    "富士山麓電気鉄道": {
-        "富士山", "河口湖", "都留文科大学前", "三つ峠", "寿", "葭池温泉前",
-        "下吉田", "月江寺", "富士急ハイランド", "田野倉", "禾生", "赤坂",
-    },
     "IGRいわて銀河鉄道": {"厨川", "巣子", "滝沢", "渋民", "好摩", "岩手川口", "沼宮内"},
     "青い森鉄道": {"目時", "三戸", "諏訪ノ平", "剣吉", "苫米地", "北高岩", "八戸",
                   "陸奥市川", "小繋", "乙供", "上北町", "野辺地", "浅虫温泉"},
@@ -121,8 +117,9 @@ OTHER_PATHS = {"東京メトロ": "data/Japan/Tokyo_Metro/", "JR東海": "data/J
                "小田急電鉄": "data/Japan/Odakyu/", "東武鉄道": "data/Japan/Tobu/",
                "えちごトキめき鉄道": "data/Japan/Echigo_Tokimeki/", "しなの鉄道": "data/Japan/Shinano_Railway/",
                "青い森鉄道": "data/Japan/Aoimori/", "IGRいわて銀河鉄道": "data/Japan/IGR_Iwate/",
-               "伊豆急行": "data/Japan/Izukyu/", "北越急行": "data/Japan/Hokuetsu/"}
-for _op in ("えちごトキめき鉄道", "しなの鉄道", "青い森鉄道", "IGRいわて銀河鉄道", "JR東海", "JR西日本", "小田急電鉄", "東武鉄道"):
+               "伊豆急行": "data/Japan/Izukyu/", "北越急行": "data/Japan/Hokuetsu/",
+               "富士急行": "data/Japan/Fujikyu/"}
+for _op in ("えちごトキめき鉄道", "しなの鉄道", "青い森鉄道", "IGRいわて銀河鉄道", "JR東海", "JR西日本", "小田急電鉄", "東武鉄道", "富士急行"):
     _topo = json.loads((ROOT / OTHER_PATHS[_op] / "json/topology.json").read_text(encoding="utf-8"))
     for _g in _topo["segments"]:
         for _s in _g["stations"]:
@@ -153,6 +150,11 @@ _shared = {"登戸", "町田", "海老名", "厚木"}
 AMBIGUOUS.update({n: ("小田急電鉄", _odakyu - _shared - {"新宿", "藤沢", "小田原", "大和"}) for n in _shared})
 # 直通東武日光線的特急停的是東武的 栃木，不是両毛線的
 AMBIGUOUS["栃木"] = ("東武鉄道", {"新鹿沼"})
+# 富士急行 十日市場 ≠ 横浜線 十日市場
+AMBIGUOUS["十日市場"] = ("富士急行", {"都留文科大学前", "東桂"})
+OTSUKI = "大月"
+FUJIKYU = {s["name"] for g in json.loads((ROOT / OTHER_PATHS["富士急行"] / "json/topology.json").read_text(encoding="utf-8"))["segments"]
+           for s in g["stations"]}
 # 大宮 起到 栗橋 的里程 ÷ 大宮→栗橋（JR）→栃木（東武）
 KURIHASHI, KURIHASHI_SHARE = "栗橋", 26.9 / (26.9 + 31.0)
 
@@ -282,6 +284,33 @@ def join_extensions(uniq, rep, by_page):
         base["_run"] = base["_run"] - run
         out.append({**base, "stops": stops, "_run": run})
     return [t for t in out if t["_run"]], len(bases)
+
+
+def join_fujikyu(uniq, rep, by_page):
+    """中央線直通富士急行的普通車在 大月 換番号（1825M→2825M、2726M→726M），富士急區間在官網是另一欄，
+    整班都在他社線上，原本會被丟掉 → 接到 JR 那班車上，番号用 JR 的。回傳 (列車清單, 接了幾組)。"""
+    def outside(t):
+        return all(s["sta"] in FUJIKYU for s in t["stops"])
+
+    pairs = {}                                    # (id(JR 列車), id(富士急區間)) → (JR 列車, 富士急區間)
+    for cols in by_page.values():
+        for c in sorted(cols):
+            a, b = cols[c], cols.get(c + 1)
+            if b and any(s.get("direct") and s["sta"] == OTSUKI for s in a["stops"]) and outside(a) != outside(b):
+                jr, fj = (rep[id(x)] for x in ((b, a) if outside(a) else (a, b)))
+                pairs[id(jr), id(fj)] = (jr, fj)
+    for jr, fj in pairs.values():
+        if jr["_run"] - fj["_run"]:
+            raise ValueError(f"富士急區間的行駛日與 JR 不同：{jr['no']} {fj['no']}")
+        stops, more = jr["stops"], [dict(s) for s in fj["stops"]]
+        if more[0]["sta"] == stops[-1]["sta"] == OTSUKI:
+            jr["stops"] = stops[:-1] + [{**stops[-1], "dep": more[0]["dep"], "direct": False}] + more[1:]
+        elif more[-1]["sta"] == stops[0]["sta"] == OTSUKI:
+            jr["stops"] = more[:-1] + [{**stops[0], "arr": more[-1]["arr"]}] + stops[1:]
+        else:
+            raise ValueError(f"富士急區間接不上：{jr['no']} {fj['no']}")
+    gone = {id(fj) for _, fj in pairs.values()}
+    return [t for t in uniq if id(t) not in gone], len(pairs)
 
 
 # -------------------------------------------------------------------- 派段邏輯
@@ -673,6 +702,8 @@ def main():
         by_page[t["url"]][t["col"]] = t
     uniq, n = join_extensions(uniq, rep, by_page)
     print(f"➕ 北越急行直通車的延長運轉接成一班：{n} 組")
+    uniq, n = join_fujikyu(uniq, rep, by_page)
+    print(f"➕ 富士急行直通的普通車接成一班：{n} 組")
     couples = defaultdict(list)   # train key → [{train_id, station_id, action}]
 
     def link(a, b, sta, action):
@@ -714,6 +745,13 @@ def main():
                     if abs(a["dep"] - b["dep"]) <= 15:
                         link(t, nxt, a["sta"], "split")
                         n_split += 1
+            # (3) 富士回遊：與 あずさ、かいじ 併結，在 大月 分離（上行則併入），列車名不同，同頁同向的兩欄就是
+            if (nxt.get("name") or "").startswith("富士回遊") and nxt["stops"][0]["sta"] == OTSUKI:
+                link(t, nxt, OTSUKI, "split")
+                n_split += 1
+            elif (nxt.get("name") or "").startswith("富士回遊") and nxt["stops"][-1]["sta"] == OTSUKI:
+                link(t, nxt, OTSUKI, "merge")
+                n_split += 1
     print(f"🔗 直通配對 {n_direct} 組、併結/分離配對 {n_split} 組")
 
     # ---- 轉換 ----
@@ -726,7 +764,8 @@ def main():
         via_kurihashi(stops)
         via_muikamachi(stops)
         runs = assign_segments(stops, name2segs, seg_order)
-        if not runs:
+        # 富士回遊 在 大月 以東併結於あずさ、かいじ，官網只列富士急區間 → 留著這一筆，面板才看得到併結的車
+        if not runs and not (t.get("name") or "").startswith("富士回遊"):
             stats["no_segment"] += 1
             for s in stops:
                 if s["sta"] not in name2id:
