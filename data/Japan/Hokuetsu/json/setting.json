@@ -1,0 +1,37 @@
+{
+  "system_id": "Hokuetsu",
+  "system_name": "北越急行",
+  "data_fetch_strategy": "WEEKEND_FILE",
+  "calendar_type": "WEEKDAY_BITMAP",
+  "time_stretch_ratio": 0.7,
+  "show_train_id": true,
+  "timezone_offset": 9,
+  "holiday_calendar": "data/Japan/holidays.json",
+  "view_presets": {
+    "main": {
+      "name": "北北線 (六日町-犀潟)",
+      "lines": [
+        "hokuhoku_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#F06292",
+        "#AD1457"
+      ]
+    }
+  },
+  "train_color": {
+    "普通": {
+      "普通": [
+        "#B0B0B0",
+        "#969696"
+      ]
+    },
+    "特急": {
+      "特急ほくほく十日町雪まつり": [
+        "#F5B7B1",
+        "#943126"
+      ]
+    }
+  }
+}

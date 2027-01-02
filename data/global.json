@@ -193,6 +193,11 @@
                             "id": "Echigo_Tokimeki",
                             "chinese_name": "越後心動鐵道（日本海翡翠線・妙高躍馬線）",
                             "is_active": true
+                        },
+                        {
+                            "id": "Hokuetsu",
+                            "chinese_name": "北越急行（北北線）",
+                            "is_active": true
                         }
                     ]
                 },

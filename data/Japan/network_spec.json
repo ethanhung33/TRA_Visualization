@@ -4,7 +4,7 @@
   "timezone_offset": 9,
   "transfer_filters": [
     {"name": "新幹線", "rules": [{"systems": ["Tokkaido_Sanyo_Kyushu_Shinkansen", "Tohoku_Hokkaido_Joetsu_Hokuriku_Shinkansen"]}]},
-    {"name": "JR 特急・寝台", "rules": [{"systems": ["JR_Hokkaido", "JR_East", "JR_Central", "JR_West", "JR_Shikoku", "JR_Kyushu", "IR_Ishikawa", "Echigo_Tokimeki", "Tango", "Chizu_Express", "Izukyu"], "types": "^(特急|寝台)"}]},
+    {"name": "JR 特急・寝台", "rules": [{"systems": ["JR_Hokkaido", "JR_East", "JR_Central", "JR_West", "JR_Shikoku", "JR_Kyushu", "IR_Ishikawa", "Echigo_Tokimeki", "Tango", "Chizu_Express", "Izukyu", "Hokuetsu"], "types": "^(特急|寝台)"}]},
     {"name": "近鉄特急・南海特急・京阪ライナー・京急ウィング・西鉄Nライナー", "rules": [{"systems": ["Nishitetsu"], "types": "ライナー"}, {"systems": ["Keikyu"], "types": "ウィング"}, {"systems": ["Kintetsu"], "types": "特急"}, {"systems": ["Nankai"], "types": "^特急|天空"}, {"systems": ["Keihan"], "types": "^ライナー$"}]},
     {"name": "小田急ロマンスカー・東武特急・西武特急・THライナー・S-TRAIN・京成ライナー・京王ライナー", "rules": [{"systems": ["Odakyu"], "types": "^特急"}, {"systems": ["Tobu"], "types": "^特急|ライナー|大樹"}, {"systems": ["Seibu"], "types": "^特急|S-TRAIN|ライナー"}, {"systems": ["Keio"], "types": "ライナー|TAKAO"}, {"systems": ["Keisei"], "types": "ライナー"}, {"systems": ["Tokyo_Metro"], "types": "ロマンスカー|THライナー|S-TRAIN"}, {"systems": ["Tokyu"], "types": "S-TRAIN"}]},
     {"name": "ろくもん・雪月花・おれんじ食堂・丹後くろまつ・TOHOKU EMOTION・赤い星・青い星・トロッコ・大井川 EL 與トーマス（要事先預約）", "rules": [{"systems": ["Tango"], "types": "くろまつ"}, {"systems": ["Shinano_Railway"], "types": "ろくもん"}, {"systems": ["Echigo_Tokimeki"], "types": "雪月花"}, {"systems": ["Hisatsu_Orange"], "types": "おれんじ食堂"}, {"systems": ["JR_Shikoku", "JR_West"], "types": "トロッコ$"}, {"systems": ["JR_East"], "types": "^TOHOKU EMOTION"}, {"systems": ["JR_Hokkaido"], "types": "^(赤い星|青い星)$|ノロッコ号$"}, {"systems": ["Oigawa"], "types": "^(EL急行|トロッコ列車)$|^きかんしゃ"}]}
@@ -34,6 +34,7 @@
     {"system": "Aoimori", "color": ["#64C8F0", "#0077B6"]},
     {"system": "Shinano_Railway", "color": ["#FF6F61", "#B3261E"]},
     {"system": "Echigo_Tokimeki", "color": ["#B9A5FF", "#6741C9"]},
+    {"system": "Hokuetsu", "color": ["#F06292", "#AD1457"]},
     {"system": "JR_Central", "color": ["#FF9A45", "#E8710A"], "style": "thick"},
     {"system": "JR_West", "color": ["#4D9DE0", "#0067B3"], "style": "thick"},
     {"system": "JR_Shikoku", "color": ["#35D0EE", "#0098BF"], "style": "thick"},

@@ -1,0 +1,26 @@
+{
+ "_note": "駅探的ほくほく線頁面沒有列出的列車，格式見 tools/tourist_trains.py。顏色與 JR 東日本相同，不必寫 types",
+ "types": {},
+ "trains": [
+  {
+   "no": "9028M",
+   "type": "特急ほくほく十日町雪まつり",
+   "source": "https://timetables.jreast.co.jp/2701/train/180/182621.html",
+   "note": "新宿 8:03 發的 9005M 在 越後湯沢 換番号。六日町 通過不停，官方沒有時刻，依里程推算（與 JR_East 的 via_muikamachi 相同）",
+   "dates": ["2027-02-20"],
+   "runs": [
+    [{"other": "JR東日本", "path": "data/Japan/JR_East/", "stops": ["越後湯沢 10:55", "~六日町 11:11"]}, "~六日町 11:11", "十日町 11:26"]
+   ]
+  },
+  {
+   "no": "9025M",
+   "type": "特急ほくほく十日町雪まつり",
+   "source": "https://timetables.jreast.co.jp/2701/train/180/182631.html",
+   "note": "在 越後湯沢 換番号成 9006M，新宿 19:57 到。六日町 同上",
+   "dates": ["2027-02-20"],
+   "runs": [
+    ["十日町 16:26", "~六日町 16:41", {"other": "JR東日本", "path": "data/Japan/JR_East/", "stops": ["~六日町 16:41", "越後湯沢 16:58"]}]
+   ]
+  }
+ ]
+}

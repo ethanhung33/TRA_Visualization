@@ -18,8 +18,7 @@ py tools/validate_system.py data/Japan/Echigo_Tokimeki --timetable-sample 0
 
 ## 注意
 
-- **直通他社 (is_other)**：あいの風とやま（泊 方面）、JR 東日本（特急しらゆき、信越本線），站名由 `ekitan.neighbor_stations()` 讀對方拓樸；
-  尚未收錄的ほくほく線以 `HOKUHOKU` 站名列出。
+- **直通他社 (is_other)**：あいの風とやま（泊 方面）、JR 東日本（特急しらゆき、信越本線），北越急行，站名由 `ekitan.neighbor_stations()` 讀對方拓樸。
 - ひすいライン→はねうまライン 直通車在 直江津 換番号（1631D→2326D），以 `coupled_with` 相接。
 - 觀光列車「雪月花」駅探沒有列，依官網手寫在 `script/tourist_trains.json`（`tools/tourist_trains.py`），到 2027-06-27。途中折返，切成數段以 `coupled_with` 相接。
   2027-03-13 改正後要核對午前便、午後便時刻。沒有收錄：雪国コース（1/30、2/8、2/12）、觀櫻會期間午後便延伸到高田。

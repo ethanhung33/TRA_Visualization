@@ -121,7 +121,7 @@ OTHER_PATHS = {"東京メトロ": "data/Japan/Tokyo_Metro/", "JR東海": "data/J
                "小田急電鉄": "data/Japan/Odakyu/", "東武鉄道": "data/Japan/Tobu/",
                "えちごトキめき鉄道": "data/Japan/Echigo_Tokimeki/", "しなの鉄道": "data/Japan/Shinano_Railway/",
                "青い森鉄道": "data/Japan/Aoimori/", "IGRいわて銀河鉄道": "data/Japan/IGR_Iwate/",
-               "伊豆急行": "data/Japan/Izukyu/"}
+               "伊豆急行": "data/Japan/Izukyu/", "北越急行": "data/Japan/Hokuetsu/"}
 for _op in ("えちごトキめき鉄道", "しなの鉄道", "青い森鉄道", "IGRいわて銀河鉄道", "JR東海", "JR西日本", "小田急電鉄", "東武鉄道"):
     _topo = json.loads((ROOT / OTHER_PATHS[_op] / "json/topology.json").read_text(encoding="utf-8"))
     for _g in _topo["segments"]:
@@ -165,6 +165,25 @@ def via_kurihashi(stops):
             share = KURIHASHI_SHARE if a["sta"] == "大宮" else 1 - KURIHASHI_SHARE
             t = round(a["dep"] + (b["arr"] - a["dep"]) * share)
             stops.insert(i, {"sta": KURIHASHI, "arr": t, "dep": t, "_pass": True})
+            return
+
+
+# 越後湯沢 起的里程：六日町（北越急行的起點）、魚沼丘陵、十日町
+MUIKAMACHI, TOKAMACHI_KM = [("六日町", 17.6), ("魚沼丘陵", 21.2)], 33.5
+
+
+def via_muikamachi(stops):
+    """直通北越急行的特急（ほくほく十日町雪まつり）越後湯沢→十日町 不停車，官網沒列交界站 → 補通過點，時刻依里程推算。
+    多補一個 魚沼丘陵，十日町 才不會被當成飯山線的站。"""
+    for i in range(1, len(stops)):
+        a, b = stops[i - 1], stops[i]
+        if {a["sta"], b["sta"]} == {"越後湯沢", "十日町"}:
+            down = a["sta"] == "越後湯沢"
+            add = []
+            for name, km in MUIKAMACHI if down else MUIKAMACHI[::-1]:
+                t = round(a["dep"] + (b["arr"] - a["dep"]) * (km if down else TOKAMACHI_KM - km) / TOKAMACHI_KM)
+                add.append({"sta": name, "arr": t, "dep": t, "_pass": True})
+            stops[i:i] = add
             return
 
 
@@ -229,6 +248,40 @@ def merge_variants(raw, cal):
                 rep[id(t)] = alive[0]
         out.extend(alive)
     return out, rep, unknown
+
+
+def join_extensions(uniq, rep, by_page):
+    """北越急行直通車的延長運轉：官網把延長段列成另一個番号（840M 在假日從 越後湯沢 開，多出 8840M 越後湯沢→六日町），
+    駅探的北越急行班表則是一整班 840M，兩家合併時延長段會畫兩次 → 有延長的日子接成一班，沒延長的日子照舊。
+    延長段列在同一頁的前一欄或後一欄，番号是 8 開頭的四位數（841M 前後各有 8839M、8841M）。回傳 (列車清單, 接了幾組)。"""
+    def extends(x, base):
+        return re.fullmatch(r"8\d{3}M", x["no"]) and re.fullmatch(r"8\d\dM", base["no"])
+
+    bases = {}                                    # id(原列車) → [原列車, {id(延長段): 延長段}]
+    for cols in by_page.values():
+        for c in sorted(cols):
+            for a, b in ((cols[c], cols.get(c + 1)), (cols.get(c + 1), cols[c])):
+                if a and b and extends(b, a) and any(STATION_TO_OPERATOR.get(s["sta"]) == "北越急行" for s in a["stops"]):
+                    a, b = rep[id(a)], rep[id(b)]
+                    bases.setdefault(id(a), [a, {}])[1][id(b)] = b
+    out = list(uniq)
+    for base, exts in bases.values():
+        run = set.intersection(base["_run"], *(x["_run"] for x in exts.values()))
+        if not run:
+            continue
+        stops = [dict(s) for s in base["stops"]]
+        for x in exts.values():
+            more = [dict(s) for s in x["stops"]]
+            if more[-1]["sta"] == stops[0]["sta"]:
+                stops = more[:-1] + [{**stops[0], "arr": more[-1]["arr"]}] + stops[1:]
+            elif more[0]["sta"] == stops[-1]["sta"]:
+                stops = stops[:-1] + [{**stops[-1], "dep": more[0]["dep"]}] + more[1:]
+            else:
+                raise ValueError(f"延長段接不上：{base['no']} {x['no']}")
+            x["_run"] = x["_run"] - run
+        base["_run"] = base["_run"] - run
+        out.append({**base, "stops": stops, "_run": run})
+    return [t for t in out if t["_run"]], len(bases)
 
 
 # -------------------------------------------------------------------- 派段邏輯
@@ -618,6 +671,8 @@ def main():
     by_page = defaultdict(dict)
     for t in raw:
         by_page[t["url"]][t["col"]] = t
+    uniq, n = join_extensions(uniq, rep, by_page)
+    print(f"➕ 北越急行直通車的延長運轉接成一班：{n} 組")
     couples = defaultdict(list)   # train key → [{train_id, station_id, action}]
 
     def link(a, b, sta, action):
@@ -669,6 +724,7 @@ def main():
         stops = t["stops"]
         resolve_ambiguous(stops)
         via_kurihashi(stops)
+        via_muikamachi(stops)
         runs = assign_segments(stops, name2segs, seg_order)
         if not runs:
             stats["no_segment"] += 1
