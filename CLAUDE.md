@@ -152,7 +152,7 @@ worker 只載入那些、用 `prefix_ids` 組合成一份班表再查；符合�
 **`scale`**（view preset 的 lines 元素，選用）：該段的縱向比例，1＝照里程。跨公司選線與全國轉乘由 `balanceScales` 自動算：
 各系統的平均站距相差 5 倍以上時（新幹線＋在來線）縮短站距大的那幾家，否則在來線會擠成一條；其餘路線不縮放。
 **`tools/neighbour.py`**：直通車的他社區間若對方已收錄，就從對方的成品班表取（JR_East⇄Tokyo_Metro、JR_East←Odakyu、近鉄←阪神）；對方重轉後要跟著重跑。
-**`tools/tourist_trains.py`**：駅探沒有列出的觀光列車（ろくもん、雪月花、おれんじ食堂、かんぱち・いちろく），時刻與行駛日手寫在各系統的 `script/tourist_trains.json`，
+**`tools/tourist_trains.py`**：駅探沒有列出的觀光列車（ろくもん、雪月花、おれんじ食堂、かんぱち・いちろく、或る列車），時刻與行駛日手寫在各系統的 `script/tourist_trains.json`，
 加進平日、假日兩檔；轉換腳本最後會自動呼叫。各公司公布新的運行日後改 JSON，再跑 `tourist_trains.py` → `build_setting.py` → `pack_timetable.py`。
 **`tools/through_types.py`**：直通車各區間的種別（都營、Metro、東急、京急、京成、京王、小田急、東武、西武；任一家重轉後都要最後再跑一次，可重複執行）。
 都營、Metro 標的是下一家公司的種別，自家區間每站都停的改成 `type: "各駅停車"`、原標示留在 `label`；沿途種別不只一種時把 `[種別, 公司簡稱]` 依序寫進 `_types`（面板標題「各駅停車 908K – 急行（東急）」），畫線與篩選仍看 `type`。

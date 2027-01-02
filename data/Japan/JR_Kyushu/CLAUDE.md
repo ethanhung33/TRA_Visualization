@@ -35,7 +35,9 @@ py tools/validate_system.py data/Japan/JR_Kyushu --timetable-sample 0
   `convert_system(link=True)` → `ekitan.link_trains()`，切點取自各站方向頁列出的番号（`labels`），
   寫成 `coupled_with` 的 direct／split／merge。
 - **３６ぷらす３** 博多→鹿児島中央 只記 熊本 之後直達：`add_via()` 補通過站，讓它走肥薩おれんじ鉄道而非肥薩線。
-- **かんぱち・いちろく**：旅行商品，駅探沒有列 → 手寫在 `script/tourist_trains.json`（`tools/tourist_trains.py`）。官網擋自動抓取：
-  時刻取自 2025 年 3 月的乘車記；行駛日照官網的運行日曆抄錄（2026-08～2027-02），下一期公布後要手動補。
+- **かんぱち・いちろく、或る列車**：旅行商品，駅探沒有列 → 手寫在 `script/tourist_trains.json`（`tools/tourist_trains.py`）。
+  時刻與行駛日取自官網繁中版 `chinese/train/kanroku.html`、`aruressha.html`（2026-08～2027-02），下一期公布後要手動補。
+  官網擋 curl，用瀏覽器（Playwright）開得了；日曆的行駛日是 `schedule__calendar-day` 上的 `is-all`（いちろく是 `is-limited`）。
+- **海幸山幸**：2026 年 12 月上旬起因車輛改裝長期停駛，所以沒有收錄；恢復後重爬即可。
 - **行駛日**：逐日掃描（`raw_dates.json`），`ekitan.PUBLISHED_UNTIL` 之後只有定期列車。
 - **示意路網圖**：`json/schematic_spec.json` 手寫版面。
