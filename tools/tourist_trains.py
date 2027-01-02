@@ -9,7 +9,7 @@ tourist_trains.py — 駅探沒有列出的觀光列車：手工整理的時刻�
                  "runs": [["軽井沢 10:29", "上田 11:24-11:34", "長野 12:37"], …]}]}
 - runs：一般只有一段。途中折返的車在折返站切成數段，寫入後是以 coupled_with direct 相接的幾班車。
 - "站名 到-發"；前面加 "~" 是推估的通過時刻。只寫知道的站，中間的通過站沿拓樸內插。
-- 他社區間寫成 {"other": 公司, "path": 系統路徑, "stops": [...]}，兩側的交界站都要寫。
+- 他社區間寫成 {"other": 公司, "path": 系統路徑（沒收錄的公司省略）, "stops": [...]}，兩側的交界站都要寫。
 
 各系統的 convert_timetable.py 最後會呼叫 apply()；只改了手工資料時直接執行：
     py tools/tourist_trains.py [系統…]        # 省略＝全部；可重複執行（先移除舊的再加）
@@ -65,10 +65,13 @@ class Builder:
     def other(self, part):
         stops = [parse(s) for s in part["stops"]]
         last = len(stops) - 1
-        return {"id": f"other_{part['other']}", "s": [self.ids.get(n, n) for n, *_ in stops],
+        out = {"id": f"other_{part['other']}", "s": [self.ids.get(n, n) for n, *_ in stops],
                 "t": [v for _, a, d, _ in stops for v in (a, d)],
                 "v": [0 if i == 0 else 3 if i == last else 1 for i in range(last + 1)],
-                "is_other": True, "system_name": part["other"], "system_path": part["path"]}
+                "is_other": True, "system_name": part["other"]}
+        if "path" in part:          # 沒收錄的公司不寫
+            out["system_path"] = part["path"]
+        return out
 
     def run(self, parts):
         out, buf = [], []

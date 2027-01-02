@@ -73,6 +73,7 @@ NAMED = {
     "特急志国土佐時代の夜明けのものがたり": ["#D7CCC8", "#4E342E"],
     "寝台特急サンライズ瀬戸": ["#FFCCBC", "#8E2430"],
 }
+TOURIST = json.loads((Path(__file__).parent / "tourist_trains.json").read_text(encoding="utf-8"))["types"]
 FALLBACK = [["#F5B7B1", "#943126"], ["#A9DFBF", "#196F3D"], ["#F9E79F", "#9A7D0A"],
             ["#D7BDE2", "#5B2C6F"], ["#F5CBA7", "#A04000"], ["#A3E4D7", "#0E6251"],
             ["#AED6F1", "#1A5276"], ["#FADBD8", "#922B21"]]
@@ -112,6 +113,8 @@ def main():
         if t in GENERIC:
             grp = "普通" if t == "普通" else ("快速")
             color[grp][t] = GENERIC[t]
+        elif t in TOURIST:
+            color["快速"][t] = TOURIST[t]
         elif t in NAMED:
             color["快速" if t.startswith("快速") or "バス" in t else "特急"][t] = NAMED[t]
         else:
@@ -119,6 +122,7 @@ def main():
             color[grp][t] = FALLBACK[fb % len(FALLBACK)]
             fb += 1
             print(f"  自動配色：{t}")
+    color["観光列車"] = {t: color[grp].pop(t) for t in TOURIST for grp in list(color) if t in color[grp]}
     color = {k: v for k, v in color.items() if v}
 
     setting = {

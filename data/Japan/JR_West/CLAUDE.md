@@ -76,3 +76,8 @@ py data/Japan/JR_West/script/patch_ir_through.py     # 補 IR／のと鉄道 區
 取**非普通/能登かがり火**的班次，換成本系統站 id 與既有 type 標籤（`TOURIST_LABEL`），行駛日取自逐日掃描（`raw_*_dates.json`），以 irregular＋dates
 加進兩個檔，標 `source: "ekitan"`（重跑先移除再加）。顏色在 setting.json 的「觀光」分組。
 直通城端線與氷見線的べるもんた 在高岡換車次（例：8362D→8561D），兩線的頁面各列一次全程；`split_by_line` 讓各車次只留自己那條線，以 `coupled_with` direct 相接。
+
+### 瀬戸大橋アンパンマントロッコ（`script/tourist_trains.json`）
+
+駅探沒有列，手寫岡山–児島 區間；`patch_ir_through.py` 最後會呼叫 `tools/tourist_trains.py` 加進班表。
+JR 四國有同號的另一份（見 `data/Japan/JR_Shikoku/CLAUDE.md`），兩邊要一起改。

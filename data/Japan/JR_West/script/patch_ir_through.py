@@ -219,6 +219,10 @@ def main():
     if total == 0:
         print("⚠️ 沒有任何配對，請用 --fetch 重爬")
 
+    sys.path.insert(0, str(ROOT / "tools"))
+    import tourist_trains
+    tourist_trains.apply(JSON_DIR.parent)          # 手寫的觀光列車（script/tourist_trains.json）
+
 
 if __name__ == "__main__":
     main()
