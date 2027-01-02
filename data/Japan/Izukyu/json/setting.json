@@ -1,0 +1,59 @@
+{
+  "system_id": "Izukyu",
+  "system_name": "伊豆急行",
+  "data_fetch_strategy": "WEEKEND_FILE",
+  "calendar_type": "WEEKDAY_BITMAP",
+  "time_stretch_ratio": 0.8,
+  "show_train_id": true,
+  "timezone_offset": 9,
+  "holiday_calendar": "data/Japan/holidays.json",
+  "view_presets": {
+    "main": {
+      "name": "伊豆急行線 (伊東-伊豆急下田)",
+      "lines": [
+        "izukyu_line"
+      ],
+      "view_type": "LINEAR",
+      "button_color": [
+        "#4FC3E8",
+        "#00789E"
+      ]
+    }
+  },
+  "train_color": {
+    "普通": {
+      "普通": [
+        "#B0B0B0",
+        "#969696"
+      ]
+    },
+    "特急": {
+      "特急踊り子": [
+        "#FF8A80",
+        "#C62828"
+      ],
+      "特急サフィール踊り子": [
+        "#80DEEA",
+        "#00838F"
+      ],
+      "特急みなみの桜河津桜高尾号": [
+        "#A3E4D7",
+        "#0E6251"
+      ],
+      "特急みなみの桜河津桜": [
+        "#D6EAF8",
+        "#21618C"
+      ],
+      "特急下田水仙まつり号": [
+        "#A3E4D7",
+        "#0E6251"
+      ]
+    },
+    "観光列車": {
+      "THE ROYAL EXPRESS": [
+        "#8FA8FF",
+        "#1B2F7A"
+      ]
+    }
+  }
+}

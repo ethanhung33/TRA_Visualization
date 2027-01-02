@@ -271,6 +271,7 @@ segment，**直接丟棄**——它們不是 JR 東日本的列車，只是因�
 
 **東西線直通**（`add_metro`）：官方資料只列到 中野／西船橋 的車，Metro 區間（與之後的東葉高速）從本專案的 `Tokyo_Metro` 班表補，
 以邊界站時刻＋番号配對（`tools/neighbour.py`）。所以 Tokyo_Metro 重轉後要接著重跑這裡的 `convert_timetable.py`。
+**伊豆急直通**：官方資料已列出伊豆急區間的停站，`OTHER_PATHS` 連到 `Izukyu`。THE ROYAL EXPRESS 的時刻兩邊都寫在 `script/tourist_trains.json`，要一起改（見 `data/Japan/Izukyu/CLAUDE.md`）。
 **小田急直通**（`add_odakyu`）：常磐線→千代田線→小田急的車，官網把小田急區間列成另一班車。登戸、町田、海老名、厚木
 與 JR 同名，曾被畫到相模線上 → 列入 `AMBIGUOUS`（整班在他社線上的就略過），停站改從本專案的 `Odakyu` 班表接上。
 公司名對照在 `OTHER_OPERATORS`；JR東海、JR西日本的站名直接讀它們的拓樸，不必手寫。

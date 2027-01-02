@@ -783,10 +783,11 @@ function optimizeTrainTimesForDisplay(trainsData) {
                 if (a >= 0 && b < n) {
                     let o0 = origT[a * 2 + 1], o1 = origT[b * 2];
                     let n0 = seg.t[a * 2 + 1], n1 = seg.t[b * 2];
-                    for (let j = startK; j < b; j++) {
-                        let r = (o1 > o0) ? (origT[j * 2] - o0) / (o1 - o0) : (j - a) / (b - a);
+                    // 到、發分開換算：通過但有停留的（運轉停車、會車）要保留停留時間
+                    for (let i = startK * 2; i < b * 2; i++) {
+                        let r = (o1 > o0) ? (origT[i] - o0) / (o1 - o0) : ((i >> 1) - a) / (b - a);
                         r = Math.min(Math.max(r, 0), 1);
-                        seg.t[j * 2] = seg.t[j * 2 + 1] = n0 + (n1 - n0) * r;
+                        seg.t[i] = n0 + (n1 - n0) * r;
                     }
                 }
             }

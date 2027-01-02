@@ -8,7 +8,7 @@ tourist_trains.py — 駅探沒有列出的觀光列車：手工整理的時刻�
      "trains": [{"no", "type", "source"（出處）, "note"（選用）, "dates": ["2027-01-08", …],
                  "runs": [["軽井沢 10:29", "上田 11:24-11:34", "長野 12:37"], …]}]}
 - runs：一般只有一段。途中折返的車在折返站切成數段，寫入後是以 coupled_with direct 相接的幾班車。
-- "站名 到-發"；前面加 "~" 是推估的通過時刻。只寫知道的站，中間的通過站沿拓樸內插。
+- "站名 到-發"；前面加 "~" 是推估的通過時刻（有停留時間的是不載客的運轉停車，他社區間也適用）。只寫知道的站，中間的通過站沿拓樸內插。
 - "tour_only": true（選用）：整團包下的列車（瑞風、ななつ星、四季島…），只畫在運行圖上，不列入轉乘查詢、等時圈與直達圖。
   多日行程一天一筆，時刻不明的夜間與回送區間直接斷開。
 - "cancelled"（選用）：已公布停駛的車 [{"types": [車種], "from", "to", "source"}]，把 from～to（含）從抓來的行駛日拿掉，
@@ -72,7 +72,7 @@ class Builder:
         last = len(stops) - 1
         out = {"id": f"other_{part['other']}", "s": [self.ids.get(n, n) for n, *_ in stops],
                 "t": [v for _, a, d, _ in stops for v in (a, d)],
-                "v": [0 if i == 0 else 3 if i == last else 1 for i in range(last + 1)],
+                "v": [0 if i == 0 else 3 if i == last else 2 if p else 1 for i, (*_, p) in enumerate(stops)],
                 "is_other": True, "system_name": part["other"]}
         if "path" in part:          # 沒收錄的公司不寫
             out["system_path"] = part["path"]

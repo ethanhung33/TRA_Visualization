@@ -154,6 +154,11 @@
                             "is_active": true
                         },
                         {
+                            "id": "Izukyu",
+                            "chinese_name": "伊豆急行",
+                            "is_active": true
+                        },
+                        {
                             "id": "Tokyo_Monorail",
                             "chinese_name": "東京單軌電車",
                             "is_active": true
