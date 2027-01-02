@@ -9,6 +9,8 @@
 - days：行駛日。dates＝逐日列出的；weekday／holiday＝平日／假日都開，值是停駛日清單。規則與 core.js 的 dayFilter 一致
 - calendar：判斷假日用的國定假日清單
 - lines：運行圖的路線（格式同 view preset），放全部行駛日走過的區間；整團行程改用 routes＋by_day，一天一份。
+  這樣排會有車斷成兩截時（繞一圈再回來、起點不同而後段共用），改成每條行車路徑各排一條連續的縱軸（unfold）：共用的路段重複出現，
+  train 列出畫在該段的車次，其中由下往上走的另列在 up；以 gap 隔開的各條，前端只放當天有車的
   整團行程當天的區間排不成一條時，改照行駛順序排（follow）：走兩次的路段出現兩次，各段以 train 標明只給哪一筆車次畫、stops 列出停靠站；
   idle 是兩筆之間沒有時刻的回送，只為了讓縱軸連續
 - compose、station_links（跨公司才有）：臨時組合要用的各家路段，以及要併成同一站的境界站（格式同 setting.json）
@@ -317,6 +319,148 @@ def follow(trains, links, systems):
     return lines
 
 
+def paths_of(steps, all_links):
+    """每班車走過的路：[[(有方向的一站區間, 車次)]]。直通的車（coupled_with 的 direct）算同一班，中間接不上的地方分成兩條"""
+    def node(key, i):
+        x = f"{key[0]}/{segments_of(key[0])[key[1]][i]['id']}"
+        return all_links.get(x, x)
+
+    out = []
+    for kind in dict.fromkeys(k for k, _, _ in steps):
+        mine = {t['no']: (t, st) for k, t, st in steps if k == kind}
+        after = {no: c['train_id'] for no, (t, _) in mine.items() for c in t.get('coupled_with') or []
+                 if c.get('action') == 'direct' and c['train_id'] in mine and c['train_id'] != no}
+        for no in mine:
+            if no in after.values():
+                continue
+            chain = [no]
+            while chain[-1] in after and after[chain[-1]] not in chain:
+                chain.append(after[chain[-1]])
+            path, end = [], None
+            for x in chain:
+                for s, line, i, j in mine[x][1]:
+                    d = 1 if j > i else -1
+                    if path and node((s, line), i) != end:
+                        out.append((path, mine[chain[0]][0]))
+                        path = []
+                    path += [((s, line, k, k + d), x) for k in range(i, j, d)]
+                    end = node((s, line), j)
+            if path:
+                out.append((path, mine[chain[0]][0]))
+    return out, node
+
+
+def back(edges):
+    return [(s, line, j, i) for s, line, i, j in reversed(edges)]
+
+
+def cut(paths, lines, systems):
+    """照 lines 畫的時候，有沒有車會斷成兩截"""
+    axis = []                       # 幾條互不相連的區間串
+    for x in lines:
+        s, line = x['id'].split('/') if '/' in x['id'] else (systems[0], x['id'])
+        d = 1 if x['to'] > x['from'] else -1
+        if not axis or 'gap' in x:
+            axis.append([])
+        axis[-1] += [(s, line, k, k + d) for k in range(x['from'], x['to'], d)]
+    spots, y = {}, 0                # 區間 → 縱軸上的位置
+    for strip in axis:
+        for s, line, i, j in strip:
+            spots.setdefault((s, line, i, j), []).append((y, y + 1))
+            spots.setdefault((s, line, j, i), []).append((y + 1, y))
+            y += 1
+        y += 1
+    for path, _ in paths:
+        now = None
+        for edge, _ in path:
+            now = {b for a, b in spots.get(edge, []) if now is None or a in now}
+            if not now:
+                return True
+    return False
+
+
+def strips_of(paths, node):
+    """每條行車路徑各排成一條連續的縱軸：被包含的併入，頭尾重疊的接起來；
+    單向行駛的（去程、回程走不同路）再依行駛順序首尾相接。共用的路段會出現不只一次"""
+    def km(edges):
+        return sum(abs(segments_of(s)[line][j]['km'] - segments_of(s)[line][i]['km']) for s, line, i, j in edges)
+
+    def place(part, strip):
+        return next((k for k in range(len(strip) - len(part) + 1) if strip[k:k + len(part)] == part), None)
+
+    strips = []
+    for edges in sorted({tuple(e for e, _ in p) for p, _ in paths}, key=lambda e: (-km(e), e)):
+        edges = list(edges)
+        if all(place(x, s) is None for s in strips for x in (edges, back(edges))):
+            strips.append(edges)
+    while True:                     # 頭尾重疊的接成一條
+        best = None
+        for a in strips:
+            for b in strips:
+                for x, y in ((a, b), (a, back(b)), (back(a), b)) if a is not b else ():
+                    n = next((n for n in range(min(len(x), len(y)) - 1, 0, -1) if x[-n:] == y[:n]), 0)
+                    if n and (not best or km(y[:n]) > best[0]):
+                        best = km(y[:n]), a, b, x + y[n:]
+        if not best:
+            break
+        strips = [s for s in strips if s is not best[1] and s is not best[2]] + [best[3]]
+
+    rows = []                       # [區間串, 是否單向, 發車, 到達]
+    for strip in strips:
+        on = [(t, place([e for e, _ in p], strip) is not None) for p, t in paths
+              if any(place(x, strip) is not None for x in ([e for e, _ in p], back([e for e, _ in p])))]
+        ways = {way for _, way in on}
+        if ways == {False}:
+            strip = back(strip)
+        elif len(ways) > 1 and sum(km([e]) * (1 if e[3] > e[2] else -1) for e in strip) < 0:
+            strip = back(strip)     # 來回都走：上下方向照拓樸的順序
+        rows.append([strip, len(ways) == 1, min(t['segments'][0]['t'][0] for t, _ in on)])
+    while True:                     # 單向的：到站後接著開的那條優先
+        pairs = [(a, b) for a in rows for b in rows if a is not b and a[1] and b[1]
+                 and node(a[0][-1][:2], a[0][-1][3]) == node(b[0][0][:2], b[0][0][2])]
+        if not pairs:
+            break
+        a, b = min(pairs, key=lambda x: (x[1][2] < x[0][2], x[1][2] - x[0][2]))
+        rows = [r for r in rows if r is not a and r is not b] + [[a[0] + b[0], True, a[2]]]
+    rows.sort(key=lambda r: km(r[0]), reverse=True)
+    for k, r in enumerate(rows):    # 來回都走的：共用的路段與上面那條同方向
+        above = {e for x in rows[:k] for e in x[0]}
+        if not r[1] and km([e for e in back(r[0]) if e in above]) > km([e for e in r[0] if e in above]):
+            r[0] = back(r[0])
+    return [r[0] for r in rows], place
+
+
+def unfold(paths, node, systems):
+    """縱軸排成 strips_of 的樣子，並以 train 標明哪幾筆車次畫在哪幾段（格式同 follow）"""
+    strips, place = strips_of(paths, node)
+    suffix = f'|{systems[0]}' if len(systems) > 1 else ''
+    gap = round(max(sum(abs(segments_of(s)[line][j]['km'] - segments_of(s)[line][i]['km']) for st in strips for s, line, i, j in st) * 0.04, 0.5), 1)
+    users, ups = [[set() for _ in strip] for strip in strips], set()
+    for p, _ in paths:
+        edges, nos = [e for e, _ in p], [no for _, no in p]
+        n, k, nos, up = next((n, k, xs, up) for n, strip in enumerate(strips) for es, xs, up in ((edges, nos, False), (back(edges), nos[::-1], True))
+                             for k in [place(es, strip)] if k is not None)
+        if up:
+            ups |= set(nos)
+        for q, no in enumerate(nos):
+            users[n][k + q].add(no)
+    lines = []
+    for n, strip in enumerate(strips):
+        first = len(lines)
+        for (s, line, i, j), nos in zip(strip, users[n]):
+            last = lines[-1] if len(lines) > first else None
+            key = f'{s}/{line}' if suffix else line
+            if last and last['id'] == key and last['to'] == i and (last['to'] > last['from']) == (j > i):
+                last['to'] = j
+                last['train'] |= nos
+            else:
+                lines.append({'id': key, 'from': i, 'to': j, 'train': set(nos), **({'gap': gap} if n and len(lines) == first else {})})
+    for x in lines:
+        up = sorted(no + suffix for no in x['train'] & ups)
+        x.update(train=sorted(no + suffix for no in x['train']), **({'up': up} if up else {}))
+    return lines
+
+
 def routes_of(systems, found, dates, tour_only):
     """路線放全部行駛日走過的區間；整團行程每天走不同的路，改成一天一份（by_day：日期 → routes 的第幾個）"""
     kind_of = kind_of_day(systems[0])
@@ -331,12 +475,15 @@ def routes_of(systems, found, dates, tour_only):
         out['station_links'] = links
     if not tour_only:
         out['lines'] = arrange([x for _, _, st in steps for x in st], links, prefix)
+        paths, node = paths_of(steps, network_of(systems)[2])
+        if cut(paths, out['lines'], systems):       # 有車會斷成兩截：改成順著每條行車路徑排
+            out['lines'] = unfold(paths, node, systems)
         return out
     routes, by_day = [], {}
     for d in dates:
         today = [(t, st) for kind, t, st in steps if kind == kind_of(d) and d in t['dates']]
         lines = arrange([x for _, st in today for x in st], links, prefix)
-        if any('gap' in x for x in lines):
+        if any('gap' in x for x in lines) or cut(paths_of([('', t, st) for t, st in today], network_of(systems)[2])[0], lines, systems):
             lines = follow(today, links, systems)
         if lines not in routes:
             routes.append(lines)

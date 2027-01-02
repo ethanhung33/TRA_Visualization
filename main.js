@@ -814,17 +814,19 @@ function drawTrains() {
     const viewSegIds = new Set((presetObj?.lines || []).map(l => typeof l === 'string' ? l : l.id));
     const strictSegIds = presetObj?.strict_segments ? viewSegIds : null;
 
-    // 切片有 train（選用）：縱軸照這班車的行駛順序排，走兩次的路段會出現兩次，該車次只畫在自己的切片上
-    const ownSlices = new Map();
+    // 切片有 train（選用，一個或多個車次）：縱軸照行駛順序排，同一路段會出現不只一次，這些車次只畫在自己的切片上
+    // up：其中由下往上走的車次
+    const ownSlices = new Map(), upward = new Set();
     (presetObj?.lines || []).forEach((l, i) => {
-        if (l.train) ownSlices.set(l.train, (ownSlices.get(l.train) || new Set()).add(i));
+        for (const no of l.train ? [l.train].flat() : []) ownSlices.set(no, (ownSlices.get(no) || new Set()).add(i));
+        for (const no of l.up || []) upward.add(no);
     });
     // 其他列車則每次出現都畫：切片分成幾組（組內沒有重複的區間），一組畫一遍
     const passes = [];
     if (ownSlices.size) presetObj.lines.forEach((l, i) => {
         const [lo, hi] = [Math.min(l.from, l.to), Math.max(l.from, l.to)];
         const now = passes[passes.length - 1];
-        if (!now || now.some(({ id, lo: a, hi: b }) => id === l.id && lo < b && hi > a)) passes.push([{ i, id: l.id, lo, hi }]);
+        if (!now || l.gap || now.some(({ id, lo: a, hi: b }) => id === l.id && lo < b && hi > a)) passes.push([{ i, id: l.id, lo, hi }]);
         else now.push({ i, id: l.id, lo, hi });
     });
 
@@ -844,9 +846,11 @@ function drawTrains() {
     // 🌟 注意：這裡不要有任何 ctx.save() 或 ctx.translate()！
     // 直接緊接著宣告 drawSingleTrain
     const drawSingleTrain = (train, isVIP, isHovered, isPartner = false) => {
-        const own = ownSlices.size && !train._isYesterday
-            ? ownSlices.get((train._nos || [String(train.no)]).find(no => ownSlices.has(no))) : null;
-        if (own || !passes.length) drawOnce(train, isVIP, isHovered, isPartner, own, null, true);
+        const no = ownSlices.size && !train._isYesterday ? (train._nos || [String(train.no)]).find(no => ownSlices.has(no)) : undefined;
+        if (no !== undefined || !passes.length) {
+            const own = no === undefined ? null : { slices: ownSlices.get(no), up: upward.has(no) };
+            drawOnce(train, isVIP, isHovered, isPartner, own, null, true);
+        }
         else {
             train._hitPoints = [];
             passes.forEach(pass => {
@@ -945,8 +949,12 @@ function drawTrains() {
             for (let i = 0; i < seg.s.length; i++) {
                 let st_id = seg.s[i];
                 let options = lookupY[st_id];
-                // 順著這班車排的圖：只會往下走，取自己的切片裡還沒走過的第一個位置
-                if (own && options) options = options.filter(o => o.slices.some(s => own.has(s)) && (trainLastBaseY === null || o.y >= trainLastBaseY - 1)).slice(0, 1);
+                // 順著這班車排的圖：只會往同一個方向走，取自己的切片裡還沒走過的第一個位置
+                if (own && options) {
+                    const way = own.up ? -1 : 1;
+                    options = options.filter(o => o.slices.some(s => own.slices.has(s)) && (trainLastBaseY === null || (o.y - trainLastBaseY) * way >= -1));
+                    options = own.up ? options.slice(-1) : options.slice(0, 1);
+                }
                 if (pass && options) options = options.filter(o => pass.some(p => o.slices.includes(p.i)));
                 if (!options || options.length === 0) { unwrappedCoords.push(null); breakBefore.push(false); prevOpt = null; continue; }
 
@@ -6491,15 +6499,29 @@ const TouristTrains = (() => {
         show(item, holidays, date, true);
     }
 
+    // 那天的路線，index 用來比對有沒有換。切片有 train 的（各條行車路徑分開排）只留當天有車的那幾條
+    function routeOf(item, date, trains) {
+        if (!item.lines) return { index: item.by_day[date], route: item.routes[item.by_day[date]] };
+        const nos = new Set(trains.flatMap(t => t._nos || [String(t.no)])), strips = [];
+        for (const l of item.lines) {
+            if (!strips.length || l.gap) strips.push([]);
+            strips[strips.length - 1].push(l);
+        }
+        const used = strips.map(s => s.some(l => !l.train || l.train.some(no => nos.has(no))));
+        const route = strips.filter((_, i) => used[i]).flat();
+        if (!route.length) return { index: 'all', route: item.lines };
+        return { index: used.join(), route: [{ ...route[0], gap: 0 }, ...route.slice(1)] };
+    }
+
     // 畫出那天走的路線。only：車種只勾這種列車，並縮放到整段行程
     function show(item, holidays, date, only) {
         const trains = timetable.filter(t => !t._isYesterday && item.types.includes(t.type));
         if (!trains.length) return;
         if (only) checkTypes(trains.map(t => t.type));
-        const index = item.lines ? 0 : item.by_day[date], old = settings.view_presets[CUSTOM_VIEW_KEY];
+        const { index, route } = routeOf(item, date, trains), old = settings.view_presets[CUSTOM_VIEW_KEY];
         const moved = old?.tourist?.item !== item || old.tourist.index !== index;      // 每天路線都一樣的車換日期時不必重設
         if (moved) {
-            const lines = (item.lines || item.routes[index]).map(sl => ({ ...sl, fixed: true }));
+            const lines = route.map(sl => ({ ...sl, fixed: true }));
             settings.view_presets[CUSTOM_VIEW_KEY] = { name: `🚂 ${item.name}`, lines, view_type: 'LINEAR', button_color: ['#FFB300', '#F57F17'], tourist: { item, holidays, index } };
             buildRouteSelector();
             handleRouteSwitch(CUSTOM_VIEW_KEY, true);
